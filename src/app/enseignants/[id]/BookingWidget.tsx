@@ -163,7 +163,7 @@ export default function BookingWidget(p: Props) {
               );
             })}
           </div>
-          <p className="mt-2 text-[11px] text-muted">Heures affichées dans votre fuseau ({tz}).</p>
+          <p className="mt-2 text-[11px] text-muted">Heures affichées dans votre fuseau ({tz}). Chabbat et fêtes exclus automatiquement.</p>
         </>
       )}
 

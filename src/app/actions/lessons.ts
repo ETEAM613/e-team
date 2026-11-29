@@ -78,7 +78,7 @@ export async function bookLesson(_: FormState, formData: FormData): Promise<Form
   let lessonId = "";
   try {
     await conn.query("SELECT GET_LOCK(?, 10)", [`lesson-${row.id}`]);
-    const slots = await freeSlots({ id: row.id, timezone: row.timezone }, duration, user.id);
+    const slots = await freeSlots({ id: row.id, timezone: row.timezone }, duration, user.id, user.timezone);
     if (!slots.includes(start.toISOString())) return { error: "Ce créneau vient d'être pris. Choisissez-en un autre." };
     const [{ n }] = await query<{ n: number }>("SELECT COUNT(*) AS n FROM lessons WHERE student_id = ? AND status = 'booked'", [user.id]);
     lessonId = randomUUID();

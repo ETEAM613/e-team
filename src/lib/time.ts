@@ -84,3 +84,29 @@ export const addDaysKey = (key: string, days: number) => {
   const d = new Date(keyToUtc(key) + days * 86400000);
   return dateKey({ year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() });
 };
+
+/* ---------- Lieu de vie (pour les horaires de Chabbat et des fêtes) ---------- */
+
+type Place = { tz: string; city: string; cc: string; lat: number; lon: number; il: boolean };
+
+const PLACES: Record<string, Place> = {
+  "Europe/Paris": { tz: "Europe/Paris", city: "Paris", cc: "FR", lat: 48.8566, lon: 2.3522, il: false },
+  "Asia/Jerusalem": { tz: "Asia/Jerusalem", city: "Jerusalem", cc: "IL", lat: 31.778, lon: 35.2354, il: true },
+  "Europe/Brussels": { tz: "Europe/Brussels", city: "Brussels", cc: "BE", lat: 50.8503, lon: 4.3517, il: false },
+  "Europe/Zurich": { tz: "Europe/Zurich", city: "Geneva", cc: "CH", lat: 46.2044, lon: 6.1432, il: false },
+  "America/Montreal": { tz: "America/Toronto", city: "Montreal", cc: "CA", lat: 45.5017, lon: -73.5673, il: false },
+  "Europe/London": { tz: "Europe/London", city: "London", cc: "GB", lat: 51.5072, lon: -0.1276, il: false },
+  "America/New_York": { tz: "America/New_York", city: "New York", cc: "US", lat: 40.7128, lon: -74.006, il: false },
+};
+
+/** Ramène n'importe quel fuseau de navigateur à l'un des lieux gérés (Paris par défaut). */
+export function normalizeTz(tz: string | null | undefined): string {
+  if (!tz) return "Europe/Paris";
+  if (PLACES[tz]) return tz;
+  if (tz === "America/Toronto") return "America/Montreal";
+  if (tz.startsWith("America/")) return "America/New_York";
+  if (tz === "Asia/Tel_Aviv") return "Asia/Jerusalem";
+  return "Europe/Paris";
+}
+
+export const placeOf = (tz: string): Place => PLACES[normalizeTz(tz)];

@@ -2,6 +2,7 @@ import "server-only";
 import { query } from "./db";
 import { migrate } from "./migrate";
 import { dateKey, zonedParts, zonedToUtc } from "@/lib/time";
+import { holyWindows } from "./shabbat";
 
 // Réservation de cours : calcul des créneaux libres et listes de cours.
 
@@ -59,6 +60,7 @@ export async function freeSlots(
   profile: { id: string; timezone: string },
   durationMin: 30 | 60,
   studentId: string | null,
+  studentTz = "Europe/Paris",
   now = new Date(),
 ): Promise<string[]> {
   const [avail, overrides] = await Promise.all([getAvailability(profile.id), getDayOverrides(profile.id)]);
@@ -70,6 +72,8 @@ export async function freeSlots(
   const earliest = now.getTime() + MIN_NOTICE_MIN * 60000;
   const horizon = now.getTime() + BOOKING_DAYS * 24 * 3600 * 1000;
   const busy = await busyTimes(profile.id, studentId, now, new Date(horizon));
+  // Chabbat et fêtes : bloqués selon le pays de l'enseignant ET celui de l'élève
+  for (const tzone of new Set([tz, studentTz])) for (const w of holyWindows(tzone, now, new Date(horizon))) busy.push({ start: w.start, end: w.end });
   const covered = (t: number) => {
     const p = zonedParts(new Date(t), tz);
     return isOpen(dateKey(p), p.weekday, p.hour);

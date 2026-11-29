@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import KeepForm from "@/components/KeepForm";
-import { useActionState, useState } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import { BookOpen, GraduationCap } from "lucide-react";
 import { signup } from "@/app/actions/auth";
 import type { Gender } from "@/lib/data";
@@ -19,6 +19,8 @@ const ROLES: { value: Role; label: string; icon: typeof BookOpen; desc: string }
 export default function SignupForm({ initialRole, initialGender }: { initialRole: Role; initialGender: Gender | null }) {
   const [role, setRole] = useState<Role>(initialRole);
   const [state, action, pending] = useActionState(signup, undefined);
+  // Pays repéré automatiquement par le fuseau du navigateur (modifiable ensuite dans « Mon compte »)
+  const tz = useSyncExternalStore(() => () => {}, () => Intl.DateTimeFormat().resolvedOptions().timeZone, () => "");
 
   return (
     <div className="w-full max-w-lg rounded-[2rem] border border-line bg-white p-7 shadow-2xl shadow-brand-500/10 sm:p-9">
@@ -46,6 +48,7 @@ export default function SignupForm({ initialRole, initialGender }: { initialRole
 
       <KeepForm action={action} invalid={state?.field} message={state?.error} className="mt-6 space-y-4">
         <input type="hidden" name="role" value={role} />
+        <input type="hidden" name="tz" value={tz} />
         <fieldset>
           <legend className="mb-1.5 block text-sm font-bold">Je suis</legend>
           <div className="grid grid-cols-2 gap-2" data-field="gender">

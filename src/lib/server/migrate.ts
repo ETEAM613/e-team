@@ -221,6 +221,11 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
       }
     },
   },
+  {
+    // Lieu de vie de l'élève (horaires de Chabbat et des fêtes de son pays)
+    id: "009_lieu_eleve",
+    sql: [`ALTER TABLE users ADD COLUMN timezone VARCHAR(64) NOT NULL DEFAULT 'Europe/Paris'`],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

@@ -53,7 +53,7 @@ export default function AvailabilityEditor({ initial, timezone }: { initial: str
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="block">
-          <span className="mb-1 block text-xs font-bold text-muted">Mon fuseau horaire</span>
+          <span className="mb-1 block text-xs font-bold text-muted">Où j&apos;habite</span>
           <select name="timezone" defaultValue={timezone} className={`${input} !py-2.5`}>
             {TIMEZONES.map((t) => (
               <option key={t.value} value={t.value}>{t.label}</option>
@@ -61,7 +61,7 @@ export default function AvailabilityEditor({ initial, timezone }: { initial: str
           </select>
         </label>
         <p className="flex-1 text-sm text-muted">
-          Cliquez sur les heures où vous êtes disponible chaque semaine. Les élèves les voient automatiquement dans leur propre heure.
+          Cliquez sur les heures où vous êtes disponible chaque semaine. Les élèves les voient dans leur propre heure. Chabbat et les fêtes de votre pays (et de celui de l&apos;élève) sont bloqués automatiquement.
         </p>
       </div>
 

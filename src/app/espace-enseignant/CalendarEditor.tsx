@@ -26,12 +26,14 @@ export default function CalendarEditor({
   template,
   overrides: initialOverrides,
   booked,
+  holy,
 }: {
   weeks: string[][];
   today: string;
   template: string[];
   overrides: Record<string, number[]>;
   booked: Record<string, string>;
+  holy: Record<string, string>;
 }) {
   const [week, setWeek] = useState(0);
   const [overrides, setOverrides] = useState<Record<string, number[] | null>>(initialOverrides);
@@ -100,6 +102,7 @@ export default function CalendarEditor({
           <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-emerald-500" /> Disponible</span>
           <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-brand-500" /> Cours réservé</span>
           <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-surface ring-1 ring-line" /> Indisponible</span>
+          <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-amber-100" /> Chabbat / fête (bloqué)</span>
         </div>
       </div>
 
@@ -139,7 +142,7 @@ export default function CalendarEditor({
           </thead>
           <tbody>
             {bands.map((b) => (
-              <BandRows key={b.key} band={b} days={days} today={today} hoursOf={hoursOf} booked={booked} toggle={toggle} />
+              <BandRows key={b.key} band={b} days={days} today={today} hoursOf={hoursOf} booked={booked} holy={holy} toggle={toggle} />
             ))}
           </tbody>
         </table>
@@ -163,6 +166,7 @@ function BandRows({
   today,
   hoursOf,
   booked,
+  holy,
   toggle,
 }: {
   band: (typeof BANDS)[number];
@@ -170,6 +174,7 @@ function BandRows({
   today: string;
   hoursOf: (d: string) => Set<number>;
   booked: Record<string, string>;
+  holy: Record<string, string>;
   toggle: (d: string, h: number) => void;
 }) {
   const hours = Array.from({ length: band.to - band.from }, (_, i) => band.from + i);
@@ -186,12 +191,17 @@ function BandRows({
           {days.map((d) => {
             const past = d < today;
             const lesson = booked[`${d}-${h}`];
+            const sacred = holy[`${d}-${h}`];
             const on = hoursOf(d).has(h);
             return (
               <td key={d} className="px-1 py-0.5">
                 {lesson ? (
                   <span className="block truncate rounded-md bg-brand-500 px-1 py-1.5 text-[10px] font-bold text-white" title={`Cours avec ${lesson}`}>
                     {lesson}
+                  </span>
+                ) : sacred ? (
+                  <span className="block rounded-md bg-amber-100 px-1 py-1.5 text-[10px] font-bold text-amber-800" title={`${sacred} : réservations bloquées`}>
+                    {sacred}
                   </span>
                 ) : (
                   <button

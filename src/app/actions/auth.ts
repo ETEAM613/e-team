@@ -14,6 +14,7 @@ import {
 import { execute, query } from "@/lib/server/db";
 import { migrate } from "@/lib/server/migrate";
 import { notify, siteUrl } from "@/lib/server/mail";
+import { normalizeTz } from "@/lib/time";
 
 /** Résultat d'un formulaire : message, et nom de la case à corriger (affichée en rouge). */
 export type FormState = { error?: string; ok?: string; field?: string; fields?: Record<string, string> } | undefined;
@@ -49,8 +50,8 @@ export async function signup(_: FormState, formData: FormData): Promise<FormStat
   const id = randomUUID();
   const role = isAdminEmail(d.email) ? "admin" : d.role;
   await execute(
-    "INSERT INTO users (id, email, password_hash, first_name, last_name, gender, role, sos_opt_in) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-    [id, d.email, await hashPassword(d.password), d.firstName, d.lastName, d.gender, role, d.role === "enseignant" && formData.get("sos") === "oui" ? 1 : 0],
+    "INSERT INTO users (id, email, password_hash, first_name, last_name, gender, role, sos_opt_in, timezone) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [id, d.email, await hashPassword(d.password), d.firstName, d.lastName, d.gender, role, d.role === "enseignant" && formData.get("sos") === "oui" ? 1 : 0, normalizeTz(String(formData.get("tz") ?? ""))],
   );
   await createSession(id);
   await notify(

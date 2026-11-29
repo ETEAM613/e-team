@@ -31,7 +31,10 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
   const isDemo = !row || !row.user_id;
   const profile = row ? { id: row.id, timezone: row.timezone } : null;
   const [slots30, slots60] = profile && !isDemo
-    ? await Promise.all([freeSlots(profile, 30, user?.id ?? null), freeSlots(profile, 60, user?.id ?? null)])
+    ? await Promise.all([
+        freeSlots(profile, 30, user?.id ?? null, user?.timezone ?? "Europe/Paris"),
+        freeSlots(profile, 60, user?.id ?? null, user?.timezone ?? "Europe/Paris"),
+      ])
     : [[], []];
   const kids =
     user && t

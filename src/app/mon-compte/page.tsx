@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Baby, GraduationCap, Search, Shield, Trash2 } from "lucide-react";
 import { requireUser } from "@/lib/server/auth";
-import { myChildren, removeChild } from "@/app/actions/account";
+import { myChildren, removeChild, setMyTimezone } from "@/app/actions/account";
+import { TIMEZONES } from "@/lib/time";
 import { logout } from "@/app/actions/auth";
 import { btn } from "@/components/ui";
 import AddChildForm from "./AddChildForm";
@@ -102,6 +103,18 @@ export default async function AccountPage() {
           <div><dt className="text-muted">E-mail</dt><dd className="font-bold">{user.email}</dd></div>
           <div><dt className="text-muted">Type de compte</dt><dd className="font-bold">{ROLE_LABEL[user.role]}</dd></div>
         </dl>
+        <form action={setMyTimezone} className="mt-6 flex flex-wrap items-end gap-3">
+          <label className="block">
+            <span className="mb-1 block text-sm font-bold">Où j&apos;habite</span>
+            <select name="timezone" defaultValue={user.timezone} className="rounded-2xl border border-line bg-white px-4 py-2.5 font-semibold">
+              {TIMEZONES.map((t) => (
+                <option key={t.value} value={t.value}>{t.label}</option>
+              ))}
+            </select>
+          </label>
+          <button className={btn.outline}>Enregistrer</button>
+          <p className="w-full text-xs text-muted">Les horaires de Chabbat et des fêtes de votre pays sont bloqués automatiquement pour vos réservations.</p>
+        </form>
         <form action={logout} className="mt-6">
           <button className={btn.outline}>Se déconnecter</button>
         </form>

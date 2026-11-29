@@ -224,3 +224,11 @@ export async function myChildren() {
     [user.id],
   );
 }
+
+/** Lieu de vie de l'utilisateur (horaires de Chabbat et des fêtes appliqués à ses réservations). */
+export async function setMyTimezone(formData: FormData) {
+  const user = await requireUser();
+  const { normalizeTz } = await import("@/lib/time");
+  await execute("UPDATE users SET timezone = ? WHERE id = ?", [normalizeTz(String(formData.get("timezone") ?? "")), user.id]);
+  revalidatePath("/mon-compte");
+}

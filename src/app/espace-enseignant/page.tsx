@@ -14,6 +14,7 @@ import { getAvailability, getDayOverrides, teacherLessons } from "@/lib/server/l
 import CalendarEditor from "./CalendarEditor";
 import { addDaysKey, dateKey, zonedParts } from "@/lib/time";
 import { nowMs } from "@/lib/server/clock";
+import { holyWindows } from "@/lib/server/shabbat";
 
 export const metadata: Metadata = { title: "Espace enseignant" };
 
@@ -57,6 +58,14 @@ export default async function TeacherSpacePage({ searchParams }: { searchParams:
   const firstSunday = addDaysKey(today, -todayParts.weekday);
   const weeks = Array.from({ length: 5 }, (_, w) => Array.from({ length: 7 }, (_, d) => addDaysKey(firstSunday, w * 7 + d)));
   const overrides = row ? Object.fromEntries([...(await getDayOverrides(row.id))].map(([k, v]) => [k, [...v]])) : {};
+  const holy: Record<string, string> = {};
+  const rangeStart = new Date(nowMs() - 7 * 86400000);
+  for (const w of holyWindows(tz, rangeStart, new Date(nowMs() + 40 * 86400000))) {
+    for (let t = Math.floor(w.start / 3600000) * 3600000; t < w.end; t += 3600000) {
+      const p = zonedParts(new Date(t), tz);
+      holy[`${dateKey(p)}-${p.hour}`] = w.label;
+    }
+  }
   const booked: Record<string, string> = {};
   for (const l of lessons) {
     if (l.status !== "booked") continue;
@@ -152,7 +161,7 @@ export default async function TeacherSpacePage({ searchParams }: { searchParams:
               Changez un jour précis sans toucher à la semaine type : ajoutez ou enlevez des heures, ou bloquez la journée (vacances, fête…).
             </p>
             <div className="mt-4">
-              <CalendarEditor weeks={weeks} today={today} template={availability} overrides={overrides} booked={booked} />
+              <CalendarEditor weeks={weeks} today={today} template={availability} overrides={overrides} booked={booked} holy={holy} />
             </div>
           </section>
           <h2 className="mt-10 text-2xl font-extrabold">Mon profil</h2>
