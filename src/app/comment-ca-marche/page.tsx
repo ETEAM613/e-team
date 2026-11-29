@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: "Comment ça marche" };
 
 const STEPS = [
   { icon: Compass, t: "Explorez librement", d: "Parcourez les enseignants, les cours en direct et les binômes sans créer de compte.", c: "from-brand-400 to-brand-600" },
-  { icon: CalendarCheck, t: "Réservez ou rejoignez", d: "Au moment de réserver, inscription simplifiée : un clic avec Google ou un formulaire minimal.", c: "from-sky-400 to-blue-600" },
+  { icon: CalendarCheck, t: "Réservez ou rejoignez", d: "Au moment de réserver, inscription rapide avec votre e-mail et un mot de passe.", c: "from-sky-400 to-blue-600" },
   { icon: Gift, t: "1er cours gratuit", d: "Votre premier cours est offert, avec l'enseignant de votre choix.", c: "from-pink-400 to-rose-500" },
   { icon: RefreshCcw, t: "2e essai si besoin", d: "Pas satisfait ? Un deuxième cours gratuit avec un autre enseignant.", c: "from-fuchsia-400 to-purple-600" },
   { icon: HandCoins, t: "Votre choix", d: "Pour continuer : sponsoriser vos cours, ou demander un sponsoring.", c: "from-amber-400 to-orange-500" },

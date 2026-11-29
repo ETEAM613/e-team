@@ -24,7 +24,7 @@ function safeNext(value: FormDataEntryValue | null, fallback: string) {
 }
 
 const signupSchema = z.object({
-  role: z.enum(["eleve", "parent", "enseignant"]),
+  role: z.enum(["eleve", "enseignant"]),
   gender: z.enum(["homme", "femme"], { message: "Indiquez si vous êtes un homme ou une femme." }),
   firstName: z.string().trim().min(1, "Indiquez votre prénom.").max(80),
   lastName: z.string().trim().min(1, "Indiquez votre nom.").max(80),
@@ -65,7 +65,6 @@ L'équipe e-team`,
   );
 
   if (d.role === "enseignant") redirect("/espace-enseignant");
-  if (d.role === "parent") redirect("/mon-compte#enfants");
   redirect("/enseignants");
 }
 

@@ -10,7 +10,7 @@ import { LANGUAGES, MOMENTS, SUBJECTS } from "@/lib/data";
 import { adminEmails, notify, siteUrl } from "@/lib/server/mail";
 import type { FormState } from "./auth";
 
-/* ---------- Comptes parents : enfants ---------- */
+/* ---------- Enfants d'un élève (ajoutés depuis « Mon compte ») ---------- */
 
 const childSchema = z.object({
   firstName: z.string().trim().min(1, "Indiquez le prénom de l'enfant.").max(80),
@@ -32,7 +32,6 @@ export async function addChild(_: FormState, formData: FormData): Promise<FormSt
     c.gender,
     c.level,
   ]);
-  if (user.role === "eleve") await execute("UPDATE users SET role = 'parent' WHERE id = ?", [user.id]);
   revalidatePath("/mon-compte");
   return { ok: `${c.firstName} a bien été ajouté(e).` };
 }

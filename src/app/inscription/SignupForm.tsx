@@ -2,17 +2,16 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { BookOpen, GraduationCap, Users } from "lucide-react";
+import { BookOpen, GraduationCap } from "lucide-react";
 import { signup } from "@/app/actions/auth";
 import type { Gender } from "@/lib/data";
 import FormError from "@/components/FormError";
 import { btn, input } from "@/components/ui";
 
-type Role = "eleve" | "parent" | "enseignant";
+type Role = "eleve" | "enseignant";
 
 const ROLES: { value: Role; label: string; icon: typeof BookOpen; desc: string }[] = [
-  { value: "eleve", label: "Élève", icon: BookOpen, desc: "J'étudie" },
-  { value: "parent", label: "Parent", icon: Users, desc: "Pour mes enfants" },
+  { value: "eleve", label: "Élève", icon: BookOpen, desc: "J'étudie (et mes enfants)" },
   { value: "enseignant", label: "Enseignant", icon: GraduationCap, desc: "J'enseigne" },
 ];
 
@@ -25,7 +24,7 @@ export default function SignupForm({ initialRole, initialGender }: { initialRole
       <h1 className="text-3xl font-extrabold">Créer mon compte</h1>
       <p className="mt-2 text-muted">Gratuit, en moins d&apos;une minute. Votre premier cours est offert.</p>
 
-      <div className="mt-6 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Type de compte">
+      <div className="mt-6 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Type de compte">
         {ROLES.map(({ value, label, icon: Icon, desc }) => (
           <button
             key={value}
@@ -69,7 +68,6 @@ export default function SignupForm({ initialRole, initialGender }: { initialRole
               </label>
             ))}
           </div>
-          {role === "parent" && <p className="mt-1.5 text-xs text-muted">Vous ajouterez ensuite vos enfants depuis votre compte.</p>}
         </fieldset>
 
         <div className="grid grid-cols-2 gap-3">

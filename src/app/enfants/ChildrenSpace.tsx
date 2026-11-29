@@ -21,7 +21,7 @@ export default function ChildrenSpace({ allTeachers }: { allTeachers: Teacher[] 
     <>
       <div className="grid gap-4 md:grid-cols-3">
         {[
-          { icon: UserPlus, t: "Sous-comptes enfants", d: "Ajoutez chaque enfant depuis votre compte parent, avec son âge et son niveau." },
+          { icon: UserPlus, t: "Sous-comptes enfants", d: "Ajoutez chaque enfant depuis votre compte, avec son âge et son niveau." },
           { icon: ShieldCheck, t: "Enseignant adapté", d: "Seuls les enseignants qui acceptent le genre de votre enfant vous sont proposés." },
           { icon: ClipboardList, t: "Suivi pour les parents", d: "Un petit bilan après chaque cours, et l'historique de progression." },
         ].map(({ icon: Icon, t, d }) => (
@@ -57,10 +57,10 @@ export default function ChildrenSpace({ allTeachers }: { allTeachers: Teacher[] 
 
       <div className="mt-12 flex flex-col items-start gap-4 rounded-[2rem] bg-ink p-8 text-white sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-2xl font-extrabold">Créez votre compte parent</p>
+          <p className="text-2xl font-extrabold">Créez votre compte</p>
           <p className="mt-1 text-white/70">Puis ajoutez vos enfants en quelques secondes.</p>
         </div>
-        <Link href="/inscription" className={btn.light}>Créer mon compte parent</Link>
+        <Link href="/inscription" className={btn.light}>Créer mon compte</Link>
       </div>
     </>
   );

@@ -175,6 +175,11 @@ const MIGRATIONS: { id: string; sql: string[] }[] = [
       `ALTER TABLE lessons ADD COLUMN student_minutes SMALLINT UNSIGNED NULL`,
     ],
   },
+  {
+    // Plus de type « Parent » : tout élève peut ajouter ses enfants depuis son compte.
+    id: "006_sans_role_parent",
+    sql: [`UPDATE users SET role = 'eleve' WHERE role = 'parent'`],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

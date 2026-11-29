@@ -12,7 +12,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
     <div className="mesh-light">
       <div className="container-page grid place-items-center py-14">
         <SignupForm
-          initialRole={role === "enseignant" ? "enseignant" : role === "parent" ? "parent" : "eleve"}
+          initialRole={role === "enseignant" ? "enseignant" : "eleve"}
           initialGender={genre === "homme" || genre === "femme" ? genre : null}
         />
       </div>

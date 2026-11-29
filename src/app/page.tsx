@@ -147,7 +147,7 @@ export default async function Home() {
         <ol className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[
             { icon: Compass, t: "Explorez", d: "Parcourez les enseignants et les cours librement, sans créer de compte.", c: "from-brand-400 to-brand-600" },
-            { icon: CalendarCheck, t: "Réservez", d: "Inscription en un clic avec Google ou un formulaire très court.", c: "from-sky-400 to-blue-600" },
+            { icon: CalendarCheck, t: "Réservez", d: "Inscription rapide avec votre e-mail et un mot de passe.", c: "from-sky-400 to-blue-600" },
             { icon: Gift, t: "Essai gratuit", d: "1er cours offert. Pas convaincu ? Un 2e essai gratuit avec un autre enseignant.", c: "from-pink-400 to-rose-500" },
             { icon: HandCoins, t: "Votre choix", d: "Sponsorisez vos cours, ou demandez un sponsoring si vous en avez besoin.", c: "from-amber-400 to-orange-500" },
           ].map(({ icon: Icon, t, d, c }, i) => (
