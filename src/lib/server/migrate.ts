@@ -182,6 +182,19 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
     sql: [`UPDATE users SET role = 'eleve' WHERE role = 'parent'`],
   },
   {
+    // Calendrier daté : un jour précis peut remplacer la semaine type (heures en plus, en moins, ou journée bloquée).
+    id: "008_calendrier_date",
+    sql: [
+      `CREATE TABLE IF NOT EXISTS availability_days (
+        teacher_profile_id CHAR(36) NOT NULL,
+        day DATE NOT NULL,
+        hours VARCHAR(120) NOT NULL,
+        PRIMARY KEY (teacher_profile_id, day),
+        FOREIGN KEY (teacher_profile_id) REFERENCES teacher_profiles(id) ON DELETE CASCADE
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+    ],
+  },
+  {
     // Nouveau catalogue de matières (hommes / femmes / enfants, avec sous-choix) et « enfants : oui/non ».
     // Un homme qui enseigne aux enfants enseigne aux garçons ; une femme, aux filles.
     id: "007_catalogue_matieres",

@@ -10,7 +10,10 @@ import { btn } from "@/components/ui";
 import TeacherProfileForm from "./TeacherProfileForm";
 import AvailabilityEditor from "./AvailabilityEditor";
 import LessonList from "@/components/LessonList";
-import { getAvailability, teacherLessons } from "@/lib/server/lessons";
+import { getAvailability, getDayOverrides, teacherLessons } from "@/lib/server/lessons";
+import CalendarEditor from "./CalendarEditor";
+import { addDaysKey, dateKey, zonedParts } from "@/lib/time";
+import { nowMs } from "@/lib/server/clock";
 
 export const metadata: Metadata = { title: "Espace enseignant" };
 
@@ -46,6 +49,22 @@ export default async function TeacherSpacePage({ searchParams }: { searchParams:
   const openSos = await openSosForTeacher(user);
   const availability = row ? [...(await getAvailability(row.id))] : [];
   const lessons = await teacherLessons(user.id);
+
+  // Calendrier daté : 5 semaines à partir du dimanche de la semaine en cours (fuseau de l'enseignant)
+  const tz = row?.timezone ?? "Europe/Paris";
+  const todayParts = zonedParts(new Date(nowMs()), tz);
+  const today = dateKey(todayParts);
+  const firstSunday = addDaysKey(today, -todayParts.weekday);
+  const weeks = Array.from({ length: 5 }, (_, w) => Array.from({ length: 7 }, (_, d) => addDaysKey(firstSunday, w * 7 + d)));
+  const overrides = row ? Object.fromEntries([...(await getDayOverrides(row.id))].map(([k, v]) => [k, [...v]])) : {};
+  const booked: Record<string, string> = {};
+  for (const l of lessons) {
+    if (l.status !== "booked") continue;
+    for (let t = l.startsAt.getTime(); t < l.startsAt.getTime() + l.durationMin * 60000; t += 30 * 60000) {
+      const p = zonedParts(new Date(t), tz);
+      booked[`${dateKey(p)}-${p.hour}`] = l.childName ?? l.studentName.split(" ")[0];
+    }
+  }
   const status = STATUS[row?.status ?? "draft"];
   const teacher = row ? toTeacher(row) : null;
 
@@ -118,9 +137,22 @@ export default async function TeacherSpacePage({ searchParams }: { searchParams:
           </section>
           <section id="disponibilites" className="mt-8 scroll-mt-24 rounded-[2rem] border border-line bg-white p-6 sm:p-8">
             <h2 className="text-2xl font-extrabold">Mes disponibilités</h2>
-            <p className="mt-1 text-sm text-muted">Les élèves réservent des cours de 30 min ou 1 h dans ces heures, jusqu&apos;à 3 semaines à l&apos;avance.</p>
-            <div className="mt-5">
+            <p className="mt-1 text-sm text-muted">
+              Les élèves réservent des cours de 30 min ou 1 h dans ces heures, jusqu&apos;à 5 semaines à l&apos;avance.
+            </p>
+
+            <h3 className="mt-6 text-lg font-extrabold">1. Ma semaine type</h3>
+            <p className="mt-1 text-sm text-muted">Remplissez-la une fois : elle se répète automatiquement chaque semaine.</p>
+            <div className="mt-4">
               <AvailabilityEditor initial={availability} timezone={row.timezone} />
+            </div>
+
+            <h3 className="mt-10 text-lg font-extrabold">2. Mon calendrier (5 prochaines semaines)</h3>
+            <p className="mt-1 text-sm text-muted">
+              Changez un jour précis sans toucher à la semaine type : ajoutez ou enlevez des heures, ou bloquez la journée (vacances, fête…).
+            </p>
+            <div className="mt-4">
+              <CalendarEditor weeks={weeks} today={today} template={availability} overrides={overrides} booked={booked} />
             </div>
           </section>
           <h2 className="mt-10 text-2xl font-extrabold">Mon profil</h2>

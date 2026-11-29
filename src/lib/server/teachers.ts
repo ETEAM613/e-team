@@ -2,6 +2,7 @@ import "server-only";
 import { query } from "./db";
 import { migrate } from "./migrate";
 import { TEACHERS, type Audience, type CallMode, type Gender, type Moment, type Teacher } from "@/lib/data";
+import { bandOf, weekdayOfKey } from "@/lib/time";
 
 // Sans base configurée (ex. copie de secours), on affiche les profils de démonstration.
 const hasDb = () => !!process.env.DATABASE_URL;
@@ -85,7 +86,42 @@ export async function listTeachers(viewerGender: Gender | null): Promise<Teacher
   const rows = viewerGender
     ? await query<TeacherRow>("SELECT * FROM teacher_profiles WHERE status = 'approved' AND gender = ?", [viewerGender])
     : await query<TeacherRow>("SELECT * FROM teacher_profiles WHERE status = 'approved'");
-  return rows.map(toTeacher);
+  return withOpenSlots(rows);
+}
+
+/**
+ * Ajoute à chaque enseignant ses jours/moments ouverts (semaine type + jours ajoutés dans le calendrier
+ * des 5 prochaines semaines), pour les filtres « Jour » et « Horaires ».
+ * Les profils de démonstration n'ont pas de calendrier : ils restent visibles pour tous les jours.
+ */
+async function withOpenSlots(rows: TeacherRow[]): Promise<Teacher[]> {
+  const real = rows.filter((r) => !r.is_demo).map((r) => r.id);
+  const open = new Map<string, Set<string>>();
+  if (real.length) {
+    const marks = real.map(() => "?").join(",");
+    const tpl = await query<{ teacher_profile_id: string; weekday: number; hour: number }>(
+      `SELECT teacher_profile_id, weekday, hour FROM teacher_availability WHERE teacher_profile_id IN (${marks})`,
+      real,
+    );
+    const days = await query<{ teacher_profile_id: string; day: string; hours: string }>(
+      `SELECT teacher_profile_id, DATE_FORMAT(day, '%Y-%m-%d') AS day, hours FROM availability_days
+        WHERE teacher_profile_id IN (${marks}) AND day BETWEEN UTC_DATE() AND UTC_DATE() + INTERVAL 35 DAY`,
+      real,
+    );
+    const add = (id: string, weekday: number, hour: number) => {
+      if (!open.has(id)) open.set(id, new Set());
+      open.get(id)!.add(`${weekday}-${bandOf(hour).key}`);
+    };
+    for (const t of tpl) add(t.teacher_profile_id, t.weekday, t.hour);
+    for (const d of days) {
+      let hours: number[] = [];
+      try {
+        hours = JSON.parse(d.hours);
+      } catch {}
+      for (const h of hours) add(d.teacher_profile_id, weekdayOfKey(d.day), h);
+    }
+  }
+  return rows.map((r) => ({ ...toTeacher(r), openSlots: r.is_demo ? undefined : [...(open.get(r.id) ?? [])] }));
 }
 
 /** Enseignants pour enfants (validés). */
@@ -93,7 +129,7 @@ export async function listKidsTeachers(): Promise<Teacher[]> {
   if (!hasDb()) return TEACHERS.filter(teachesKids);
   await migrate();
   const rows = await query<TeacherRow>("SELECT * FROM teacher_profiles WHERE status = 'approved'");
-  return rows.map(toTeacher).filter(teachesKids);
+  return (await withOpenSlots(rows)).filter(teachesKids);
 }
 
 /**

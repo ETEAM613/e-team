@@ -17,6 +17,27 @@ const SORTS = [
 
 const LEVELS = ["Débutant", "Intermédiaire", "Avancé"];
 
+const DAYS = [
+  { value: "0", label: "Dimanche" },
+  { value: "1", label: "Lundi" },
+  { value: "2", label: "Mardi" },
+  { value: "3", label: "Mercredi" },
+  { value: "4", label: "Jeudi" },
+  { value: "5", label: "Vendredi" },
+  { value: "6", label: "Samedi soir" },
+];
+
+/** L'enseignant est-il ouvert ce jour-là et/ou à ce moment (matin, après-midi, soir) ? */
+function openOn(t: Teacher, day: string, moment: string) {
+  if (!day && !moment) return true;
+  // Profil de démonstration sans calendrier : on se fie aux moments déclarés
+  if (!t.openSlots) return !moment || t.available.includes(moment as never);
+  return t.openSlots.some((k) => {
+    const [d, m] = k.split("-");
+    return (!day || d === day) && (!moment || m === moment || (moment === "apres-midi" && k.endsWith("apres-midi")));
+  });
+}
+
 // Filtre « Cours pour » : visible seulement avant l'inscription.
 // Une fois inscrit, le genre du compte filtre automatiquement tout le site.
 const PUBLICS = [
@@ -40,6 +61,7 @@ export default function TeacherSearch({
   const [subject, setSubject] = useState<SubjectFilter | null>(getSubject(initialSubject) ? { subject: initialSubject, sel: {} } : null);
   const [level, setLevel] = useState("");
   const [moment, setMoment] = useState("");
+  const [day, setDay] = useState("");
   const [language, setLanguage] = useState("");
   const [pub, setPub] = useState(PUBLICS.some((p) => p.value === initialPublic) ? initialPublic : "");
   const [nowOnly, setNowOnly] = useState(false);
@@ -56,7 +78,7 @@ export default function TeacherSearch({
           (pub === "enfants" && (t.accepts.includes("garcon") || t.accepts.includes("fille")))) &&
         matchesFilter(t.subjects, subject) &&
         (!level || t.levels.includes(level)) &&
-        (!moment || t.available.includes(moment as never)) &&
+        openOn(t, day, moment) &&
         (!language || t.languages.includes(language)) &&
         (!nowOnly || t.availableNow),
     );
@@ -66,12 +88,13 @@ export default function TeacherSearch({
     else if (sort === "experience") sorted.sort((a, b) => b.lessons - a.lessons);
     else sorted.sort((a, b) => b.rating * Math.log(b.reviews) - a.rating * Math.log(a.reviews));
     return sorted;
-  }, [teachers, gender, pub, subject, level, moment, language, nowOnly, sort]);
+  }, [teachers, gender, pub, subject, level, moment, day, language, nowOnly, sort]);
 
   const reset = () => {
     setSubject(null);
     setLevel("");
     setMoment("");
+    setDay("");
     setLanguage("");
     setPub("");
     setNowOnly(false);
@@ -115,6 +138,13 @@ export default function TeacherSearch({
             <select className={selectCls} value={level} onChange={(e) => setLevel(e.target.value)}>
               <option value="">Tous</option>
               {LEVELS.map((l) => <option key={l}>{l}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-bold text-muted">Jour</span>
+            <select className={selectCls} value={day} onChange={(e) => setDay(e.target.value)}>
+              <option value="">Peu importe</option>
+              {DAYS.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
             </select>
           </label>
           <label className="block">

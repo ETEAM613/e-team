@@ -65,3 +65,22 @@ export function zonedToUtc(year: number, month: number, day: number, hour: numbe
   }
   return new Date(guess);
 }
+
+/* ---------- Dates « murales » au format AAAA-MM-JJ (dans le fuseau de l'enseignant) ---------- */
+
+export const dateKey = (p: { year: number; month: number; day: number }) =>
+  `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
+
+const keyToUtc = (key: string) => {
+  const [y, m, d] = key.split("-").map(Number);
+  return Date.UTC(y, m - 1, d);
+};
+
+/** Jour de la semaine d'une date (0 = dimanche). */
+export const weekdayOfKey = (key: string) => new Date(keyToUtc(key)).getUTCDay();
+
+/** Ajoute des jours à une date AAAA-MM-JJ. */
+export const addDaysKey = (key: string, days: number) => {
+  const d = new Date(keyToUtc(key) + days * 86400000);
+  return dateKey({ year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() });
+};

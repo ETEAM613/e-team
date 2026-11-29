@@ -1,11 +1,11 @@
 import "server-only";
 import { query } from "./db";
 import { migrate } from "./migrate";
-import { zonedParts, zonedToUtc } from "@/lib/time";
+import { dateKey, zonedParts, zonedToUtc } from "@/lib/time";
 
 // Réservation de cours : calcul des créneaux libres et listes de cours.
 
-export const BOOKING_DAYS = 21; // on peut réserver jusqu'à 3 semaines à l'avance
+export const BOOKING_DAYS = 35; // on peut réserver jusqu'à 5 semaines à l'avance
 export const MIN_NOTICE_MIN = 60; // au plus tard 1 heure avant le début
 const STEP = 30 * 60 * 1000;
 
@@ -16,6 +16,24 @@ export async function getAvailability(profileId: string): Promise<Set<string>> {
     [profileId],
   );
   return new Set(rows.map((r) => `${r.weekday}-${r.hour}`));
+}
+
+/** Jours modifiés à la main (date → heures disponibles ; liste vide = journée bloquée). */
+export async function getDayOverrides(profileId: string): Promise<Map<string, Set<number>>> {
+  await migrate();
+  const rows = await query<{ day: string; hours: string }>(
+    "SELECT DATE_FORMAT(day, '%Y-%m-%d') AS day, hours FROM availability_days WHERE teacher_profile_id = ? AND day >= UTC_DATE() - INTERVAL 1 DAY",
+    [profileId],
+  );
+  const map = new Map<string, Set<number>>();
+  for (const r of rows) {
+    let hours: number[] = [];
+    try {
+      hours = JSON.parse(r.hours);
+    } catch {}
+    map.set(r.day, new Set(hours));
+  }
+  return map;
 }
 
 type Busy = { start: number; end: number };
@@ -43,22 +61,25 @@ export async function freeSlots(
   studentId: string | null,
   now = new Date(),
 ): Promise<string[]> {
-  const avail = await getAvailability(profile.id);
-  if (avail.size === 0) return [];
+  const [avail, overrides] = await Promise.all([getAvailability(profile.id), getDayOverrides(profile.id)]);
+  if (avail.size === 0 && overrides.size === 0) return [];
   const tz = profile.timezone;
+  // Une date modifiée remplace la semaine type pour ce jour-là
+  const isOpen = (key: string, weekday: number, hour: number) =>
+    overrides.has(key) ? overrides.get(key)!.has(hour) : avail.has(`${weekday}-${hour}`);
   const earliest = now.getTime() + MIN_NOTICE_MIN * 60000;
   const horizon = now.getTime() + BOOKING_DAYS * 24 * 3600 * 1000;
   const busy = await busyTimes(profile.id, studentId, now, new Date(horizon));
   const covered = (t: number) => {
     const p = zonedParts(new Date(t), tz);
-    return avail.has(`${p.weekday}-${p.hour}`);
+    return isOpen(dateKey(p), p.weekday, p.hour);
   };
 
   const slots = new Set<string>();
   for (let d = 0; d <= BOOKING_DAYS; d++) {
     const day = zonedParts(new Date(now.getTime() + d * 24 * 3600 * 1000), tz);
     for (let h = 0; h < 24; h++) {
-      if (!avail.has(`${day.weekday}-${h}`)) continue;
+      if (!isOpen(dateKey(day), day.weekday, h)) continue;
       for (const m of [0, 30]) {
         const start = zonedToUtc(day.year, day.month, day.day, h, m, tz).getTime();
         if (start < earliest || start > horizon) continue;

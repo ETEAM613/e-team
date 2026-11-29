@@ -108,7 +108,7 @@ export default function BookingWidget(p: Props) {
         <div className="mt-3 h-32 animate-pulse rounded-2xl bg-surface" />
       ) : days.length === 0 ? (
         <p className="mt-3 rounded-2xl bg-surface p-4 text-sm text-muted">
-          Aucun créneau libre dans les 3 prochaines semaines. Écrivez à l&apos;enseignant pour convenir d&apos;un horaire.
+          Aucun créneau libre dans les 5 prochaines semaines. Écrivez à l&apos;enseignant pour convenir d&apos;un horaire.
         </p>
       ) : (
         <>
