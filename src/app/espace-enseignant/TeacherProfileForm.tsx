@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import KeepForm from "@/components/KeepForm";
 import { saveTeacherProfile } from "@/app/actions/account";
 import { CALL_MODES, LANGUAGES, MOMENTS, SUBJECTS, type Gender } from "@/lib/data";
 import FormError from "@/components/FormError";
@@ -24,7 +25,7 @@ type Initial = {
 
 function Checks({ name, options, selected }: { name: string; options: { value: string; label: string }[]; selected: string[] }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2" data-field={name}>
       {options.map((o) => (
         <label
           key={o.value}
@@ -44,7 +45,7 @@ export default function TeacherProfileForm({ initial, gender, approved }: { init
   const [state, action, pending] = useActionState(saveTeacherProfile, undefined);
 
   return (
-    <form action={action} className="mt-8 space-y-6 rounded-[2rem] border border-line bg-white p-6 sm:p-8">
+    <KeepForm action={action} invalid={state?.field} message={state?.error} className="mt-8 space-y-6 rounded-[2rem] border border-line bg-white p-6 sm:p-8">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1.5 block text-sm font-bold">Nom affiché</span>
@@ -128,6 +129,6 @@ export default function TeacherProfileForm({ initial, gender, approved }: { init
           </>
         )}
       </div>
-    </form>
+    </KeepForm>
   );
 }

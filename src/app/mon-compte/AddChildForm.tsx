@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import KeepForm from "@/components/KeepForm";
 import { Plus } from "lucide-react";
 import { addChild } from "@/app/actions/account";
 import FormError from "@/components/FormError";
@@ -16,7 +17,7 @@ export default function AddChildForm() {
   }, [state]);
 
   return (
-    <form ref={formRef} action={action} className="mt-6 grid gap-3 sm:grid-cols-[1.4fr_0.7fr_1fr_1fr_auto] sm:items-end">
+    <KeepForm ref={formRef} action={action} className="mt-6 grid gap-3 sm:grid-cols-[1.4fr_0.7fr_1fr_1fr_auto] sm:items-end">
       <label className="block">
         <span className="mb-1 block text-xs font-bold text-muted">Prénom</span>
         <input name="firstName" required className={`${input} !py-2.5`} />
@@ -47,6 +48,6 @@ export default function AddChildForm() {
       <div className="sm:col-span-5">
         <FormError state={state} />
       </div>
-    </form>
+    </KeepForm>
   );
 }

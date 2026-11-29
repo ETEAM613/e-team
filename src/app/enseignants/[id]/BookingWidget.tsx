@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import KeepForm from "@/components/KeepForm";
 import { useActionState, useMemo, useState, useSyncExternalStore } from "react";
 import { CalendarCheck, ChevronLeft, ChevronRight, Clock, Mail, MessageCircle, Video } from "lucide-react";
 import { bookLesson } from "@/app/actions/lessons";
@@ -167,7 +168,7 @@ export default function BookingWidget(p: Props) {
       )}
 
       {/* Réservation */}
-      <form action={action} className="mt-5 space-y-3 border-t border-line pt-5">
+      <KeepForm action={action} className="mt-5 space-y-3 border-t border-line pt-5">
         <input type="hidden" name="teacher" value={p.teacherSlug} />
         <input type="hidden" name="duration" value={duration} />
         <input type="hidden" name="start" value={start ?? ""} />
@@ -212,7 +213,7 @@ export default function BookingWidget(p: Props) {
             <CalendarCheck className="h-5 w-5" /> Se connecter pour réserver
           </Link>
         )}
-      </form>
+      </KeepForm>
 
       <Link href={`/messages?to=${p.teacherSlug}`} className={`${btn.outline} mt-2 w-full`}>
         <MessageCircle className="h-4 w-4" /> Envoyer un message

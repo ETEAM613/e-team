@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import KeepForm from "@/components/KeepForm";
 import { CalendarClock } from "lucide-react";
 import { saveAvailability } from "@/app/actions/lessons";
 import FormError from "@/components/FormError";
@@ -45,7 +46,7 @@ export default function AvailabilityEditor({ initial, timezone }: { initial: str
   const bands = BANDS.filter((b) => b.key !== "nuit" || showNight);
 
   return (
-    <form action={action} className="space-y-4">
+    <KeepForm action={action} className="space-y-4">
       {[...cells].map((c) => (
         <input key={c} type="hidden" name="slot" value={c} />
       ))}
@@ -90,7 +91,7 @@ export default function AvailabilityEditor({ initial, timezone }: { initial: str
       <button disabled={pending} className={btn.primary}>
         <CalendarClock className="h-5 w-5" /> {pending ? "Enregistrement…" : "Enregistrer mes disponibilités"}
       </button>
-    </form>
+    </KeepForm>
   );
 }
 

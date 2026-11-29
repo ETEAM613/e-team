@@ -60,29 +60,48 @@ export async function saveTeacherProfile(_: FormState, formData: FormData): Prom
   const user = await requireUser("/espace-enseignant");
   if (user.role !== "enseignant" && user.role !== "admin") return { error: "Réservé aux comptes enseignants." };
 
-  const parsed = teacherSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
-  const d = parsed.data;
+  // « Envoyer pour validation » : tout doit être rempli. « Brouillon » : on enregistre même incomplet.
+  const submit = formData.get("intent") === "submit";
+  const text = (name: string, max: number) => String(formData.get(name) ?? "").trim().slice(0, max);
+  let d: z.infer<typeof teacherSchema>;
+  if (submit) {
+    const parsed = teacherSchema.safeParse(Object.fromEntries(formData));
+    if (!parsed.success) return { error: parsed.error.issues[0]?.message, field: String(parsed.error.issues[0]?.path[0] ?? "") };
+    d = parsed.data;
+  } else {
+    d = {
+      displayName: text("displayName", 120) || `${user.firstName} ${user.lastName}`,
+      title: text("title", 160),
+      headline: text("headline", 200),
+      bio: text("bio", 3000),
+      country: text("country", 80),
+      experience: text("experience", 2000),
+    };
+  }
 
   const subjects = pick(formData, "subjects", SUBJECTS);
   const languages = pick(formData, "languages", LANGUAGES);
   const levels = pick(formData, "levels", ["Débutant", "Intermédiaire", "Avancé"]);
   const available = pick(formData, "available", MOMENTS.map((m) => m.value));
   const kids = pick(formData, "kids", ["garcon", "fille"]);
-  if (!subjects.length) return { error: "Choisissez au moins une matière." };
-  if (!languages.length) return { error: "Choisissez au moins une langue." };
-  if (!levels.length) return { error: "Choisissez au moins un niveau." };
-  if (!available.length) return { error: "Choisissez au moins un moment de disponibilité." };
-  const callModes = pick(formData, "callModes", ["video", "whatsapp", "phone"]);
-  const phone = String(formData.get("phone") ?? "").replace(/[^\d+]/g, "").slice(0, 20);
-  if (!callModes.length) return { error: "Choisissez au moins un moyen de faire cours (vidéo, WhatsApp ou téléphone)." };
-  if ((callModes.includes("whatsapp") || callModes.includes("phone")) && !/^\+\d{8,15}$/.test(phone))
-    return { error: "Indiquez votre numéro au format international, par ex. +33612345678 ou +972501234567." };
+  let callModes = pick(formData, "callModes", ["video", "whatsapp", "phone"]);
+  const rawPhone = String(formData.get("phone") ?? "").replace(/[^\d+]/g, "").slice(0, 20);
+  const phoneOk = /^\+\d{8,15}$/.test(rawPhone);
+  if (submit) {
+    if (!subjects.length) return { error: "Choisissez au moins une matière.", field: "subjects" };
+    if (!languages.length) return { error: "Choisissez au moins une langue.", field: "languages" };
+    if (!levels.length) return { error: "Choisissez au moins un niveau.", field: "levels" };
+    if (!available.length) return { error: "Choisissez au moins un moment de disponibilité.", field: "available" };
+    if (!callModes.length) return { error: "Choisissez au moins un moyen de faire cours (vidéo, WhatsApp ou téléphone).", field: "callModes" };
+    if ((callModes.includes("whatsapp") || callModes.includes("phone")) && !phoneOk)
+      return { error: "Indiquez votre numéro au format international, par ex. +33612345678 ou +972501234567.", field: "phone" };
+  }
+  if (!callModes.length) callModes = ["video"];
+  const phone = phoneOk ? rawPhone : "";
 
   // Un enseignant reçoit les adultes de son propre genre, et éventuellement des enfants.
   const accepts = [user.gender, ...kids];
   const experience = d.experience.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 10);
-  const submit = formData.get("intent") === "submit";
 
   const existing = await getTeacherRowByUser(user.id);
   const values = [

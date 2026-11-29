@@ -15,7 +15,8 @@ import { execute, query } from "@/lib/server/db";
 import { migrate } from "@/lib/server/migrate";
 import { notify, siteUrl } from "@/lib/server/mail";
 
-export type FormState = { error?: string; ok?: string; fields?: Record<string, string> } | undefined;
+/** Résultat d'un formulaire : message, et nom de la case à corriger (affichée en rouge). */
+export type FormState = { error?: string; ok?: string; field?: string; fields?: Record<string, string> } | undefined;
 
 /** N'accepte que des redirections internes au site. */
 function safeNext(value: FormDataEntryValue | null, fallback: string) {
@@ -38,12 +39,12 @@ export async function signup(_: FormState, formData: FormData): Promise<FormStat
   const raw = Object.fromEntries(["role", "gender", "firstName", "lastName", "email", "password", "terms"].map((k) => [k, formData.get(k) ?? undefined]));
   const parsed = signupSchema.safeParse(raw);
   const fields = { firstName: String(raw.firstName ?? ""), lastName: String(raw.lastName ?? ""), email: String(raw.email ?? "") };
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Formulaire incomplet.", fields };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Formulaire incomplet.", field: String(parsed.error.issues[0]?.path[0] ?? ""), fields };
   const d = parsed.data;
 
   await migrate();
   const existing = await query("SELECT id FROM users WHERE email = ?", [d.email]);
-  if (existing.length) return { error: "Un compte existe déjà avec cette adresse. Connectez-vous.", fields };
+  if (existing.length) return { error: "Un compte existe déjà avec cette adresse. Connectez-vous.", field: "email", fields };
 
   const id = randomUUID();
   const role = isAdminEmail(d.email) ? "admin" : d.role;

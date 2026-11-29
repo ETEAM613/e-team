@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import KeepForm from "@/components/KeepForm";
 import { reportLesson } from "@/app/actions/lessons";
 import FormError from "@/components/FormError";
 import { btn, input } from "@/components/ui";
@@ -17,7 +18,7 @@ export default function ReportForm({ lessonId, iAmTeacher, defaultMinutes }: { l
   ];
 
   return (
-    <form action={action} className="space-y-3 rounded-2xl border border-line p-5">
+    <KeepForm action={action} className="space-y-3 rounded-2xl border border-line p-5">
       <input type="hidden" name="lesson" value={lessonId} />
       <p className="font-extrabold">Fin du cours</p>
       <div className="space-y-2">
@@ -36,6 +37,6 @@ export default function ReportForm({ lessonId, iAmTeacher, defaultMinutes }: { l
       )}
       <FormError state={state} />
       <button disabled={pending} className={btn.dark}>{pending ? "Enregistrement…" : "Valider"}</button>
-    </form>
+    </KeepForm>
   );
 }

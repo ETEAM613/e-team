@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import KeepForm from "@/components/KeepForm";
 import { useActionState } from "react";
 import { login } from "@/app/actions/auth";
 import FormError from "@/components/FormError";
@@ -14,7 +15,7 @@ export default function LoginForm({ next }: { next: string }) {
       <h1 className="text-3xl font-extrabold">Connexion</h1>
       <p className="mt-2 text-muted">Heureux de vous revoir !</p>
 
-      <form action={action} className="mt-7 space-y-4">
+      <KeepForm action={action} className="mt-7 space-y-4">
         <input type="hidden" name="suite" value={next} />
         <label className="block">
           <span className="mb-1.5 block text-sm font-bold">E-mail</span>
@@ -41,7 +42,7 @@ export default function LoginForm({ next }: { next: string }) {
         <button disabled={pending} className={`${btn.primary} w-full !py-3.5`}>
           {pending ? "Connexion…" : "Se connecter"}
         </button>
-      </form>
+      </KeepForm>
 
       <p className="mt-6 text-center text-sm text-muted">
         Pas encore de compte ?{" "}

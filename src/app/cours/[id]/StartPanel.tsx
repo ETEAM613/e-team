@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
+import KeepForm from "@/components/KeepForm";
 import { Phone, Video } from "lucide-react";
 import { startLesson } from "@/app/actions/lessons";
 import type { CallMode } from "@/lib/data";
@@ -29,7 +30,7 @@ export default function StartPanel({ lessonId, modes }: { lessonId: string; mode
   }, [state]);
 
   return (
-    <form action={action} className="space-y-3">
+    <KeepForm action={action} className="space-y-3">
       <input type="hidden" name="lesson" value={lessonId} />
       <p className="font-extrabold">Commencer le cours :</p>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -48,6 +49,6 @@ export default function StartPanel({ lessonId, modes }: { lessonId: string; mode
         ))}
       </div>
       {state?.error && <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{state.error}</p>}
-    </form>
+    </KeepForm>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import KeepForm from "@/components/KeepForm";
 import { SendHorizontal } from "lucide-react";
 import { sendMessage } from "@/app/actions/messages";
 
@@ -13,7 +14,7 @@ export default function Composer({ conversationId, teacher }: { conversationId: 
   }, [state]);
 
   return (
-    <form ref={formRef} action={action} className="border-t border-line p-3">
+    <KeepForm ref={formRef} action={action} className="border-t border-line p-3">
       <input type="hidden" name="conversationId" value={conversationId} />
       <input type="hidden" name="teacher" value={teacher} />
       {state?.error && <p className="mb-2 rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{state.error}</p>}
@@ -41,6 +42,6 @@ export default function Composer({ conversationId, teacher }: { conversationId: 
           <SendHorizontal className="h-5 w-5" />
         </button>
       </div>
-    </form>
+    </KeepForm>
   );
 }

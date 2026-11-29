@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import KeepForm from "@/components/KeepForm";
 import { useActionState, useState } from "react";
 import { BookOpen, GraduationCap } from "lucide-react";
 import { signup } from "@/app/actions/auth";
@@ -43,11 +44,11 @@ export default function SignupForm({ initialRole, initialGender }: { initialRole
         ))}
       </div>
 
-      <form action={action} className="mt-6 space-y-4">
+      <KeepForm action={action} invalid={state?.field} message={state?.error} className="mt-6 space-y-4">
         <input type="hidden" name="role" value={role} />
         <fieldset>
           <legend className="mb-1.5 block text-sm font-bold">Je suis</legend>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2" data-field="gender">
             {([
               ["homme", "Un homme"],
               ["femme", "Une femme"],
@@ -129,7 +130,7 @@ export default function SignupForm({ initialRole, initialGender }: { initialRole
         {role === "enseignant" && (
           <p className="text-center text-xs text-muted">Vous compléterez ensuite votre profil, vérifié par l&apos;équipe avant sa mise en ligne.</p>
         )}
-      </form>
+      </KeepForm>
 
       <p className="mt-6 text-center text-sm text-muted">
         Déjà inscrit ?{" "}

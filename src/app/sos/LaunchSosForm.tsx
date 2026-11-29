@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import KeepForm from "@/components/KeepForm";
 import { Zap } from "lucide-react";
 import { launchSos } from "@/app/actions/sos";
 import FormError from "@/components/FormError";
@@ -9,7 +10,7 @@ import { input } from "@/components/ui";
 export default function LaunchSosForm() {
   const [state, action, pending] = useActionState(launchSos, undefined);
   return (
-    <form action={action} className="space-y-4">
+    <KeepForm action={action} className="space-y-4">
       <textarea
         name="question"
         required
@@ -26,6 +27,6 @@ export default function LaunchSosForm() {
       >
         <Zap className="h-5 w-5 fill-white" /> {pending ? "Envoi…" : "Lancer le SOS"}
       </button>
-    </form>
+    </KeepForm>
   );
 }

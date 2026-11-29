@@ -123,3 +123,14 @@ h3,
     animation: none;
   }
 }
+
+/* Case à corriger dans un formulaire */
+[data-invalid] {
+  border-color: #f43f5e !important;
+  box-shadow: 0 0 0 4px #ffe4e6 !important;
+  border-radius: 1rem;
+}
+div[data-invalid] {
+  padding: 0.5rem;
+  border: 2px solid #f43f5e;
+}
