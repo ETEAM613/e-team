@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { ClipboardList, ShieldCheck, UserPlus } from "lucide-react";
 import type { Teacher } from "@/lib/data";
+import { matchesFilter, type SubjectFilter } from "@/lib/subjects";
+import SubjectFilterSelect from "@/components/SubjectFilterSelect";
 import TeacherCard from "@/components/TeacherCard";
 import { btn } from "@/components/ui";
 
@@ -15,7 +17,8 @@ const FILTERS = [
 
 export default function ChildrenSpace({ allTeachers }: { allTeachers: Teacher[] }) {
   const [child, setChild] = useState<"garcon" | "fille" | null>(null);
-  const teachers = allTeachers.filter((t) => (child ? t.accepts.includes(child) : true));
+  const [subject, setSubject] = useState<SubjectFilter | null>(null);
+  const teachers = allTeachers.filter((t) => (child ? t.accepts.includes(child) : true) && matchesFilter(t.subjects, subject));
 
   return (
     <>
@@ -51,8 +54,12 @@ export default function ChildrenSpace({ allTeachers }: { allTeachers: Teacher[] 
           ))}
         </div>
       </div>
+      <div className="mt-4 grid max-w-xl gap-3 sm:grid-cols-2">
+        <SubjectFilterSelect catalogs={["enfant"]} value={subject} onChange={setSubject} />
+      </div>
       <div className="mt-6 space-y-4">
         {teachers.map((t) => <TeacherCard key={t.id} teacher={t} />)}
+        {teachers.length === 0 && <p className="rounded-3xl border-2 border-dashed border-line bg-white p-10 text-center font-bold">Aucun enseignant pour ce choix.</p>}
       </div>
 
       <div className="mt-12 flex flex-col items-start gap-4 rounded-[2rem] bg-ink p-8 text-white sm:flex-row sm:items-center sm:justify-between">

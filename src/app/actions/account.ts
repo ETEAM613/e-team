@@ -6,7 +6,8 @@ import { z } from "zod";
 import { requireAdmin, requireUser } from "@/lib/server/auth";
 import { execute, query } from "@/lib/server/db";
 import { getTeacherRowByUser } from "@/lib/server/teachers";
-import { LANGUAGES, MOMENTS, SUBJECTS } from "@/lib/data";
+import { LANGUAGES, MOMENTS } from "@/lib/data";
+import { audienceOf, subjectIds, teacherCatalogs, validTokens } from "@/lib/subjects";
 import { adminEmails, notify, siteUrl } from "@/lib/server/mail";
 import type { FormState } from "./auth";
 
@@ -79,16 +80,17 @@ export async function saveTeacherProfile(_: FormState, formData: FormData): Prom
     };
   }
 
-  const subjects = pick(formData, "subjects", SUBJECTS);
+  const teachesKids = formData.get("kids") === "oui";
+  const allowedAudiences = teacherCatalogs(user.gender, teachesKids);
+  const subjects = validTokens(formData.getAll("subjects").map(String)).filter((t) => allowedAudiences.includes(audienceOf(t.split("|")[0])));
   const languages = pick(formData, "languages", LANGUAGES);
   const levels = pick(formData, "levels", ["Débutant", "Intermédiaire", "Avancé"]);
   const available = pick(formData, "available", MOMENTS.map((m) => m.value));
-  const kids = pick(formData, "kids", ["garcon", "fille"]);
   let callModes = pick(formData, "callModes", ["video", "whatsapp", "phone"]);
   const rawPhone = String(formData.get("phone") ?? "").replace(/[^\d+]/g, "").slice(0, 20);
   const phoneOk = /^\+\d{8,15}$/.test(rawPhone);
   if (submit) {
-    if (!subjects.length) return { error: "Choisissez au moins une matière.", field: "subjects" };
+    if (!subjectIds(subjects).length) return { error: "Choisissez au moins une matière.", field: "subjects" };
     if (!languages.length) return { error: "Choisissez au moins une langue.", field: "languages" };
     if (!levels.length) return { error: "Choisissez au moins un niveau.", field: "levels" };
     if (!available.length) return { error: "Choisissez au moins un moment de disponibilité.", field: "available" };
@@ -99,8 +101,8 @@ export async function saveTeacherProfile(_: FormState, formData: FormData): Prom
   if (!callModes.length) callModes = ["video"];
   const phone = phoneOk ? rawPhone : "";
 
-  // Un enseignant reçoit les adultes de son propre genre, et éventuellement des enfants.
-  const accepts = [user.gender, ...kids];
+  // Un enseignant reçoit les adultes de son genre ; s'il enseigne aux enfants : garçons (homme) ou filles (femme).
+  const accepts = teachesKids ? [user.gender, user.gender === "homme" ? "garcon" : "fille"] : [user.gender];
   const experience = d.experience.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 10);
 
   const existing = await getTeacherRowByUser(user.id);

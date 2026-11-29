@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 import KeepForm from "@/components/KeepForm";
 import { saveTeacherProfile } from "@/app/actions/account";
-import { CALL_MODES, LANGUAGES, MOMENTS, SUBJECTS, type Gender } from "@/lib/data";
+import { CALL_MODES, LANGUAGES, MOMENTS, type Gender } from "@/lib/data";
+import SubjectPicker from "./SubjectPicker";
 import FormError from "@/components/FormError";
 import { btn, input } from "@/components/ui";
 
@@ -18,7 +19,7 @@ type Initial = {
   languages: string[];
   levels: string[];
   available: string[];
-  kids: string[];
+  kids: boolean;
   callModes: string[];
   phone: string;
 };
@@ -75,9 +76,10 @@ export default function TeacherProfileForm({ initial, gender, approved }: { init
         </label>
       </div>
 
-      <div>
-        <p className="mb-2 text-sm font-bold">Matières enseignées</p>
-        <Checks name="subjects" options={asOptions(SUBJECTS)} selected={initial.subjects} />
+      <div className="rounded-2xl bg-surface p-5">
+        <p className="mb-1 text-lg font-extrabold">Matières enseignées</p>
+        <p className="mb-4 text-xs text-muted">Cochez une matière pour voir ses précisions (type d&apos;étude, traités, parties…).</p>
+        <SubjectPicker gender={gender} initialKids={initial.kids} initialTokens={initial.subjects} />
       </div>
       <div className="grid gap-6 sm:grid-cols-2">
         <div>
@@ -91,18 +93,6 @@ export default function TeacherProfileForm({ initial, gender, approved }: { init
         <div>
           <p className="mb-2 text-sm font-bold">Disponibilités</p>
           <Checks name="available" options={MOMENTS.map((m) => ({ value: m.value, label: m.label }))} selected={initial.available} />
-        </div>
-        <div>
-          <p className="mb-2 text-sm font-bold">Élèves</p>
-          <p className="mb-2 text-xs text-muted">Vous recevez les {gender === "homme" ? "hommes" : "femmes"}. Vous pouvez aussi accepter des enfants :</p>
-          <Checks
-            name="kids"
-            options={[
-              { value: "garcon", label: "Garçons" },
-              { value: "fille", label: "Filles" },
-            ]}
-            selected={initial.kids}
-          />
         </div>
       </div>
 

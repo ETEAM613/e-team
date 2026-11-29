@@ -9,6 +9,7 @@ import Avatar from "@/components/Avatar";
 import LocalTime from "@/components/LocalTime";
 import { nowMs } from "@/lib/server/clock";
 import { allLessons, lessonState } from "@/lib/server/lessons";
+import { describe } from "@/lib/subjects";
 import { chip, input } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Administration" };
@@ -166,7 +167,9 @@ export default async function AdminPage() {
                     <p className="mt-2 font-semibold">{t.headline}</p>
                     <p className="mt-1 whitespace-pre-line text-sm text-ink/80">{t.bio}</p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
-                      {t.subjects.map((s) => <span key={s} className={chip}>{s}</span>)}
+                      {describe(t.subjects).map((s) => (
+                        <span key={s.id} className={chip} title={s.details}>{s.label}{s.details ? ` : ${s.details}` : ""}</span>
+                      ))}
                       {t.accepts.includes("garcon") && <span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700">Garçons</span>}
                       {t.accepts.includes("fille") && <span className="rounded-full bg-pink-50 px-2.5 py-1 text-xs font-semibold text-pink-700">Filles</span>}
                     </div>

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { BadgeCheck, Clock, MapPin, MessageCircle, Plus } from "lucide-react";
-import { BINOME_REQUESTS, MOMENTS, SUBJECTS } from "@/lib/data";
+import { BINOME_REQUESTS, MOMENTS } from "@/lib/data";
+import { CATALOG } from "@/lib/subjects";
 import type { Gender } from "@/lib/data";
 import DemoForm from "@/components/DemoForm";
 import { btn, chip, input } from "@/components/ui";
@@ -12,6 +13,8 @@ const momentLabel = (m: string) => MOMENTS.find((x) => x.value === m)?.label ?? 
 
 export default function BinomeBoard({ gender }: { gender: Gender | null }) {
   const [subject, setSubject] = useState("");
+  // Matières du catalogue selon le compte (hommes / femmes) ; avant inscription, les deux
+  const labels = [...new Set((gender ? [gender] : (["homme", "femme"] as const)).flatMap((g) => CATALOG[g].subjects.map((s) => s.label)))];
   const [showForm, setShowForm] = useState(false);
 
   const list = BINOME_REQUESTS.filter((r) => (!gender || r.audience === gender) && (!subject || r.subject === subject));
@@ -34,7 +37,7 @@ export default function BinomeBoard({ gender }: { gender: Gender | null }) {
               <span className="mb-1.5 block text-sm font-bold">Matière</span>
               <select required className={input} defaultValue="">
                 <option value="" disabled>Choisir…</option>
-                {SUBJECTS.map((s) => <option key={s}>{s}</option>)}
+                {labels.map((s) => <option key={s}>{s}</option>)}
               </select>
             </label>
             <label className="block">
@@ -63,7 +66,7 @@ export default function BinomeBoard({ gender }: { gender: Gender | null }) {
       )}
 
       <div className="mt-6 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none]">
-        {["", "Guemara", "Michna", "Halakha", "Paracha", "Tanakh", "Moussar"].map((s) => (
+        {["", ...labels.filter((l) => l !== "Autre sujet")].map((s) => (
           <button
             key={s || "all"}
             onClick={() => setSubject(s)}

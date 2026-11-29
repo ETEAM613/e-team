@@ -7,6 +7,7 @@ import Avatar from "@/components/Avatar";
 import Unavailable from "@/components/Unavailable";
 import { chip } from "@/components/ui";
 import BookingWidget from "./BookingWidget";
+import { describe, subjectLabels } from "@/lib/subjects";
 import { query } from "@/lib/server/db";
 import { freeSlots } from "@/lib/server/lessons";
 import { getTeacherRowBySlug } from "@/lib/server/messages";
@@ -79,11 +80,16 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
               </div>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                <div className="rounded-3xl border border-line bg-white p-5">
+                <div className="rounded-3xl border border-line bg-white p-5 sm:col-span-3">
                   <p className="text-xs font-bold uppercase tracking-wider text-muted">Enseigne</p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {t.subjects.map((s) => <span key={s} className={chip}>{s}</span>)}
-                  </div>
+                  <ul className="mt-2 space-y-1.5">
+                    {describe(t.subjects).map((s) => (
+                      <li key={s.id} className="text-sm">
+                        <span className={chip}>{s.label}</span>
+                        {s.details && <span className="ml-2 text-muted">{s.details}</span>}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
                 <div className="rounded-3xl border border-line bg-white p-5">
                   <p className="text-xs font-bold uppercase tracking-wider text-muted">Parle</p>
@@ -137,7 +143,7 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
               <BookingWidget
                 teacherSlug={t.id}
                 teacherName={t.name}
-                subjects={t.subjects}
+                subjects={subjectLabels(t.subjects)}
                 slots={{ 30: slots30, 60: slots60 }}
                 loggedIn={!!user}
                 canBookSelf={canBookSelf}

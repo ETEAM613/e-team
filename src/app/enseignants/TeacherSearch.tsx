@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search, SlidersHorizontal, Zap } from "lucide-react";
-import { LANGUAGES, MOMENTS, SUBJECTS, type Gender, type Teacher } from "@/lib/data";
+import { SlidersHorizontal, Zap } from "lucide-react";
+import { LANGUAGES, MOMENTS, type Gender, type Teacher } from "@/lib/data";
+import { getSubject, matchesFilter, type SubjectAudience, type SubjectFilter } from "@/lib/subjects";
+import SubjectFilterSelect from "@/components/SubjectFilterSelect";
 import TeacherCard from "@/components/TeacherCard";
 import { input } from "@/components/ui";
 
@@ -35,17 +37,15 @@ export default function TeacherSearch({
   initialSubject: string;
   initialPublic: string;
 }) {
-  const [subject, setSubject] = useState(initialSubject);
+  const [subject, setSubject] = useState<SubjectFilter | null>(getSubject(initialSubject) ? { subject: initialSubject, sel: {} } : null);
   const [level, setLevel] = useState("");
   const [moment, setMoment] = useState("");
   const [language, setLanguage] = useState("");
   const [pub, setPub] = useState(PUBLICS.some((p) => p.value === initialPublic) ? initialPublic : "");
   const [nowOnly, setNowOnly] = useState(false);
-  const [query, setQuery] = useState("");
   const [sort, setSort] = useState("pertinence");
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
     // La liste reçue est déjà triée par le serveur selon le compte connecté.
     const list = teachers.filter(
       (t) =>
@@ -54,12 +54,11 @@ export default function TeacherSearch({
           (pub === "hommes" && t.gender === "homme" && t.accepts.includes("homme")) ||
           (pub === "femmes" && t.gender === "femme" && t.accepts.includes("femme")) ||
           (pub === "enfants" && (t.accepts.includes("garcon") || t.accepts.includes("fille")))) &&
-        (!subject || t.subjects.includes(subject)) &&
+        matchesFilter(t.subjects, subject) &&
         (!level || t.levels.includes(level)) &&
         (!moment || t.available.includes(moment as never)) &&
         (!language || t.languages.includes(language)) &&
-        (!nowOnly || t.availableNow) &&
-        (!q || `${t.name} ${t.headline} ${t.bio} ${t.subjects.join(" ")}`.toLowerCase().includes(q)),
+        (!nowOnly || t.availableNow),
     );
     const sorted = [...list];
     if (sort === "note") sorted.sort((a, b) => b.rating - a.rating);
@@ -67,40 +66,50 @@ export default function TeacherSearch({
     else if (sort === "experience") sorted.sort((a, b) => b.lessons - a.lessons);
     else sorted.sort((a, b) => b.rating * Math.log(b.reviews) - a.rating * Math.log(a.reviews));
     return sorted;
-  }, [teachers, gender, pub, subject, level, moment, language, nowOnly, query, sort]);
+  }, [teachers, gender, pub, subject, level, moment, language, nowOnly, sort]);
 
   const reset = () => {
-    setSubject("");
+    setSubject(null);
     setLevel("");
     setMoment("");
     setLanguage("");
     setPub("");
     setNowOnly(false);
-    setQuery("");
   };
 
   const selectCls = `${input} !py-2.5 font-semibold`;
+  // Liste de matières selon le compte (ou le filtre « Cours pour » avant l'inscription)
+  const catalogs: SubjectAudience[] = gender
+    ? [gender, "enfant"]
+    : pub === "hommes"
+      ? ["homme"]
+      : pub === "femmes"
+        ? ["femme"]
+        : pub === "enfants"
+          ? ["enfant"]
+          : ["homme", "femme", "enfant"];
 
   return (
     <>
       {/* Filtres */}
       <div className="z-30 rounded-3xl border border-line bg-white/90 p-4 backdrop-blur-xl sm:px-5 lg:sticky lg:top-[72px]">
-        <div className={`grid grid-cols-2 gap-3 ${gender ? "lg:grid-cols-4" : "lg:grid-cols-5"}`}>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {!gender && (
             <label className="block">
               <span className="mb-1 block text-xs font-bold text-muted">Cours pour</span>
-              <select className={selectCls} value={pub} onChange={(e) => setPub(e.target.value)}>
+              <select
+                className={selectCls}
+                value={pub}
+                onChange={(e) => {
+                  setPub(e.target.value);
+                  setSubject(null);
+                }}
+              >
                 {PUBLICS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
               </select>
             </label>
           )}
-          <label className="block">
-            <span className="mb-1 block text-xs font-bold text-muted">Matière</span>
-            <select className={selectCls} value={subject} onChange={(e) => setSubject(e.target.value)}>
-              <option value="">Toutes</option>
-              {SUBJECTS.map((s) => <option key={s}>{s}</option>)}
-            </select>
-          </label>
+          <SubjectFilterSelect catalogs={catalogs} value={subject} onChange={setSubject} />
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-muted">Niveau</span>
             <select className={selectCls} value={level} onChange={(e) => setLevel(e.target.value)}>
@@ -123,18 +132,7 @@ export default function TeacherSearch({
             </select>
           </label>
         </div>
-        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <span className="relative block flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher un nom, un sujet…"
-              aria-label="Rechercher"
-              className={`${selectCls} !pl-10`}
-            />
-          </span>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={() => setNowOnly((v) => !v)}

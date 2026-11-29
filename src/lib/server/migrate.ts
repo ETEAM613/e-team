@@ -1,11 +1,12 @@
 import { execute, query } from "./db";
 import { TEACHERS } from "@/lib/data";
+import { fromLegacy } from "@/lib/subjects";
 
 // Migrations de la base : exécutées automatiquement au démarrage du serveur
 // (voir src/instrumentation.ts). Chaque étape ne s'exécute qu'une seule fois.
 // Pour faire évoluer la base, AJOUTER une étape à la fin, ne jamais modifier les anciennes.
 
-const MIGRATIONS: { id: string; sql: string[] }[] = [
+const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
   {
     id: "001_comptes",
     sql: [
@@ -180,6 +181,33 @@ const MIGRATIONS: { id: string; sql: string[] }[] = [
     id: "006_sans_role_parent",
     sql: [`UPDATE users SET role = 'eleve' WHERE role = 'parent'`],
   },
+  {
+    // Nouveau catalogue de matières (hommes / femmes / enfants, avec sous-choix) et « enfants : oui/non ».
+    // Un homme qui enseigne aux enfants enseigne aux garçons ; une femme, aux filles.
+    id: "007_catalogue_matieres",
+    sql: [],
+    run: async () => {
+      const rows = await query<{ id: string; slug: string; is_demo: number; gender: "homme" | "femme"; accepts: string; subjects: string }>(
+        "SELECT id, slug, is_demo, gender, accepts, subjects FROM teacher_profiles",
+      );
+      for (const r of rows) {
+        const parse = (j: string) => {
+          try {
+            const v = JSON.parse(j);
+            return Array.isArray(v) ? (v as string[]) : [];
+          } catch {
+            return [];
+          }
+        };
+        const accepts = parse(r.accepts);
+        const kids = accepts.includes("garcon") || accepts.includes("fille");
+        const newAccepts = kids ? [r.gender, r.gender === "homme" ? "garcon" : "fille"] : [r.gender];
+        const demo = r.is_demo ? TEACHERS.find((t) => t.id === r.slug) : undefined;
+        const subjects = demo ? demo.subjects : fromLegacy(parse(r.subjects), r.gender, kids);
+        await execute("UPDATE teacher_profiles SET accepts = ?, subjects = ? WHERE id = ?", [JSON.stringify(newAccepts), JSON.stringify(subjects), r.id]);
+      }
+    },
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */
@@ -225,6 +253,7 @@ export function migrate(): Promise<void> {
             if (errno !== 1060 && errno !== 1050) throw err;
           }
         }
+        if (m.run) await m.run();
         await execute("INSERT INTO schema_migrations (id) VALUES (?)", [m.id]);
         console.log(`[e-team] migration appliquée : ${m.id}`);
       }

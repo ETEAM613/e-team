@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Star, Users, BookOpen, Languages, BadgeCheck, Zap } from "lucide-react";
 import type { Teacher } from "@/lib/data";
 import Avatar from "./Avatar";
+import { subjectLabels } from "@/lib/subjects";
 import { btn, chip } from "./ui";
 
 export default function TeacherCard({ teacher: t }: { teacher: Teacher }) {
@@ -27,7 +28,7 @@ export default function TeacherCard({ teacher: t }: { teacher: Teacher }) {
           <p className="mt-0.5 text-sm font-medium text-muted">{t.title} · {t.country}</p>
 
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {t.subjects.map((s) => (
+            {subjectLabels(t.subjects).map((s) => (
               <span key={s} className={chip}>{s}</span>
             ))}
           </div>

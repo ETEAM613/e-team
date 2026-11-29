@@ -141,7 +141,7 @@ export default async function TeacherSpacePage({ searchParams }: { searchParams:
           languages: teacher?.languages ?? ["Français"],
           levels: teacher?.levels ?? [],
           available: teacher?.available ?? [],
-          kids: (teacher?.accepts ?? []).filter((a) => a === "garcon" || a === "fille"),
+          kids: (teacher?.accepts ?? []).some((a) => a === "garcon" || a === "fille"),
           callModes: teacher?.callModes ?? ["video"],
           phone: row?.phone ?? "",
         }}
