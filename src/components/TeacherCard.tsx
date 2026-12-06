@@ -52,7 +52,7 @@ export default function TeacherCard({ teacher: t }: { teacher: Teacher }) {
           </div>
           <div className="flex flex-col gap-2">
             <Link href={`/enseignants/${t.id}#reserver`} className={`${btn.primary} !py-2.5 text-sm`}>
-              Premier cours gratuit
+              Réserver un cours
             </Link>
             {t.availableNow ? (
               <Link href="/sos" className={`${btn.outline} !py-2 text-sm`}>

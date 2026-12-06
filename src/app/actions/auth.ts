@@ -59,7 +59,7 @@ export async function signup(_: FormState, formData: FormData): Promise<FormStat
     "Bienvenue sur e-team !",
     `Bonjour ${d.firstName},
 
-Votre compte e-team est créé. Votre premier cours est offert : choisissez votre enseignant ici :
+Votre compte e-team est créé. Choisissez votre enseignant ici :
 ${siteUrl()}/enseignants
 
 À très vite,

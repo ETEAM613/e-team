@@ -6,6 +6,8 @@ import Footer from "@/components/Footer";
 import { getCurrentUser } from "@/lib/server/auth";
 import { unreadCount } from "@/lib/server/messages";
 import { openSosForTeacher } from "@/lib/server/sos";
+import { engagementOf, sendChoiceEmailOnce } from "@/lib/server/engagement";
+import Link from "next/link";
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -25,7 +27,7 @@ export const metadata: Metadata = {
     template: "%s · e-team",
   },
   description:
-    "Étudiez la Torah en direct avec un Rav ou une enseignante qualifiée. Premier cours gratuit, cours en direct gratuits, SOS 1:1 et binômes d'étude.",
+    "Étudiez la Torah en direct avec un Rav ou une enseignante qualifiée. Association : l'étude offerte à tous, cours en direct gratuits, SOS 1:1 et binômes d'étude.",
   // Version d'aperçu : ne pas apparaître dans Google tant que le site n'est pas lancé
   robots: { index: false, follow: false },
 };
@@ -34,6 +36,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
   const unread = user ? await unreadCount(user.id) : 0;
   const sos = user?.role === "enseignant" ? (await openSosForTeacher(user)).length : 0;
+  // Après le premier cours : alerte dans le compte + un e-mail explicatif (une seule fois)
+  const eng = user?.role === "eleve" ? await engagementOf(user) : null;
+  if (user && eng?.block === "choice_required") await sendChoiceEmailOnce(user);
   return (
     <html lang="fr" className={`${jakarta.variable} ${bricolage.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
@@ -41,6 +46,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           🚧 Version d&apos;aperçu — site en construction. Les enseignants, avis et chiffres affichés sont des exemples.
         </div>
         <Header user={user ? { firstName: user.firstName, gender: user.gender, role: user.role, unread, sos } : null} />
+        {eng?.block === "choice_required" && (
+          <div className="bg-gradient-to-r from-brand-600 to-indigo-700 px-4 py-3 text-center text-sm font-semibold text-white">
+            Votre premier cours vous a été offert par nos donateurs 🙏 Pour continuer à réserver, choisissez votre engagement.{" "}
+            <Link href="/mon-engagement" className="ml-1 inline-block rounded-full bg-white px-3 py-1 font-bold text-brand-700">Choisir</Link>
+          </div>
+        )}
         <main className="flex-1">{children}</main>
         <Footer />
       </body>

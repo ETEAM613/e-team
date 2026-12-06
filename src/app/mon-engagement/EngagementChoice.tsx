@@ -1,0 +1,109 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { HandHeart, HeartHandshake } from "lucide-react";
+import { chooseSponsor, requestSponsorship } from "@/app/actions/engagement";
+import KeepForm from "@/components/KeepForm";
+import FormError from "@/components/FormError";
+import { btn, input } from "@/components/ui";
+import { eur, HOUR_EUR, TIERS, type Engagement } from "@/lib/engagement";
+
+export default function EngagementChoice({ current, currentTier }: { current: Engagement; currentTier: number | null }) {
+  const [mode, setMode] = useState<"sponsor" | "request">(current === "waiting" ? "request" : "sponsor");
+  const [tier, setTier] = useState<number>(currentTier ?? 1);
+  const [sState, sAction, sPending] = useActionState(chooseSponsor, undefined);
+  const [rState, rAction, rPending] = useActionState(requestSponsorship, undefined);
+
+  return (
+    <div className="mt-5 space-y-5">
+      {current !== "sponsor" && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {([
+            ["sponsor", "Je parraine", "J'offre l'étude à un autre élève", HandHeart, "from-brand-500 to-indigo-700"],
+            ["request", "Je me fais parrainer", "Étudiant ou sans moyens", HeartHandshake, "from-pink-500 to-rose-500"],
+          ] as const).map(([value, label, desc, Icon, tone]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setMode(value)}
+              className={`flex items-center gap-4 rounded-[1.5rem] border-2 p-5 text-left transition ${mode === value ? "border-brand-500 bg-brand-50" : "border-line bg-white hover:border-brand-300"}`}
+            >
+              <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-white ${tone}`}>
+                <Icon className="h-6 w-6" />
+              </span>
+              <span>
+                <span className="block text-lg font-extrabold">{label}</span>
+                <span className="block text-sm text-muted">{desc}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {mode === "sponsor" ? (
+        <KeepForm action={sAction} invalid={sState?.field} message={sState?.error} className="space-y-4 rounded-[2rem] border border-line bg-white p-6 sm:p-8">
+          <input type="hidden" name="tier" value={tier} />
+          <p className="text-muted">
+            Chaque mois, vous offrez à d&apos;autres élèves autant d&apos;heures d&apos;étude que vous en avez suivies — ou 2, 3, 4, 5 fois plus. Base :{" "}
+            <strong className="text-ink">{eur(HOUR_EUR)} l&apos;heure</strong> ({eur(HOUR_EUR / 2)} la demi-heure).
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" data-field="tier">
+            {TIERS.map((t) => (
+              <button
+                key={t.level}
+                type="button"
+                onClick={() => setTier(t.level)}
+                className={`rounded-2xl border-2 p-4 text-left transition ${tier === t.level ? "border-brand-500 bg-brand-50" : "border-line hover:border-brand-300"}`}
+              >
+                <span className={`block h-2 w-10 rounded-full bg-gradient-to-r ${t.tone}`} />
+                <span className="mt-3 block font-extrabold">{t.name}</span>
+                <span className="block text-2xl font-extrabold text-brand-600">×{t.level}</span>
+                <span className="mt-1 block text-xs text-muted">{t.desc}</span>
+                <span className="mt-2 block text-xs font-bold">1 h étudiée = {eur(HOUR_EUR * t.level)} offerts</span>
+              </button>
+            ))}
+          </div>
+          <p className="rounded-2xl bg-surface p-4 text-sm text-muted">
+            Facturation à la fin de chaque mois, selon les heures réellement étudiées (vous et vos enfants). Chaque versement est un don à l&apos;association,
+            avec reçu fiscal. L&apos;enregistrement de votre carte bancaire sera bientôt demandé ici.
+          </p>
+          <FormError state={sState} />
+          <button disabled={sPending} className={btn.primary}>
+            {current === "sponsor" ? "Changer de niveau" : "Je deviens parrain"}
+          </button>
+        </KeepForm>
+      ) : (
+        <KeepForm action={rAction} invalid={rState?.field} message={rState?.error} className="space-y-4 rounded-[2rem] border border-line bg-white p-6 sm:p-8">
+          <p className="text-muted">
+            Vous êtes étudiant ou vous n&apos;avez pas les moyens ? Expliquez-nous votre situation : l&apos;équipe e-team étudie chaque demande et vous attribue des heures
+            d&apos;étude financées par nos donateurs. Nous pourrons vous demander un justificatif ou vous appeler.
+          </p>
+          <fieldset data-field="situation">
+            <legend className="mb-2 text-sm font-bold">Ma situation</legend>
+            <div className="flex flex-wrap gap-2">
+              {([
+                ["etudiant", "Je suis étudiant(e)"],
+                ["difficultes", "J'ai des difficultés financières"],
+                ["autre", "Autre"],
+              ] as const).map(([v, l]) => (
+                <label key={v} className="flex cursor-pointer items-center gap-2 rounded-full border border-line px-4 py-2 text-sm font-semibold has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
+                  <input type="radio" name="situation" value={v} required className="accent-[var(--color-brand-500)]" /> {l}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-bold">Quelques mots sur votre situation</span>
+            <textarea name="message" rows={4} required minLength={20} maxLength={2000} className={input} />
+          </label>
+          <label className="block max-w-sm">
+            <span className="mb-1.5 block text-sm font-bold">Téléphone (facultatif, pour un petit appel)</span>
+            <input name="phone" type="tel" className={input} placeholder="+33612345678" />
+          </label>
+          <FormError state={rState} />
+          <button disabled={rPending} className={btn.dark}>Envoyer ma demande</button>
+        </KeepForm>
+      )}
+    </div>
+  );
+}

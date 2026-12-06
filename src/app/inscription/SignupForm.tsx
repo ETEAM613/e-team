@@ -25,7 +25,7 @@ export default function SignupForm({ initialRole, initialGender }: { initialRole
   return (
     <div className="w-full max-w-lg rounded-[2rem] border border-line bg-white p-7 shadow-2xl shadow-brand-500/10 sm:p-9">
       <h1 className="text-3xl font-extrabold">Créer mon compte</h1>
-      <p className="mt-2 text-muted">Gratuit, en moins d&apos;une minute. Votre premier cours est offert.</p>
+      <p className="mt-2 text-muted">Gratuit, en moins d&apos;une minute.</p>
 
       <div className="mt-6 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Type de compte">
         {ROLES.map(({ value, label, icon: Icon, desc }) => (

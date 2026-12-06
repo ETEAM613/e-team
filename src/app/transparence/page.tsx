@@ -19,7 +19,7 @@ export default function TransparencyPage() {
       <PageHero
         eyebrow="Tableau de transparence · public"
         title="Où va chaque euro donné"
-        text="La cagnotte de dons finance exclusivement les cours des élèves sponsorisés. Les enseignants sont rémunérés 8 € par cours financé."
+        text="La cagnotte de dons finance exclusivement l'étude des élèves parrainés. Les comptes sont publics, mis à jour chaque mois."
         gradient="from-ink via-brand-900 to-brand-700"
         icon={<BarChart3 className="h-7 w-7" />}
       />
@@ -28,8 +28,8 @@ export default function TransparencyPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { icon: PiggyBank, v: eur.format(T.collected), l: "Dons collectés", c: "from-brand-500 to-indigo-700" },
-            { icon: GraduationCap, v: eur.format(T.distributed), l: "Versés aux enseignants", c: "from-teal-400 to-sky-600" },
-            { icon: Users, v: String(T.sponsoredStudents), l: "Élèves sponsorisés", c: "from-pink-500 to-rose-500" },
+            { icon: GraduationCap, v: eur.format(T.distributed), l: "Redistribués", c: "from-teal-400 to-sky-600" },
+            { icon: Users, v: String(T.sponsoredStudents), l: "Élèves parrainés", c: "from-pink-500 to-rose-500" },
             { icon: Heart, v: T.fundedLessons.toLocaleString("fr-FR"), l: "Cours financés", c: "from-amber-400 to-orange-500" },
           ].map(({ icon: Icon, v, l, c }) => (
             <div key={l} className={`rounded-[2rem] bg-gradient-to-br p-6 text-white ${c}`}>
@@ -66,16 +66,16 @@ export default function TransparencyPage() {
             <h2 className="text-2xl font-extrabold">Répartition</h2>
             <dl className="mt-6 space-y-5">
               <div>
-                <dt className="flex justify-between text-sm font-semibold"><span>Dons → élèves sponsorisés</span><span>100 %</span></dt>
+                <dt className="flex justify-between text-sm font-semibold"><span>Dons → élèves parrainés</span><span>100 %</span></dt>
                 <dd className="mt-2 h-3 rounded-full bg-gradient-to-r from-pink-500 to-rose-500" />
               </div>
               <div>
-                <dt className="flex justify-between text-sm font-semibold"><span>Rémunération par cours financé</span><span>{T.teacherPayPerLesson} €</span></dt>
-                <dd className="mt-1 text-sm text-muted">versés à l&apos;enseignant</dd>
+                <dt className="flex justify-between text-sm font-semibold"><span>Une heure d&apos;étude</span><span>26 €</span></dt>
+                <dd className="mt-1 text-sm text-muted">offerte par la cagnotte</dd>
               </div>
               <div>
                 <dt className="flex justify-between text-sm font-semibold"><span>Solde disponible</span><span>{eur.format(balance)}</span></dt>
-                <dd className="mt-1 text-sm text-muted">≈ {Math.floor(balance / T.teacherPayPerLesson)} cours à financer</dd>
+                <dd className="mt-1 text-sm text-muted">≈ {Math.floor(balance / 26)} heures d&apos;étude à offrir</dd>
               </div>
               <div>
                 <dt className="flex justify-between text-sm font-semibold"><span>Donateurs</span><span>{T.donors}</span></dt>

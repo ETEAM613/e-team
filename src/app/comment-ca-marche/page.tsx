@@ -22,9 +22,9 @@ export const metadata: Metadata = { title: "Comment ça marche" };
 const STEPS = [
   { icon: Compass, t: "Explorez librement", d: "Parcourez les enseignants, les cours en direct et les binômes sans créer de compte.", c: "from-brand-400 to-brand-600" },
   { icon: CalendarCheck, t: "Réservez ou rejoignez", d: "Au moment de réserver, inscription rapide avec votre e-mail et un mot de passe.", c: "from-sky-400 to-blue-600" },
-  { icon: Gift, t: "1er cours gratuit", d: "Votre premier cours est offert, avec l'enseignant de votre choix.", c: "from-pink-400 to-rose-500" },
-  { icon: RefreshCcw, t: "2e essai si besoin", d: "Pas satisfait ? Un deuxième cours gratuit avec un autre enseignant.", c: "from-fuchsia-400 to-purple-600" },
-  { icon: HandCoins, t: "Votre choix", d: "Pour continuer : sponsoriser vos cours, ou demander un sponsoring.", c: "from-amber-400 to-orange-500" },
+  { icon: Gift, t: "Vos débuts offerts", d: "Vos débuts sont financés par nos donateurs, avec l'enseignant de votre choix.", c: "from-pink-400 to-rose-500" },
+  { icon: RefreshCcw, t: "Toujours ouvert", d: "Cours en direct et messagerie restent accessibles à tous, quoi qu'il arrive.", c: "from-fuchsia-400 to-purple-600" },
+  { icon: HandCoins, t: "Votre choix", d: "Pour continuer à réserver : parrainer l'étude d'un autre élève, ou vous faire parrainer.", c: "from-amber-400 to-orange-500" },
 ];
 
 const RULES = [
@@ -63,29 +63,29 @@ export default function HowItWorksPage() {
       {/* Sponsoring */}
       <section id="sponsoring" className="mesh-light scroll-mt-24 border-y border-line py-16">
         <div className="container-page">
-          <p className={eyebrow}>Le choix après l&apos;essai</p>
-          <h2 className="mt-3 max-w-3xl text-4xl font-extrabold">Sponsoriser, ou être sponsorisé</h2>
+          <p className={eyebrow}>L&apos;association e-team</p>
+          <h2 className="mt-3 max-w-3xl text-4xl font-extrabold">Parrainer, ou être parrainé</h2>
           <p className="mt-3 max-w-2xl text-lg text-muted">
             Ce choix est obligatoire pour continuer à réserver. Il garantit que chacun peut étudier, quels que soient ses moyens.
           </p>
           <div className="mt-10 grid gap-5 lg:grid-cols-2">
             <div className="rounded-[2rem] bg-ink p-8 text-white sm:p-10">
               <span className="inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-bold ring-1 ring-white/20">Option A</span>
-              <h3 className="mt-5 text-3xl font-extrabold">Je sponsorise</h3>
+              <h3 className="mt-5 text-3xl font-extrabold">Je parraine</h3>
               <ul className="mt-6 space-y-3 text-white/85">
-                <li className="flex gap-3"><CheckCircle2 className="h-5 w-5 shrink-0 text-brand-300" /> 10 € par cours suivi, facturés une fois par mois (ex. : 3 cours = 30 €)</li>
-                <li className="flex gap-3"><CheckCircle2 className="h-5 w-5 shrink-0 text-brand-300" /> Paiement sécurisé par carte</li>
-                <li className="flex gap-3"><CheckCircle2 className="h-5 w-5 shrink-0 text-brand-300" /> 80 % pour l&apos;enseignant, 20 % pour le fonctionnement de la plateforme</li>
-                <li className="flex gap-3"><HeartHandshake className="h-5 w-5 shrink-0 text-pink-300" /> « Vous avez sponsorisé 12 cours ! »</li>
+                <li className="flex gap-3"><CheckCircle2 className="h-5 w-5 shrink-0 text-brand-300" /> Chaque heure que vous étudiez finance aussi l&apos;étude d&apos;un autre élève : vous gagnez double</li>
+                <li className="flex gap-3"><CheckCircle2 className="h-5 w-5 shrink-0 text-brand-300" /> 5 niveaux : Argent ×1, Or ×2, Platine ×3, Diamant ×4, Diamant Prestige ×5</li>
+                <li className="flex gap-3"><CheckCircle2 className="h-5 w-5 shrink-0 text-brand-300" /> Un seul don par mois, avec reçu fiscal (CERFA)</li>
+                <li className="flex gap-3"><HeartHandshake className="h-5 w-5 shrink-0 text-pink-300" /> « Grâce à vous, 12 heures d&apos;étude offertes ! »</li>
               </ul>
             </div>
             <div className="rounded-[2rem] bg-gradient-to-br from-pink-500 via-rose-500 to-orange-400 p-8 text-white sm:p-10">
               <span className="inline-flex rounded-full bg-white/20 px-3 py-1 text-xs font-bold ring-1 ring-white/30">Option B</span>
-              <h3 className="mt-5 text-3xl font-extrabold">Je demande un sponsoring</h3>
+              <h3 className="mt-5 text-3xl font-extrabold">Je me fais parrainer</h3>
               <ul className="mt-6 space-y-3 text-white/90">
-                <li className="flex gap-3"><FileCheck2 className="h-5 w-5 shrink-0" /> Envoyez un justificatif, en toute confidentialité</li>
-                <li className="flex gap-3"><CheckCircle2 className="h-5 w-5 shrink-0" /> L&apos;équipe examine votre demande sous 24 h</li>
-                <li className="flex gap-3"><Gift className="h-5 w-5 shrink-0" /> 10 crédits de cours offerts par la cagnotte de dons</li>
+                <li className="flex gap-3"><FileCheck2 className="h-5 w-5 shrink-0" /> Expliquez votre situation, en toute confidentialité</li>
+                <li className="flex gap-3"><CheckCircle2 className="h-5 w-5 shrink-0" /> L&apos;équipe examine votre demande (justificatif ou appel si besoin)</li>
+                <li className="flex gap-3"><Gift className="h-5 w-5 shrink-0" /> Des heures d&apos;étude offertes par la cagnotte</li>
               </ul>
             </div>
           </div>
@@ -115,7 +115,7 @@ export default function HowItWorksPage() {
 
         <div className="mt-12 flex flex-wrap gap-3">
           <Link href="/enseignants" className={btn.primary}>
-            Mon premier cours gratuit <ArrowRight className="h-5 w-5" />
+            Trouver mon enseignant <ArrowRight className="h-5 w-5" />
           </Link>
           <Link href="/contact" className={btn.outline}>Une question ?</Link>
         </div>

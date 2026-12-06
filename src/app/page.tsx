@@ -35,7 +35,7 @@ export default async function Home() {
         <div className="container-page grid items-center gap-14 pb-24 pt-14 lg:grid-cols-[1.15fr_1fr] lg:pb-32 lg:pt-20">
           <div>
             <p className="glass inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold">
-              <Gift className="h-4 w-4 text-amber-300" /> Votre premier cours est offert
+              <Gift className="h-4 w-4 text-amber-300" /> Association · l&apos;étude offerte à tous
             </p>
             <h1 className="mt-6 text-5xl font-extrabold leading-[0.98] sm:text-7xl">
               Son Rav, son moment, <span className="text-gradient">son étude.</span>
@@ -57,7 +57,7 @@ export default async function Home() {
             <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/75">
               <li className="flex items-center gap-2"><BadgeCheck className="h-4 w-4 text-brand-300" /> Enseignants vérifiés</li>
               <li className="flex items-center gap-2"><Video className="h-4 w-4 text-brand-300" /> Lien Meet automatique</li>
-              <li className="flex items-center gap-2"><Gift className="h-4 w-4 text-brand-300" /> 1er cours gratuit</li>
+              <li className="flex items-center gap-2"><Gift className="h-4 w-4 text-brand-300" /> Financé par des donateurs</li>
             </ul>
           </div>
 
@@ -148,8 +148,8 @@ export default async function Home() {
           {[
             { icon: Compass, t: "Explorez", d: "Parcourez les enseignants et les cours librement, sans créer de compte.", c: "from-brand-400 to-brand-600" },
             { icon: CalendarCheck, t: "Réservez", d: "Inscription rapide avec votre e-mail et un mot de passe.", c: "from-sky-400 to-blue-600" },
-            { icon: Gift, t: "Essai gratuit", d: "1er cours offert. Pas convaincu ? Un 2e essai gratuit avec un autre enseignant.", c: "from-pink-400 to-rose-500" },
-            { icon: HandCoins, t: "Votre choix", d: "Sponsorisez vos cours, ou demandez un sponsoring si vous en avez besoin.", c: "from-amber-400 to-orange-500" },
+            { icon: Gift, t: "Étudiez", d: "Vos débuts sont financés par nos donateurs, avec l'enseignant de votre choix.", c: "from-pink-400 to-rose-500" },
+            { icon: HandCoins, t: "Votre choix", d: "Parrainez l'étude d'un autre élève, ou faites-vous parrainer si vous en avez besoin.", c: "from-amber-400 to-orange-500" },
           ].map(({ icon: Icon, t, d, c }, i) => (
             <li key={t} className="relative rounded-3xl border border-line bg-white p-7">
               <span className="absolute right-6 top-6 font-display text-5xl font-extrabold text-surface">{i + 1}</span>
@@ -167,34 +167,34 @@ export default async function Home() {
       <section className="mesh-light border-y border-line py-24">
         <div className="container-page">
           <div className="mx-auto max-w-2xl text-center">
-            <p className={eyebrow}>Après votre essai</p>
+            <p className={eyebrow}>L&apos;association e-team</p>
             <h2 className="mt-3 text-4xl font-extrabold sm:text-5xl">Personne ne reste sans étudier</h2>
             <p className="mt-4 text-lg text-muted">
-              Chacun choisit : soutenir l&apos;étude, ou être soutenu. Dans les deux cas, vous continuez avec votre enseignant.
+              Chacun choisit : faire étudier quelqu&apos;un d&apos;autre, ou être parrainé. Dans les deux cas, vous continuez avec votre enseignant.
             </p>
           </div>
           <div className="mt-12 grid gap-5 lg:grid-cols-2">
             <div className="relative overflow-hidden rounded-[2rem] bg-ink p-8 text-white sm:p-10">
               <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-brand-500/40 blur-3xl" aria-hidden />
               <span className="relative inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-bold ring-1 ring-white/20">Option A</span>
-              <h3 className="relative mt-5 text-3xl font-extrabold">Je sponsorise</h3>
+              <h3 className="relative mt-5 text-3xl font-extrabold">Je parraine</h3>
               <p className="relative mt-3 text-white/75">
-                Vous financez vos propres cours et faites vivre la plateforme. Une seule facture par mois, selon les cours suivis.
+                Vous étudiez, et vous faites étudier un autre élève : vous gagnez double. Un seul don par mois, selon vos heures d&apos;étude.
               </p>
               <ul className="relative mt-6 space-y-3">
-                {["Facturation mensuelle sécurisée", "Accès aux cours particuliers et au SOS", "« Vous avez sponsorisé 12 cours ! »"].map((x) => (
+                {["5 niveaux : Argent, Or, Platine, Diamant, Diamant Prestige", "Reçu fiscal (CERFA) pour chaque don", "« Grâce à vous, 12 heures d'étude offertes ! »"].map((x) => (
                   <li key={x} className="flex gap-3"><CheckCircle2 className="h-5 w-5 shrink-0 text-brand-300" /> {x}</li>
                 ))}
               </ul>
             </div>
             <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-pink-500 via-rose-500 to-orange-400 p-8 text-white sm:p-10">
               <span className="inline-flex rounded-full bg-white/20 px-3 py-1 text-xs font-bold ring-1 ring-white/30">Option B</span>
-              <h3 className="mt-5 text-3xl font-extrabold">Je demande un sponsoring</h3>
+              <h3 className="mt-5 text-3xl font-extrabold">Je me fais parrainer</h3>
               <p className="mt-3 text-white/85">
-                Les moyens ne doivent jamais empêcher d&apos;étudier. Envoyez votre demande : l&apos;équipe répond sous 24 h.
+                Les moyens ne doivent jamais empêcher d&apos;étudier. Envoyez votre demande : l&apos;équipe vous recontacte.
               </p>
               <ul className="mt-6 space-y-3">
-                {["Demande confidentielle avec justificatif", "Réponse de l'équipe sous 24 h", "10 cours offerts par la cagnotte de dons"].map((x) => (
+                {["Demande confidentielle", "Justificatif ou simple appel si besoin", "Heures d'étude offertes par la cagnotte"].map((x) => (
                   <li key={x} className="flex gap-3"><CheckCircle2 className="h-5 w-5 shrink-0" /> {x}</li>
                 ))}
               </ul>
@@ -210,7 +210,7 @@ export default async function Home() {
             <p className={eyebrow}>Dons & transparence</p>
             <h2 className="mt-3 text-4xl font-extrabold sm:text-5xl">100 % des dons vont aux élèves</h2>
             <p className="mt-4 text-lg text-muted">
-              Chaque don alimente la cagnotte qui finance les cours des élèves sponsorisés. Les comptes sont publics, mis à jour chaque mois.
+              Chaque don alimente la cagnotte qui finance l&apos;étude des élèves parrainés. Les comptes sont publics, mis à jour chaque mois.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/don" className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 px-6 py-3 font-bold text-white shadow-lg shadow-pink-500/30 hover:brightness-110">
@@ -222,7 +222,7 @@ export default async function Home() {
           <div className="grid grid-cols-2 gap-4">
             {[
               { v: eur.format(TRANSPARENCY.collected), l: "collectés depuis le lancement", c: "from-brand-500 to-indigo-700" },
-              { v: String(TRANSPARENCY.sponsoredStudents), l: "élèves sponsorisés", c: "from-pink-500 to-rose-500" },
+              { v: String(TRANSPARENCY.sponsoredStudents), l: "élèves parrainés", c: "from-pink-500 to-rose-500" },
               { v: TRANSPARENCY.fundedLessons.toLocaleString("fr-FR"), l: "cours financés", c: "from-teal-400 to-sky-600" },
               { v: String(TRANSPARENCY.donors), l: "donateurs", c: "from-amber-400 to-orange-500" },
             ].map((s) => (
@@ -315,7 +315,7 @@ export default async function Home() {
           <h2 className="text-3xl font-extrabold">Prêt à commencer ?</h2>
           <p className="mt-2 text-white/80">Fixez votre créneau. Trouvez votre enseignant. Entamez votre parcours.</p>
           <Link href="/enseignants" className={`${btn.light} mt-7`}>
-            Mon premier cours gratuit <ArrowRight className="h-5 w-5" />
+            Trouver mon enseignant <ArrowRight className="h-5 w-5" />
           </Link>
         </div>
         <div className="rounded-[2rem] border border-line bg-white p-9">

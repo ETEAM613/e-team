@@ -19,6 +19,9 @@ type Props = {
   kids: { id: string; name: string }[];
   isDemo: boolean;
   callModes: string[];
+  /** Réservation impossible pour le moment (modèle associatif), avec lien éventuel. */
+  blockMessage?: string | null;
+  blockLink?: string | null;
 };
 
 const subscribeNoop = () => () => {};
@@ -204,7 +207,14 @@ export default function BookingWidget(p: Props) {
           </p>
         )}
         <FormError state={state} />
-        {p.loggedIn ? (
+        {p.blockMessage ? (
+          <div className="rounded-2xl bg-brand-50 p-4 text-sm font-semibold text-brand-700">
+            {p.blockMessage}
+            {p.blockLink && (
+              <Link href={p.blockLink} className={`${btn.primary} mt-3 w-full !py-2.5`}>Choisir mon engagement</Link>
+            )}
+          </div>
+        ) : p.loggedIn ? (
           <button disabled={!start || pending} className={`${btn.primary} w-full !py-3.5`}>
             <CalendarCheck className="h-5 w-5" /> {pending ? "Réservation…" : start ? "Réserver le cours" : "Choisissez un horaire"}
           </button>
@@ -231,7 +241,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div className="overflow-hidden rounded-[2rem] border border-line bg-white shadow-xl shadow-brand-500/10">
       <div className="bg-gradient-to-br from-brand-500 to-indigo-700 px-6 py-5 text-white">
         <p className="font-display text-2xl font-extrabold">Réserver un cours</p>
-        <p className="text-sm text-white/80">Votre premier cours est offert</p>
+        <p className="text-sm text-white/80">Association e-team · financé par nos donateurs</p>
       </div>
       <div className="p-5 sm:p-6">{children}</div>
     </div>

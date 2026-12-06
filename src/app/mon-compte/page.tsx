@@ -29,10 +29,20 @@ export default async function AccountPage() {
           <Search className="h-8 w-8" />
           <span className="flex-1">
             <span className="block text-lg font-extrabold">Trouver un enseignant</span>
-            <span className="block text-sm text-white/80">Votre premier cours est offert</span>
+            <span className="block text-sm text-white/80">Choisissez votre enseignant</span>
           </span>
           <ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" />
         </Link>
+        {user.role === "eleve" && (
+          <Link href="/mon-engagement" className="group flex items-center gap-4 rounded-[1.5rem] border border-line bg-white p-6">
+            <span className="text-3xl">💝</span>
+            <span className="flex-1">
+              <span className="block text-lg font-extrabold">Mon engagement</span>
+              <span className="block text-sm text-muted">Parrainer ou être parrainé</span>
+            </span>
+            <ArrowRight className="h-5 w-5" />
+          </Link>
+        )}
         {user.role === "enseignant" && (
           <Link href="/espace-enseignant" className="group flex items-center gap-4 rounded-[1.5rem] border border-line bg-white p-6">
             <GraduationCap className="h-8 w-8 text-brand-500" />
@@ -56,7 +66,7 @@ export default async function AccountPage() {
           <LessonList
             lessons={lessons}
             as="student"
-            empty={<>Aucun cours réservé. <Link href="/enseignants" className="font-bold text-brand-600 hover:underline">Réserver mon premier cours (offert)</Link></>}
+            empty={<>Aucun cours réservé. <Link href="/enseignants" className="font-bold text-brand-600 hover:underline">Réserver mon premier cours</Link></>}
           />
         </div>
       </section>

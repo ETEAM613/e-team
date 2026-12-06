@@ -41,7 +41,7 @@ export default function ModulesGrid({ hideWomen = false }: { hideWomen?: boolean
         <div className="relative mt-auto">
           <div className="flex flex-wrap gap-2">
             <Tag>Navigation libre</Tag>
-            <Tag>1er cours gratuit</Tag>
+            <Tag>Financé par l&apos;association</Tag>
           </div>
           <h3 className="mt-4 text-3xl font-extrabold sm:text-4xl">Trouver mon enseignant</h3>
           <p className="mt-2 max-w-lg text-white/80">

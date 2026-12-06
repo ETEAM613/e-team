@@ -1,38 +1,63 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { BarChart3, Heart, ShieldCheck } from "lucide-react";
+import { Heart, ShieldCheck } from "lucide-react";
 import PageHero from "@/components/PageHero";
+import { listFunds } from "@/lib/server/funds";
+import { eur } from "@/lib/engagement";
 import DonationForm from "./DonationForm";
 
-export const metadata: Metadata = { title: "Faire un don" };
+export const metadata: Metadata = { title: "Cagnottes et dons" };
 
-export default function DonatePage() {
+export default async function DonatePage() {
+  const funds = await listFunds();
+
   return (
     <>
       <PageHero
-        eyebrow="Cagnotte de dons"
-        title="Offrez l'étude de la Torah à ceux qui n'en ont pas les moyens"
-        text="100 % de votre don finance les cours des élèves sponsorisés. Chaque cours financé rémunère un enseignant 8 €."
+        eyebrow="Association e-team · cagnottes"
+        title="Offrez l'étude de la Torah"
+        text="e-team est une association : chaque heure d'étude est financée par des donateurs. Choisissez la cagnotte que vous souhaitez soutenir. Chaque don donne droit à un reçu fiscal."
         gradient="from-pink-500 via-rose-500 to-orange-400"
         icon={<Heart className="h-7 w-7 fill-white" />}
       />
-      <div className="container-page grid gap-8 py-12 lg:grid-cols-[1.2fr_1fr]">
-        <DonationForm />
+
+      {funds.length > 0 && (
+        <section className="container-page grid gap-4 pt-10 md:grid-cols-2">
+          {funds.map((f) => {
+            const pct = f.goal ? Math.min(100, Math.round((f.raised / f.goal) * 100)) : 0;
+            return (
+              <article key={f.id} className="flex flex-col rounded-[2rem] border border-line bg-white p-7">
+                <h2 className="text-2xl font-extrabold">{f.title}</h2>
+                <p className="mt-2 flex-1 text-muted">{f.description}</p>
+                {f.goal > 0 && (
+                  <div className="mt-5">
+                    <div className="flex justify-between text-sm font-bold">
+                      <span>{eur(f.raised)} collectés</span>
+                      <span className="text-muted">objectif {eur(f.goal)}</span>
+                    </div>
+                    <div className="mt-2 h-3 overflow-hidden rounded-full bg-surface">
+                      <div className="h-full rounded-full bg-gradient-to-r from-pink-500 to-orange-400" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </section>
+      )}
+
+      <div className="container-page grid gap-8 py-10 lg:grid-cols-[1.2fr_1fr]">
+        <DonationForm funds={funds.map((f) => ({ id: f.id, title: f.title }))} />
         <aside className="space-y-4">
           <div className="rounded-[2rem] border border-line bg-white p-7">
             <ShieldCheck className="h-7 w-7 text-emerald-500" />
-            <h2 className="mt-4 text-xl font-extrabold">Fonds séparés</h2>
+            <h2 className="mt-4 text-xl font-extrabold">Un don, pas un paiement</h2>
             <p className="mt-2 text-muted">
-              Les dons vont exclusivement à la cagnotte des élèves sponsorisés. Ils ne financent jamais le fonctionnement de la plateforme.
+              Tous les versements à e-team sont des dons à l&apos;association. Vous recevez immédiatement votre reçu fiscal (CERFA).
             </p>
           </div>
           <div className="rounded-[2rem] bg-ink p-7 text-white">
-            <BarChart3 className="h-7 w-7 text-brand-300" />
-            <h2 className="mt-4 text-xl font-extrabold">Transparence totale</h2>
-            <p className="mt-2 text-white/70">Montants collectés, cours financés, enseignants rémunérés : tout est public.</p>
-            <Link href="/transparence" className="mt-5 inline-flex rounded-full bg-white px-5 py-2.5 font-bold text-ink hover:bg-brand-50">
-              Voir le tableau de transparence
-            </Link>
+            <h2 className="text-xl font-extrabold">Une heure d&apos;étude = 26 €</h2>
+            <p className="mt-2 text-white/70">13 € offrent une demi-heure d&apos;étude à un élève qui n&apos;en a pas les moyens.</p>
           </div>
         </aside>
       </div>

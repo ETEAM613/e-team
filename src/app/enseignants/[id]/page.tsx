@@ -8,6 +8,8 @@ import Unavailable from "@/components/Unavailable";
 import { chip } from "@/components/ui";
 import BookingWidget from "./BookingWidget";
 import { describe, subjectLabels } from "@/lib/subjects";
+import { engagementOf } from "@/lib/server/engagement";
+import { BLOCK_MESSAGE } from "@/lib/engagement";
 import { query } from "@/lib/server/db";
 import { freeSlots } from "@/lib/server/lessons";
 import { getTeacherRowBySlug } from "@/lib/server/messages";
@@ -42,6 +44,9 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
           .filter((c) => t.accepts.includes(c.gender))
           .map((c) => ({ id: c.id, name: c.first_name }))
       : [];
+  const eng = user && t && process.env.DATABASE_URL ? await engagementOf(user) : null;
+  const blockMessage = eng?.block ? BLOCK_MESSAGE[eng.block] : null;
+  const blockLink = eng?.block === "choice_required" ? "/mon-engagement" : null;
   const canBookSelf = !user || (!!t && t.gender === user.gender && t.accepts.includes(user.gender));
 
   return (
@@ -153,6 +158,8 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
                 kids={kids}
                 isDemo={isDemo}
                 callModes={t.callModes ?? ["video"]}
+                blockMessage={blockMessage}
+                blockLink={blockLink}
               />
             </aside>
           </div>

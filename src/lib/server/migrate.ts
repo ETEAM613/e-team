@@ -226,6 +226,32 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
     id: "009_lieu_eleve",
     sql: [`ALTER TABLE users ADD COLUMN timezone VARCHAR(64) NOT NULL DEFAULT 'Europe/Paris'`],
   },
+  {
+    // Modèle associatif : après le premier cours, l'élève choisit « Je parraine » (niveau ×1 à ×5)
+    // ou « Je me fais parrainer » (liste d'attente, heures accordées par l'admin). Cagnottes de dons.
+    id: "010_parrainage",
+    sql: [
+      `ALTER TABLE users ADD COLUMN engagement ENUM('none','sponsor','waiting','sponsored') NOT NULL DEFAULT 'none'`,
+      `ALTER TABLE users ADD COLUMN sponsor_tier TINYINT UNSIGNED NULL`,
+      `ALTER TABLE users ADD COLUMN engagement_at DATETIME NULL`,
+      `ALTER TABLE users ADD COLUMN sponsored_minutes INT NOT NULL DEFAULT 0`,
+      `ALTER TABLE users ADD COLUMN sponsor_request TEXT NULL`,
+      `ALTER TABLE users ADD COLUMN choice_email_sent TINYINT(1) NOT NULL DEFAULT 0`,
+      `CREATE TABLE IF NOT EXISTS funds (
+        id CHAR(36) PRIMARY KEY,
+        title VARCHAR(160) NOT NULL,
+        description TEXT NOT NULL,
+        goal_eur INT NOT NULL DEFAULT 0,
+        raised_eur INT NOT NULL DEFAULT 0,
+        active TINYINT(1) NOT NULL DEFAULT 1,
+        sort_order INT NOT NULL DEFAULT 0,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+      `INSERT INTO funds (id, title, description, goal_eur, raised_eur, sort_order) VALUES
+        (UUID(), 'Parrainer des heures d''étude', 'Financer les heures d''étude des élèves qui n''en ont pas les moyens (étudiants, familles en difficulté…). Les heures sont redistribuées par l''équipe e-team aux élèves en attente de parrainage.', 10000, 0, 1),
+        (UUID(), 'Tablettes pour les enseignants', 'Équiper les enseignants qui n''ont pas d''appareil adapté d''une tablette prête à l''emploi, avec une bonne connexion, pour des cours de qualité.', 5000, 0, 2)`,
+    ],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

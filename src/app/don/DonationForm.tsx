@@ -6,18 +6,29 @@ import DemoForm from "@/components/DemoForm";
 import { input } from "@/components/ui";
 
 const AMOUNTS = [18, 36, 80, 180, 360];
-const PER_LESSON = 8;
+const HALF_HOUR_EUR = 13; // une demi-heure d'étude
 
-export default function DonationForm() {
+export default function DonationForm({ funds }: { funds: { id: string; title: string }[] }) {
   const [amount, setAmount] = useState(80);
   const [custom, setCustom] = useState("");
   const [monthly, setMonthly] = useState(false);
 
   const value = custom ? Math.max(0, Number(custom) || 0) : amount;
-  const lessons = Math.floor(value / PER_LESSON);
+  const halfHours = Math.floor(value / HALF_HOUR_EUR);
+  const offered = halfHours >= 2 ? `${Math.floor(halfHours / 2)} h${halfHours % 2 ? " 30" : ""}` : `${halfHours * 30} min`;
 
   return (
     <DemoForm className="rounded-[2rem] border border-line bg-white p-7 sm:p-9">
+      {funds.length > 0 && (
+        <label className="mb-6 block">
+          <span className="mb-1.5 block text-sm font-bold">Je soutiens la cagnotte</span>
+          <select name="fund" defaultValue={funds[0].id} className={input}>
+            {funds.map((f) => (
+              <option key={f.id} value={f.id}>{f.title}</option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="grid grid-cols-2 gap-1 rounded-full bg-surface p-1">
         {[false, true].map((m) => (
           <button
@@ -64,7 +75,7 @@ export default function DonationForm() {
 
       <div className="mt-6 rounded-2xl bg-gradient-to-br from-pink-50 to-orange-50 p-5 ring-1 ring-pink-100">
         <p className="font-display text-2xl font-extrabold text-rose-600">
-          = {lessons} cours offert{lessons > 1 ? "s" : ""}
+          = {offered} d&apos;étude offerte{halfHours > 1 ? "s" : ""}
           {monthly ? " chaque mois" : ""}
         </p>
         <p className="mt-1 text-sm text-muted">à un élève qui n&apos;en a pas les moyens</p>
@@ -90,7 +101,7 @@ export default function DonationForm() {
       >
         <Heart className="h-5 w-5 fill-white" /> Donner {value} €{monthly ? " / mois" : ""}
       </button>
-      <p className="mt-3 text-center text-xs text-muted">Paiement sécurisé par Stripe · reçu envoyé par e-mail</p>
+      <p className="mt-3 text-center text-xs text-muted">Don à l&apos;association · reçu fiscal (CERFA) envoyé par e-mail</p>
     </DemoForm>
   );
 }

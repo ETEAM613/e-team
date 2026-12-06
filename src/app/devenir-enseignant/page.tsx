@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Devenir enseignant" };
 
 const BENEFITS = [
   { icon: CalendarClock, title: "Vos horaires", text: "Vous définissez vos disponibilités et choisissez si vous recevez les demandes SOS.", c: "from-brand-400 to-brand-600" },
-  { icon: Wallet, title: "Rémunération fixe", text: "8 € par cours, quel que soit l'élève (sponsor ou sponsorisé). Pas de tarif à négocier.", c: "from-emerald-400 to-teal-600" },
+  { icon: Wallet, title: "Rien à gérer", text: "e-team s'occupe des réservations, du suivi des cours et des élèves. Vous enseignez, c'est tout.", c: "from-emerald-400 to-teal-600" },
   { icon: Video, title: "Zéro organisation", text: "Lien Google Meet, e-mails de confirmation et rappels envoyés automatiquement.", c: "from-sky-400 to-blue-600" },
   { icon: Radio, title: "Cours en direct", text: "Proposez des cours de groupe gratuits : publiés après validation par l'équipe.", c: "from-teal-400 to-cyan-600" },
   { icon: Globe, title: "Des élèves partout", text: "France, Israël, Belgique, Canada… des élèves motivés du monde entier.", c: "from-pink-400 to-rose-500" },

@@ -19,7 +19,7 @@ export default async function TeachersPage({ searchParams }: { searchParams: Pro
         <div className="container-page py-10">
           <h1 className="text-4xl font-extrabold sm:text-5xl">Trouvez votre enseignant de Torah</h1>
           <p className="mt-3 max-w-2xl text-lg text-muted">
-            Votre premier cours est offert. Affinez avec les filtres : matière, niveau, horaires…
+            Affinez avec les filtres : matière, niveau, horaires…
           </p>
         </div>
       </section>

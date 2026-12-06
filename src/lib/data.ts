@@ -354,16 +354,16 @@ export const TESTIMONIALS = [
 
 export const FAQ = [
   {
-    q: "Le premier cours est-il vraiment gratuit ?",
-    a: "Oui. Votre premier cours est offert, avec l'enseignant de votre choix. Si le courant ne passe pas, un deuxième cours d'essai gratuit vous est offert avec un autre enseignant.",
+    q: "Faut-il payer pour étudier ?",
+    a: "Non. e-team est une association : vous commencez gratuitement, vos débuts sont financés par nos donateurs. Ensuite, chacun choisit : parrainer l'étude d'un autre élève, ou se faire parrainer.",
   },
   {
-    q: "Que se passe-t-il après l'essai ?",
-    a: "Vous faites un choix : sponsoriser vos cours (et ceux des autres) avec une facturation mensuelle, ou demander un sponsoring si vous en avez besoin. Dans les deux cas, vous continuez à étudier.",
+    q: "Comment fonctionne le parrainage ?",
+    a: "En parrainant, vous étudiez et vous faites étudier quelqu'un d'autre : vous choisissez un niveau (Argent, Or, Platine, Diamant, Diamant Prestige), avec un seul don par mois selon vos heures d'étude et un reçu fiscal. Si vous n'en avez pas les moyens, demandez à être parrainé : la cagnotte vous offre des heures d'étude.",
   },
   {
     q: "Comment se déroule un cours ?",
-    a: "En visio sur Google Meet. Dès qu'un cours est confirmé, le lien est créé automatiquement et envoyé par e-mail à l'élève et à l'enseignant. Il apparaît aussi dans votre tableau de bord.",
+    a: "En visio directement sur le site, ou par WhatsApp ou téléphone selon l'enseignant. Le cours se lance depuis votre tableau de bord, et vous recevez un e-mail de confirmation.",
   },
   {
     q: "Avec qui vais-je étudier ?",
@@ -375,6 +375,6 @@ export const FAQ = [
   },
   {
     q: "À quoi servent les dons ?",
-    a: "100 % des dons financent les cours des élèves sponsorisés. Un tableau de transparence public montre l'utilisation de chaque euro.",
+    a: "100 % des dons financent l'étude : les heures des élèves parrainés et le matériel des enseignants (tablettes). Chaque don donne droit à un reçu fiscal.",
   },
 ];

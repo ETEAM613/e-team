@@ -10,6 +10,8 @@ import { getTeacherRowBySlug } from "@/lib/server/messages";
 import { getTeacherRowByUser, toTeacher } from "@/lib/server/teachers";
 import { notify, siteUrl } from "@/lib/server/mail";
 import { isTimezone } from "@/lib/time";
+import { engagementOf } from "@/lib/server/engagement";
+import { BLOCK_MESSAGE } from "@/lib/engagement";
 import type { FormState } from "./auth";
 
 const fmt = (d: Date, tz: string) =>
@@ -58,6 +60,10 @@ export async function bookLesson(_: FormState, formData: FormData): Promise<Form
   if (!row || row.status !== "approved" || !row.user_id) return { error: "Cet enseignant ne prend pas de réservation pour le moment." };
   if (row.user_id === user.id) return { error: "Vous ne pouvez pas réserver un cours avec vous-même." };
   const t = toTeacher(row);
+
+  // Modèle associatif : premier cours libre, puis choix « Je parraine » / « Je me fais parrainer »
+  const eng = await engagementOf(user, duration);
+  if (eng.block) return { error: BLOCK_MESSAGE[eng.block] };
 
   // Règles d'accès : même genre pour un adulte ; pour un enfant, l'enseignant doit accepter son genre.
   let childName: string | null = null;
