@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgeCheck, Ban, Check, Clock, RotateCcw, Trash2, Users, X } from "lucide-react";
+import { BadgeCheck, Ban, Check, Clock, RotateCcw, Star, Trash2, Users, X } from "lucide-react";
 import { requireAdmin } from "@/lib/server/auth";
 import { query } from "@/lib/server/db";
 import { toTeacher, type TeacherRow } from "@/lib/server/teachers";
@@ -56,6 +56,17 @@ export default async function AdminPage() {
     query<UserRow>("SELECT id, email, first_name, last_name, gender, role, status, created_at FROM users ORDER BY created_at DESC LIMIT 200"),
     query<{ demo: number }>("SELECT COUNT(*) AS demo FROM teacher_profiles WHERE is_demo = 1"),
   ]);
+  // Avis privés des élèves (lus uniquement ici, par les administrateurs)
+  const feedback = await query<{ lesson_id: string; stars: number; comment: string; platform: string; created_at: Date; teacher: string; student: string }>(
+    `SELECT f.lesson_id, f.stars, f.comment, f.platform, f.created_at, t.display_name AS teacher, CONCAT(u.first_name, ' ', u.last_name) AS student
+       FROM lesson_feedback f JOIN teacher_profiles t ON t.id = f.teacher_profile_id JOIN users u ON u.id = f.student_id
+      ORDER BY f.created_at DESC LIMIT 50`,
+  );
+  const avgByTeacher = new Map<string, { sum: number; n: number }>();
+  for (const f of feedback) {
+    const a = avgByTeacher.get(f.teacher) ?? { sum: 0, n: 0 };
+    avgByTeacher.set(f.teacher, { sum: a.sum + f.stars, n: a.n + 1 });
+  }
 
   const stats = [
     { label: "Inscrits", value: users.length, tone: "from-brand-500 to-indigo-700" },
@@ -139,7 +150,7 @@ export default async function AdminPage() {
                 <tr key={l.id} className="border-t border-line">
                   <td className="px-5 py-3 font-semibold"><Link href={`/cours/${l.id}`} className="hover:underline"><LocalTime iso={l.startsAt.toISOString()} /></Link></td>
                   <td className="px-5 py-3">{l.teacherName}</td>
-                  <td className="px-5 py-3">{l.childName ? `${l.childName} (${l.studentName})` : l.studentName}{l.isTrial ? " · essai" : ""}</td>
+                  <td className="px-5 py-3">{l.childName ? `${l.childName} (${l.studentName})` : l.studentName}{l.isTrial ? " · 1er cours" : ""}</td>
                   <td className="px-5 py-3">{l.durationMin === 30 ? "30 min" : "1 h"}</td>
                   <td className="px-5 py-3 text-muted">{l.subject ?? "—"}</td>
                 </tr>
@@ -148,6 +159,35 @@ export default async function AdminPage() {
           </table>
         </div>
         <p className="mt-2 text-xs text-muted">{lessons.filter((l) => l.status === "booked").length} cours réservés et {lessons.filter((l) => l.status === "cancelled").length} annulés sur les 30 derniers jours et à venir.</p>
+      </section>
+
+      {/* Avis des élèves : administrateurs uniquement */}
+      <section className="mt-12">
+        <h2 className="flex items-center gap-2 text-2xl font-extrabold"><Star className="h-6 w-6 fill-amber-400 text-amber-400" /> Avis des élèves</h2>
+        <p className="mt-1 text-sm text-muted">🔒 Visibles uniquement par les administrateurs : ni les enseignants, ni le public ne les voient.</p>
+        {avgByTeacher.size > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {[...avgByTeacher.entries()].map(([name, a]) => (
+              <span key={name} className="rounded-full bg-amber-50 px-3 py-1.5 text-sm font-bold text-amber-800">
+                {name} : {(a.sum / a.n).toFixed(1).replace(".", ",")} ★ ({a.n} avis)
+              </span>
+            ))}
+          </div>
+        )}
+        {feedback.length === 0 && <p className="mt-4 rounded-2xl border border-dashed border-line bg-white p-6 text-center text-muted">Aucun avis pour le moment.</p>}
+        <div className="mt-4 space-y-3">
+          {feedback.map((f) => (
+            <article key={f.lesson_id} className="rounded-[1.5rem] border border-line bg-white p-5">
+              <p className="text-sm">
+                <span className="font-extrabold">{f.student}</span> <span className="text-muted">sur</span> <span className="font-extrabold">{f.teacher}</span>{" "}
+                <span className="text-amber-500">{"★".repeat(f.stars)}<span className="text-line">{"★".repeat(5 - f.stars)}</span></span>{" "}
+                <Link href={`/cours/${f.lesson_id}`} className="text-xs font-semibold text-muted hover:underline">voir le cours</Link>
+              </p>
+              {f.comment && <p className="mt-2 whitespace-pre-line text-sm"><span className="font-bold">Cours : </span>{f.comment}</p>}
+              {f.platform && <p className="mt-1 whitespace-pre-line text-sm text-brand-700"><span className="font-bold">Plateforme : </span>{f.platform}</p>}
+            </article>
+          ))}
+        </div>
       </section>
 
       {/* Enseignants à vérifier */}
@@ -161,11 +201,10 @@ export default async function AdminPage() {
             return (
               <article key={row.id} className="rounded-[1.5rem] border border-line bg-white p-6">
                 <div className="flex flex-wrap items-start gap-4">
-                  <Avatar name={t.name} gradient={t.gradient} size={64} />
+                  <Avatar name={t.name} gradient={t.gradient} size={96} photo={t.photo} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-lg font-extrabold">{t.name} <span className="text-sm font-semibold text-muted">· {t.title}</span></p>
-                    <p className="text-sm text-muted">{row.email} · {t.gender === "homme" ? "Homme" : "Femme"} · {t.country}</p>
-                    <p className="mt-2 font-semibold">{t.headline}</p>
+                    <p className="text-lg font-extrabold">{t.name}</p>
+                    <p className="text-sm text-muted">{row.email} · {t.gender === "homme" ? "Homme" : "Femme"} · {row.country}{row.phone ? ` · ${row.phone}` : ""}{!t.photo ? " · ⚠️ sans photo" : ""}</p>
                     <p className="mt-1 whitespace-pre-line text-sm text-ink/80">{t.bio}</p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {describe(t.subjects).map((s) => (
@@ -174,11 +213,6 @@ export default async function AdminPage() {
                       {t.accepts.includes("garcon") && <span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700">Garçons</span>}
                       {t.accepts.includes("fille") && <span className="rounded-full bg-pink-50 px-2.5 py-1 text-xs font-semibold text-pink-700">Filles</span>}
                     </div>
-                    {t.experience.length > 0 && (
-                      <ul className="mt-3 list-inside list-disc text-sm text-muted">
-                        {t.experience.map((e) => <li key={e}>{e}</li>)}
-                      </ul>
-                    )}
                   </div>
                 </div>
                 <div className="mt-5 flex flex-wrap items-end gap-3 border-t border-line pt-4">

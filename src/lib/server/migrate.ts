@@ -252,6 +252,30 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
         (UUID(), 'Tablettes pour les enseignants', 'Équiper les enseignants qui n''ont pas d''appareil adapté d''une tablette prête à l''emploi, avec une bonne connexion, pour des cours de qualité.', 5000, 0, 2)`,
     ],
   },
+  {
+    // Profil enseignant simplifié : photo obligatoire, « Rav » ajouté automatiquement pour les hommes.
+    // Avis de l'élève après chaque cours : visibles UNIQUEMENT par les administrateurs.
+    id: "011_photo_avis_prives",
+    sql: [
+      `ALTER TABLE teacher_profiles ADD COLUMN photo MEDIUMTEXT NULL`,
+      `CREATE TABLE IF NOT EXISTS lesson_feedback (
+        lesson_id CHAR(36) PRIMARY KEY,
+        student_id CHAR(36) NOT NULL,
+        teacher_profile_id CHAR(36) NOT NULL,
+        stars TINYINT UNSIGNED NOT NULL,
+        comment TEXT NOT NULL,
+        platform TEXT NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX (teacher_profile_id)
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+    ],
+    run: async () => {
+      await execute(
+        `UPDATE teacher_profiles SET display_name = CONCAT('Rav ', display_name)
+          WHERE gender = 'homme' AND is_demo = 0 AND display_name NOT LIKE 'Rav %'`,
+      );
+    },
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

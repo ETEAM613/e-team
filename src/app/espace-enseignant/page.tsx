@@ -12,7 +12,7 @@ import AvailabilityEditor from "./AvailabilityEditor";
 import LessonList from "@/components/LessonList";
 import { getAvailability, getDayOverrides, teacherLessons } from "@/lib/server/lessons";
 import CalendarEditor from "./CalendarEditor";
-import { addDaysKey, dateKey, zonedParts } from "@/lib/time";
+import { addDaysKey, dateKey, normalizeTz, zonedParts } from "@/lib/time";
 import { nowMs } from "@/lib/server/clock";
 import { holyWindows } from "@/lib/server/shabbat";
 
@@ -172,16 +172,13 @@ export default async function TeacherSpacePage({ searchParams }: { searchParams:
         gender={user.gender}
         approved={row?.status === "approved"}
         initial={{
-          displayName: teacher?.name ?? `${user.firstName} ${user.lastName}`,
-          title: teacher?.title ?? "",
-          headline: teacher?.headline ?? "",
+          name: (teacher?.name ?? `${user.firstName} ${user.lastName}`).replace(/^Rav\s+/i, ""),
+          photo: row?.photo ?? "",
           bio: teacher?.bio ?? "",
-          country: teacher?.country ?? "",
-          experience: teacher?.experience.join("\n") ?? "",
+          timezone: row?.timezone ?? normalizeTz(user.timezone),
           subjects: teacher?.subjects ?? [],
           languages: teacher?.languages ?? ["Français"],
           levels: teacher?.levels ?? [],
-          available: teacher?.available ?? [],
           kids: (teacher?.accepts ?? []).some((a) => a === "garcon" || a === "fille"),
           callModes: teacher?.callModes ?? ["video"],
           phone: row?.phone ?? "",

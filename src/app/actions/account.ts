@@ -6,7 +6,8 @@ import { z } from "zod";
 import { requireAdmin, requireUser } from "@/lib/server/auth";
 import { execute, query } from "@/lib/server/db";
 import { getTeacherRowByUser } from "@/lib/server/teachers";
-import { LANGUAGES, MOMENTS } from "@/lib/data";
+import { LANGUAGES } from "@/lib/data";
+import { normalizeTz, TIMEZONES } from "@/lib/time";
 import { audienceOf, subjectIds, teacherCatalogs, validTokens } from "@/lib/subjects";
 import { adminEmails, notify, siteUrl } from "@/lib/server/mail";
 import type { FormState } from "./auth";
@@ -48,14 +49,12 @@ export async function removeChild(childId: string) {
 const pick = (formData: FormData, name: string, allowed: readonly string[]) =>
   formData.getAll(name).map(String).filter((v) => allowed.includes(v));
 
-const teacherSchema = z.object({
-  displayName: z.string().trim().min(2, "Indiquez le nom affiché.").max(120),
-  title: z.string().trim().min(2, "Indiquez votre titre (ex. : Rav · Roch Collel).").max(160),
-  headline: z.string().trim().min(10, "Ajoutez une phrase d'accroche (10 caractères minimum).").max(200),
-  bio: z.string().trim().min(80, "Présentez-vous en quelques lignes (80 caractères minimum).").max(3000),
-  country: z.string().trim().min(2, "Indiquez votre pays.").max(80),
-  experience: z.string().max(2000).default(""),
-});
+/** « Rav David Cohen » pour un homme (ajouté automatiquement), le nom seul pour une femme. */
+const bareName = (name: string) => name.trim().replace(/^(ha)?rav\.?\s+/i, "").replace(/\s+/g, " ");
+const shownName = (name: string, gender: "homme" | "femme") => (gender === "homme" ? `Rav ${bareName(name)}` : bareName(name));
+
+const PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+const MIN_BIO = 150;
 
 export async function saveTeacherProfile(_: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser("/espace-enseignant");
@@ -64,64 +63,56 @@ export async function saveTeacherProfile(_: FormState, formData: FormData): Prom
   // « Envoyer pour validation » : tout doit être rempli. « Brouillon » : on enregistre même incomplet.
   const submit = formData.get("intent") === "submit";
   const text = (name: string, max: number) => String(formData.get(name) ?? "").trim().slice(0, max);
-  let d: z.infer<typeof teacherSchema>;
-  if (submit) {
-    const parsed = teacherSchema.safeParse(Object.fromEntries(formData));
-    if (!parsed.success) return { error: parsed.error.issues[0]?.message, field: String(parsed.error.issues[0]?.path[0] ?? "") };
-    d = parsed.data;
-  } else {
-    d = {
-      displayName: text("displayName", 120) || `${user.firstName} ${user.lastName}`,
-      title: text("title", 160),
-      headline: text("headline", 200),
-      bio: text("bio", 3000),
-      country: text("country", 80),
-      experience: text("experience", 2000),
-    };
-  }
+
+  const name = bareName(text("name", 120));
+  const bio = text("bio", 3000);
+  const tzRaw = text("timezone", 64);
+  const tz = TIMEZONES.some((t) => t.value === tzRaw) ? tzRaw : normalizeTz(user.timezone);
+  const country = (TIMEZONES.find((t) => t.value === tz)?.label ?? "").split(" (")[0];
+  const rawPhoto = String(formData.get("photo") ?? "");
+  const photo = rawPhoto && PHOTO_RE.test(rawPhoto) && rawPhoto.length < 600_000 ? rawPhoto : "";
 
   const teachesKids = formData.get("kids") === "oui";
   const allowedAudiences = teacherCatalogs(user.gender, teachesKids);
   const subjects = validTokens(formData.getAll("subjects").map(String)).filter((t) => allowedAudiences.includes(audienceOf(t.split("|")[0])));
   const languages = pick(formData, "languages", LANGUAGES);
   const levels = pick(formData, "levels", ["Débutant", "Intermédiaire", "Avancé"]);
-  const available = pick(formData, "available", MOMENTS.map((m) => m.value));
   let callModes = pick(formData, "callModes", ["video", "whatsapp", "phone"]);
   const rawPhone = String(formData.get("phone") ?? "").replace(/[^\d+]/g, "").slice(0, 20);
   const phoneOk = /^\+\d{8,15}$/.test(rawPhone);
+
+  const existing = await getTeacherRowByUser(user.id);
   if (submit) {
+    if (name.split(" ").length < 2 || name.length < 4) return { error: "Indiquez votre prénom et votre nom.", field: "name" };
+    if (!photo && !existing?.photo) return { error: "Ajoutez votre photo : elle est obligatoire.", field: "photo" };
+    if (bio.length < MIN_BIO) return { error: `Votre présentation est trop courte (${MIN_BIO} caractères minimum, environ 3 lignes).`, field: "bio" };
     if (!subjectIds(subjects).length) return { error: "Choisissez au moins une matière.", field: "subjects" };
     if (!languages.length) return { error: "Choisissez au moins une langue.", field: "languages" };
     if (!levels.length) return { error: "Choisissez au moins un niveau.", field: "levels" };
-    if (!available.length) return { error: "Choisissez au moins un moment de disponibilité.", field: "available" };
     if (!callModes.length) return { error: "Choisissez au moins un moyen de faire cours (vidéo, WhatsApp ou téléphone).", field: "callModes" };
     if ((callModes.includes("whatsapp") || callModes.includes("phone")) && !phoneOk)
       return { error: "Indiquez votre numéro au format international, par ex. +33612345678 ou +972501234567.", field: "phone" };
   }
   if (!callModes.length) callModes = ["video"];
   const phone = phoneOk ? rawPhone : "";
+  const displayName = shownName(name || `${user.firstName} ${user.lastName}`, user.gender);
 
   // Un enseignant reçoit les adultes de son genre ; s'il enseigne aux enfants : garçons (homme) ou filles (femme).
   const accepts = teachesKids ? [user.gender, user.gender === "homme" ? "garcon" : "fille"] : [user.gender];
-  const experience = d.experience.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 10);
 
-  const existing = await getTeacherRowByUser(user.id);
-  const values = [
-    d.displayName, d.title, d.headline, d.bio, d.country,
-    JSON.stringify(accepts), JSON.stringify(subjects), JSON.stringify(languages),
-    JSON.stringify(levels), JSON.stringify(available), JSON.stringify(experience),
-  ];
+  // Titre, phrase d'accroche, parcours et moments de disponibilité ne sont plus demandés (vidés).
+  const values = [displayName, bio, country, tz, JSON.stringify(accepts), JSON.stringify(subjects), JSON.stringify(languages), JSON.stringify(levels)];
 
   if (existing) {
     // Un profil déjà validé reste en ligne ; sinon il passe « en attente » s'il est envoyé.
     const status = existing.status === "approved" ? "approved" : submit ? "pending" : existing.status === "rejected" ? "rejected" : "draft";
     await execute(
-      `UPDATE teacher_profiles SET display_name=?, title=?, headline=?, bio=?, country=?, accepts=?, subjects=?, languages=?,
-         levels=?, available=?, experience=?, status=? WHERE user_id=?`,
+      `UPDATE teacher_profiles SET display_name=?, bio=?, country=?, timezone=?, accepts=?, subjects=?, languages=?, levels=?,
+         title='', headline='', available='[]', experience='[]', status=? WHERE user_id=?`,
       [...values, status, user.id],
     );
   } else {
-    const base = d.displayName
+    const base = name
       .normalize("NFD")
       .replace(/[̀-ͯ]/g, "")
       .toLowerCase()
@@ -131,17 +122,18 @@ export async function saveTeacherProfile(_: FormState, formData: FormData): Prom
     const slug = `${base || "enseignant"}-${randomBytes(3).toString("hex")}`;
     const gradients = ["from-violet-500 to-indigo-600", "from-sky-500 to-blue-600", "from-teal-400 to-emerald-600", "from-pink-500 to-rose-500", "from-amber-400 to-orange-500", "from-fuchsia-500 to-purple-600"];
     await execute(
-      `INSERT INTO teacher_profiles (id, user_id, slug, display_name, title, headline, bio, country, accepts, subjects, languages,
-         levels, available, experience, gender, status, gradient, available_now)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT sos_opt_in FROM users WHERE id = ?))`,
+      `INSERT INTO teacher_profiles (id, user_id, slug, display_name, bio, country, timezone, accepts, subjects, languages, levels,
+         title, headline, available, experience, gender, status, gradient, available_now)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', '[]', '[]', ?, ?, ?, (SELECT sos_opt_in FROM users WHERE id = ?))`,
       [randomUUID(), user.id, slug, ...values, user.gender, submit ? "pending" : "draft", gradients[Math.floor(Math.random() * gradients.length)], user.id],
     );
   }
+  if (photo) await execute("UPDATE teacher_profiles SET photo = ? WHERE user_id = ?", [photo, user.id]);
   if (submit && existing?.status !== "approved" && existing?.status !== "pending") {
     await notify(
       adminEmails(),
       "Nouveau profil enseignant à vérifier",
-      `${d.displayName} (${user.email}) a envoyé son profil enseignant.
+      `${displayName} (${user.email}) a envoyé son profil enseignant.
 
 Vérifiez-le ici :
 ${siteUrl()}/admin`,
@@ -149,6 +141,7 @@ ${siteUrl()}/admin`,
   }
   await execute("UPDATE teacher_profiles SET call_modes = ?, phone = ? WHERE user_id = ?", [JSON.stringify(callModes), phone || null, user.id]);
   revalidatePath("/espace-enseignant");
+  revalidatePath("/enseignants", "layout");
   return {
     ok:
       existing?.status === "approved"

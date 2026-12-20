@@ -5,7 +5,7 @@ import KeepForm from "@/components/KeepForm";
 import { CalendarClock } from "lucide-react";
 import { saveAvailability } from "@/app/actions/lessons";
 import FormError from "@/components/FormError";
-import { btn, input } from "@/components/ui";
+import { btn } from "@/components/ui";
 import { BANDS, TIMEZONES } from "@/lib/time";
 
 // Ordre d'affichage : dimanche → vendredi, puis samedi (Chabbat, souvent vide)
@@ -52,14 +52,10 @@ export default function AvailabilityEditor({ initial, timezone }: { initial: str
       ))}
 
       <div className="flex flex-wrap items-end gap-3">
-        <label className="block">
-          <span className="mb-1 block text-xs font-bold text-muted">Où j&apos;habite</span>
-          <select name="timezone" defaultValue={timezone} className={`${input} !py-2.5`}>
-            {TIMEZONES.map((t) => (
-              <option key={t.value} value={t.value}>{t.label}</option>
-            ))}
-          </select>
-        </label>
+        <input type="hidden" name="timezone" value={timezone} />
+        <p className="rounded-full bg-surface px-4 py-2 text-xs font-bold">
+          Heures de : {TIMEZONES.find((t) => t.value === timezone)?.label ?? timezone} <span className="font-normal text-muted">(modifiable dans « Mon profil »)</span>
+        </p>
         <p className="flex-1 text-sm text-muted">
           Cliquez sur les heures où vous êtes disponible chaque semaine. Les élèves les voient dans leur propre heure. Chabbat et les fêtes de votre pays (et de celui de l&apos;élève) sont bloqués automatiquement.
         </p>

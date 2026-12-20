@@ -40,6 +40,7 @@ export type TeacherRow = {
   timezone: string;
   call_modes: string;
   phone: string | null;
+  photo: string | null;
 };
 
 const list = <T,>(json: string): T[] => {
@@ -65,7 +66,8 @@ export function toTeacher(r: TeacherRow): Teacher {
     experience: list<string>(r.experience),
     headline: r.headline,
     bio: r.bio,
-    country: r.country,
+    // Le lieu de vie de l'enseignant n'est jamais envoyé au public (seule l'administration le voit).
+    country: "",
     availableNow: !!r.available_now,
     rating: Number(r.rating),
     reviews: r.reviews,
@@ -74,6 +76,7 @@ export function toTeacher(r: TeacherRow): Teacher {
     gradient: r.gradient,
     verified: r.status === "approved",
     callModes: r.call_modes ? list<CallMode>(r.call_modes) : ["video"],
+    photo: r.photo ?? null,
   };
 }
 

@@ -31,7 +31,7 @@ function List({ lessons, as, empty, now }: { lessons: LessonItem[]; as: "student
                   {l.subject ? ` · ${l.subject}` : ""}
                 </span>
               </span>
-              {l.isTrial && <span className="rounded-full bg-pink-50 px-2.5 py-1 text-xs font-bold text-pink-600">Cours d&apos;essai</span>}
+              {l.isTrial && <span className="rounded-full bg-pink-50 px-2.5 py-1 text-xs font-bold text-pink-600">Premier cours</span>}
               <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${st.tone}`}>{st.label}</span>
               <span className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold ${soon || needsAction ? "bg-brand-500 text-white" : "bg-surface text-ink"}`}>
                 <Video className="h-4 w-4" /> {soon ? "Rejoindre" : needsAction ? "Confirmer" : "Détails"}

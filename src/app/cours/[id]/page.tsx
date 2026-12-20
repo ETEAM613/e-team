@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, CheckCircle2, Clock, MessageCircle, Phone, Video, XCircle } from "lucide-react";
 import { requireUser } from "@/lib/server/auth";
-import { execute } from "@/lib/server/db";
+import { execute, query } from "@/lib/server/db";
 import { lessonForUser, lessonState, type Outcome } from "@/lib/server/lessons";
 import { dailyEnabled, ensureRoom, meetingToken, videoMinutes } from "@/lib/server/daily";
 import { cancelLesson } from "@/app/actions/lessons";
@@ -14,6 +14,7 @@ import { btn } from "@/components/ui";
 import type { CallMode } from "@/lib/data";
 import StartPanel from "./StartPanel";
 import ReportForm from "./ReportForm";
+import FeedbackForm from "./FeedbackForm";
 
 export const metadata: Metadata = { title: "Mon cours" };
 
@@ -68,6 +69,9 @@ export default async function LessonPage({
   }
 
   const state = lessonState(l, now);
+  const hasFeedback = l.iAmStudent
+    ? (await query<{ n: number }>("SELECT COUNT(*) AS n FROM lesson_feedback WHERE lesson_id = ?", [l.id]))[0]?.n > 0
+    : true;
   const myOutcome = l.iAmTeacher ? l.teacherOutcome : l.studentOutcome;
   const modes = (l.callModes.length ? l.callModes : (["video"] as CallMode[])).filter((m) => m !== "video" || dailyEnabled());
   const studentModes = modes;
@@ -111,7 +115,7 @@ export default async function LessonPage({
             <p className="flex items-center gap-2 text-muted">
               <Clock className="h-5 w-5" /> {l.durationMin === 30 ? "30 minutes" : "1 heure"}
               {l.subject ? ` · ${l.subject}` : ""}
-              {l.isTrial ? " · cours d'essai" : ""}
+              {l.isTrial ? " · premier cours" : ""}
             </p>
             {l.mode && (
               <p className="flex items-center gap-2 text-muted">
@@ -156,6 +160,15 @@ export default async function LessonPage({
                   </p>
                 ) : (
                   <ReportForm lessonId={l.id} iAmTeacher={l.iAmTeacher} defaultMinutes={defaultMinutes} />
+                )
+              )}
+
+              {/* Avis privé de l'élève (administrateurs uniquement) */}
+              {l.iAmStudent && now >= start && (
+                hasFeedback ? (
+                  <p className="rounded-2xl bg-surface p-4 text-sm text-muted">Merci, votre avis a bien été transmis à l&apos;équipe e-team.</p>
+                ) : (
+                  <FeedbackForm lessonId={l.id} />
                 )
               )}
             </>

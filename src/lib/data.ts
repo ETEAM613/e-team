@@ -34,6 +34,8 @@ export type Teacher = {
   verified: boolean;
   /** Moyens de cours acceptés : vidéo e-team, appel WhatsApp, appel téléphonique. */
   callModes?: CallMode[];
+  /** Photo de profil (data URL JPEG). */
+  photo?: string | null;
   /** Jours et moments réellement ouverts (« 1-soir » = lundi soir), d'après le calendrier de l'enseignant. */
   openSlots?: string[];
 };

@@ -4,12 +4,15 @@ export default function Avatar({
   size = 96,
   online = false,
   className = "",
+  photo,
 }: {
   name: string;
   gradient: string;
   size?: number;
   online?: boolean;
   className?: string;
+  /** Photo de l'enseignant (image JPEG en data URL), sinon les initiales. */
+  photo?: string | null;
 }) {
   const initials = name
     .replace(/^(Rav|Rabbanit)\s+/i, "")
@@ -21,12 +24,17 @@ export default function Avatar({
 
   return (
     <div className={`relative shrink-0 ${className}`} style={{ width: size, height: size }} aria-hidden>
-      <div
-        className={`grid h-full w-full place-items-center rounded-[28%] bg-gradient-to-br font-extrabold text-white ${gradient}`}
-        style={{ fontSize: size * 0.34 }}
-      >
-        <span className="font-display">{initials}</span>
-      </div>
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={photo} alt="" className="h-full w-full rounded-[28%] object-cover" />
+      ) : (
+        <div
+          className={`grid h-full w-full place-items-center rounded-[28%] bg-gradient-to-br font-extrabold text-white ${gradient}`}
+          style={{ fontSize: size * 0.34 }}
+        >
+          <span className="font-display">{initials}</span>
+        </div>
+      )}
       {online && (
         <span
           className="absolute rounded-full border-[3px] border-white bg-emerald-500"

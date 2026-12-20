@@ -9,10 +9,8 @@ import TeacherCard from "@/components/TeacherCard";
 import { input } from "@/components/ui";
 
 const SORTS = [
-  { value: "pertinence", label: "Les plus recommandés" },
-  { value: "note", label: "Meilleures notes" },
-  { value: "avis", label: "Nombre d'avis" },
-  { value: "experience", label: "Plus d'expérience" },
+  { value: "pertinence", label: "Les plus disponibles" },
+  { value: "nom", label: "Ordre alphabétique" },
 ];
 
 const LEVELS = ["Débutant", "Intermédiaire", "Avancé"];
@@ -83,10 +81,9 @@ export default function TeacherSearch({
         (!nowOnly || t.availableNow),
     );
     const sorted = [...list];
-    if (sort === "note") sorted.sort((a, b) => b.rating - a.rating);
-    else if (sort === "avis") sorted.sort((a, b) => b.reviews - a.reviews);
-    else if (sort === "experience") sorted.sort((a, b) => b.lessons - a.lessons);
-    else sorted.sort((a, b) => b.rating * Math.log(b.reviews) - a.rating * Math.log(a.reviews));
+    const bare = (n: string) => n.replace(/^Rav\s+/i, "");
+    if (sort === "nom") sorted.sort((a, b) => bare(a.name).localeCompare(bare(b.name), "fr"));
+    else sorted.sort((a, b) => (b.openSlots?.length ?? 0) - (a.openSlots?.length ?? 0));
     return sorted;
   }, [teachers, gender, pub, subject, level, moment, day, language, nowOnly, sort]);
 
