@@ -5,7 +5,10 @@ import { randomUUID } from "node:crypto";
 import { requireAdmin, requireUser } from "@/lib/server/auth";
 import { execute, query } from "@/lib/server/db";
 import { adminEmails, notify, siteUrl } from "@/lib/server/mail";
-import { formatHours, tierOf } from "@/lib/engagement";
+import { BILLING_CYCLES, formatHours, tierOf } from "@/lib/engagement";
+import { redirect } from "next/navigation";
+import { stripeEnabled } from "@/lib/server/stripe";
+import { cardSetupUrl } from "@/lib/server/payments";
 import type { FormState } from "./auth";
 
 /* ---------- Élève ---------- */
@@ -15,11 +18,28 @@ export async function chooseSponsor(_: FormState, formData: FormData): Promise<F
   const user = await requireUser("/mon-engagement");
   const tier = tierOf(Number(formData.get("tier")));
   if (!tier) return { error: "Choisissez votre niveau de parrainage.", field: "tier" };
+  const rawCycle = formData.get("cycle");
+  const cycle = rawCycle === null ? null : String(rawCycle);
+  if (cycle !== null && !BILLING_CYCLES.some((c) => c.value === cycle)) return { error: "Choisissez quand vous souhaitez être prélevé.", field: "cycle" };
   await execute(
-    "UPDATE users SET engagement = 'sponsor', sponsor_tier = ?, engagement_at = COALESCE(engagement_at, UTC_TIMESTAMP()) WHERE id = ?",
-    [tier.level, user.id],
+    "UPDATE users SET engagement = 'sponsor', sponsor_tier = ?, billing_cycle = COALESCE(?, billing_cycle), engagement_at = COALESCE(engagement_at, UTC_TIMESTAMP()) WHERE id = ?",
+    [tier.level, cycle, user.id],
   );
   revalidatePath("/", "layout");
+  // Première fois : on enregistre la carte (empreinte bancaire, aucun débit)
+  if (stripeEnabled()) {
+    const [u] = await query<{ card_label: string | null }>("SELECT card_label FROM users WHERE id = ?", [user.id]);
+    if (!u?.card_label) {
+      let url: string | null = null;
+      try {
+        url = await cardSetupUrl(user);
+      } catch (err) {
+        console.error("[e-team] carte :", err);
+        return { error: "Votre niveau est enregistré, mais la page de carte bancaire n'a pas pu s'ouvrir. Réessayez avec le bouton « Enregistrer ma carte »." };
+      }
+      redirect(url);
+    }
+  }
   return { ok: `Merci ! Vous êtes parrain niveau ${tier.name}. Vous pouvez de nouveau réserver vos cours.` };
 }
 

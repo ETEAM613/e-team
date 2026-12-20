@@ -30,11 +30,21 @@ export const eur = (n: number) => new Intl.NumberFormat("fr-FR", { style: "curre
 export type Engagement = "none" | "sponsor" | "waiting" | "sponsored";
 
 /** Pourquoi un élève ne peut pas réserver (ou null s'il peut). */
-export type BookingBlock = null | "choice_required" | "first_pending" | "waiting" | "no_hours";
+export type BookingBlock = null | "choice_required" | "first_pending" | "waiting" | "no_hours" | "card_required" | "payment_failed";
+
+export type BillingCycle = "lesson" | "week" | "month";
+
+export const BILLING_CYCLES: { value: BillingCycle; label: string; desc: string }[] = [
+  { value: "lesson", label: "Après chaque cours", desc: "Prélevé quelques heures après chaque cours" },
+  { value: "week", label: "Chaque fin de semaine", desc: "Un prélèvement le dimanche pour la semaine écoulée" },
+  { value: "month", label: "Chaque fin de mois", desc: "Un prélèvement le 1er du mois pour le mois écoulé" },
+];
 
 export const BLOCK_MESSAGE: Record<Exclude<BookingBlock, null>, string> = {
   choice_required: "Votre premier cours a été offert grâce à nos donateurs. Pour continuer à réserver, choisissez votre engagement.",
   first_pending: "Votre premier cours est déjà réservé. Vous pourrez en réserver d'autres après l'avoir suivi.",
   waiting: "Votre demande de parrainage est en cours d'étude. Vous pourrez réserver dès que des heures vous seront attribuées.",
   no_hours: "Vous avez utilisé toutes les heures qui vous ont été attribuées. Contactez l'équipe pour en obtenir d'autres.",
+  card_required: "Pour continuer à réserver en tant que parrain, enregistrez votre carte bancaire (aucun débit immédiat).",
+  payment_failed: "Votre dernier don de parrainage n'a pas pu être prélevé. Mettez à jour votre carte pour continuer à réserver.",
 };

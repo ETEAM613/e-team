@@ -316,6 +316,36 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
       ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
     ],
   },
+  {
+    id: "013_paiements",
+    sql: [
+      `ALTER TABLE users ADD COLUMN stripe_customer_id VARCHAR(64) NULL`,
+      `ALTER TABLE users ADD COLUMN card_label VARCHAR(60) NULL`,
+      `ALTER TABLE users ADD COLUMN billing_cycle ENUM('lesson','week','month') NOT NULL DEFAULT 'month'`,
+      `ALTER TABLE lessons ADD COLUMN sponsor_donation_id CHAR(36) NULL`,
+      `CREATE TABLE IF NOT EXISTS donations (
+        id CHAR(36) PRIMARY KEY,
+        kind ENUM('don','don_mensuel','parrainage') NOT NULL,
+        user_id CHAR(36) NULL,
+        name VARCHAR(160) NOT NULL,
+        email VARCHAR(190) NOT NULL,
+        fund_id CHAR(36) NULL,
+        amount_cents INT NOT NULL,
+        period VARCHAR(60) NULL,
+        minutes INT NULL,
+        tier TINYINT NULL,
+        status ENUM('pending','paid','failed') NOT NULL DEFAULT 'pending',
+        stripe_id VARCHAR(120) NULL,
+        error VARCHAR(300) NULL,
+        anonymous TINYINT(1) NOT NULL DEFAULT 0,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        paid_at DATETIME NULL,
+        INDEX (user_id, kind),
+        INDEX (stripe_id),
+        INDEX (status)
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+    ],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

@@ -41,7 +41,7 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
       : [];
   const eng = user && t && process.env.DATABASE_URL ? await engagementOf(user) : null;
   const blockMessage = eng?.block ? BLOCK_MESSAGE[eng.block] : null;
-  const blockLink = eng?.block === "choice_required" ? "/mon-engagement" : null;
+  const blockLink = eng?.block === "choice_required" || eng?.block === "card_required" || eng?.block === "payment_failed" ? "/mon-engagement" : null;
   const canBookSelf = !user || (!!t && t.gender === user.gender && t.accepts.includes(user.gender));
 
   return (

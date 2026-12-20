@@ -1,17 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Clock, HeartHandshake, Sparkles } from "lucide-react";
+import { CalendarClock, Clock, CreditCard, HeartHandshake, Sparkles } from "lucide-react";
+import { query } from "@/lib/server/db";
+import { stripeEnabled } from "@/lib/server/stripe";
+import { syncCardSession } from "@/lib/server/payments";
+import { setBillingCycle, startCardSetup } from "@/app/actions/payments";
 import { requireUser } from "@/lib/server/auth";
 import { engagementOf, monthBounds, studiedMinutes } from "@/lib/server/engagement";
-import { eur, formatHours, HOUR_EUR, sponsorAmount, tierOf } from "@/lib/engagement";
+import { BILLING_CYCLES, eur, formatHours, HOUR_EUR, sponsorAmount, tierOf, type BillingCycle } from "@/lib/engagement";
 import { nowMs } from "@/lib/server/clock";
 import { btn } from "@/components/ui";
 import EngagementChoice from "./EngagementChoice";
 
 export const metadata: Metadata = { title: "Mon engagement" };
 
-export default async function EngagementPage() {
+export default async function EngagementPage({ searchParams }: { searchParams: Promise<{ carte?: string }> }) {
   const user = await requireUser("/mon-engagement");
+  const { carte } = await searchParams;
+  // Retour de la page Stripe : on enregistre la carte tout de suite (le webhook le fait aussi)
+  let cardJustSaved = false;
+  if (carte && carte.startsWith("cs_") && stripeEnabled()) {
+    cardJustSaved = await syncCardSession(carte, user.id).catch(() => false);
+  }
   if (user.role !== "eleve") {
     return (
       <div className="container-page max-w-2xl py-16 text-center">
@@ -25,6 +35,12 @@ export default async function EngagementPage() {
   const tier = tierOf(info.tier);
   const { start, end } = monthBounds(new Date(nowMs()));
   const minutes = info.engagement === "sponsor" ? await studiedMinutes(user.id, start, end) : 0;
+  const [pay] = await query<{ card_label: string | null; billing_cycle: BillingCycle }>("SELECT card_label, billing_cycle FROM users WHERE id = ?", [user.id]);
+  const history = await query<{ id: string; amount_cents: number; status: string; period: string | null; kind: string; created_at: Date; error: string | null }>(
+    "SELECT id, amount_cents, status, period, kind, created_at, error FROM donations WHERE user_id = ? ORDER BY created_at DESC LIMIT 24",
+    [user.id],
+  );
+  const cycle = BILLING_CYCLES.find((c) => c.value === (pay?.billing_cycle ?? "month"))!;
 
   return (
     <div className="container-page max-w-4xl py-12">
@@ -59,7 +75,7 @@ export default async function EngagementPage() {
               <p className="mt-1 text-xl font-extrabold">{formatHours(minutes * tier.level)}</p>
             </div>
             <div className="rounded-2xl bg-brand-50 p-4">
-              <p className="text-xs font-bold uppercase text-brand-700">Votre don du mois</p>
+              <p className="text-xs font-bold uppercase text-brand-700">Votre don pour ce mois</p>
               <p className="mt-1 text-xl font-extrabold text-brand-700">{eur(sponsorAmount(minutes, tier.level))}</p>
             </div>
           </div>
@@ -67,6 +83,77 @@ export default async function EngagementPage() {
             Base : {eur(HOUR_EUR)} par heure d&apos;étude ({eur(HOUR_EUR / 2)} la demi-heure). Les cours de vos enfants comptent aussi. Un reçu fiscal vous sera envoyé
             pour chaque don.
           </p>
+        </section>
+      )}
+
+      {cardJustSaved && (
+        <p className="mt-8 flex gap-3 rounded-[1.5rem] bg-emerald-50 p-5 font-semibold text-emerald-800">
+          <CreditCard className="mt-0.5 h-5 w-5 shrink-0" /> Votre carte est enregistrée. Merci ! Aucun montant n&apos;a été débité : vous serez prélevé selon les heures étudiées.
+        </p>
+      )}
+      {carte === "bientot" && (
+        <p className="mt-8 rounded-[1.5rem] bg-amber-50 p-5 font-semibold text-amber-800">L&apos;enregistrement de la carte ouvre dans quelques jours.</p>
+      )}
+
+      {info.engagement === "sponsor" && (
+        <section className="mt-6 grid gap-4 md:grid-cols-2">
+          <div className={`rounded-[2rem] border p-7 ${pay?.card_label ? "border-line bg-white" : "border-amber-300 bg-amber-50"}`}>
+            <p className="flex items-center gap-2 text-lg font-extrabold">
+              <CreditCard className="h-5 w-5" /> Ma carte bancaire
+            </p>
+            {pay?.card_label ? (
+              <p className="mt-2 text-muted">
+                <strong className="text-ink">{pay.card_label}</strong> · enregistrée de façon sécurisée chez Stripe (e-team ne voit jamais votre numéro).
+              </p>
+            ) : (
+              <p className="mt-2 text-amber-900">Aucune carte enregistrée. Enregistrez-la pour continuer à réserver : aucun montant n&apos;est débité à ce moment-là.</p>
+            )}
+            {info.block === "payment_failed" && (
+              <p className="mt-3 rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-700">Le dernier prélèvement a échoué. Changez de carte : il sera relancé automatiquement.</p>
+            )}
+            <form action={startCardSetup} className="mt-4">
+              <button className={pay?.card_label ? btn.outline : btn.primary}>{pay?.card_label ? "Changer de carte" : "Enregistrer ma carte"}</button>
+            </form>
+          </div>
+          <div className="rounded-[2rem] border border-line bg-white p-7">
+            <p className="flex items-center gap-2 text-lg font-extrabold">
+              <CalendarClock className="h-5 w-5" /> Quand suis-je prélevé ?
+            </p>
+            <p className="mt-2 text-sm text-muted">Actuellement : <strong className="text-ink">{cycle.label.toLowerCase()}</strong>. {cycle.desc}.</p>
+            <form action={setBillingCycle} className="mt-4 flex flex-wrap gap-2">
+              {BILLING_CYCLES.map((c) => (
+                <button
+                  key={c.value}
+                  name="cycle"
+                  value={c.value}
+                  className={`rounded-full px-4 py-2 text-sm font-bold transition ${c.value === cycle.value ? "bg-brand-500 text-white" : "bg-surface hover:bg-brand-50"}`}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </form>
+          </div>
+        </section>
+      )}
+
+      {history.length > 0 && (
+        <section className="mt-6 rounded-[2rem] border border-line bg-white p-7">
+          <h2 className="text-lg font-extrabold">Mes dons</h2>
+          <ul className="mt-3 divide-y divide-line">
+            {history.map((h) => (
+              <li key={h.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
+                <span className="w-28 text-muted">{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(h.created_at)}</span>
+                <span className="flex-1">{h.kind === "parrainage" ? `Parrainage · ${h.period ?? ""}` : h.kind === "don_mensuel" ? "Don mensuel" : "Don"}</span>
+                <strong>{eur(h.amount_cents / 100)}</strong>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${h.status === "paid" ? "bg-emerald-50 text-emerald-700" : h.status === "failed" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700"}`}
+                  title={h.error ?? undefined}
+                >
+                  {h.status === "paid" ? "Reçu, merci" : h.status === "failed" ? "Échoué" : "En cours"}
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
@@ -96,7 +183,7 @@ export default async function EngagementPage() {
           {info.engagement === "none" && !info.firstDone && (
             <p className="mt-2 text-sm text-muted">Rien ne presse : vous pourrez choisir après votre premier cours.</p>
           )}
-          <EngagementChoice current={info.engagement} currentTier={info.tier} />
+          <EngagementChoice current={info.engagement} currentTier={info.tier} currentCycle={pay?.billing_cycle ?? "month"} hasCard={!!pay?.card_label} />
         </section>
       )}
     </div>

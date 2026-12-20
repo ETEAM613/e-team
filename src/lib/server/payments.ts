@@ -1,0 +1,404 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { execute, query } from "./db";
+import { migrate } from "./migrate";
+import { notify, siteUrl } from "./mail";
+import { cardLabel, stripe } from "./stripe";
+import { eur, formatHours, sponsorAmount, tierOf, type BillingCycle } from "@/lib/engagement";
+
+// Paiements e-team (tout versement est un don à l'association) :
+//  1. Le parrain enregistre sa carte une fois (« empreinte bancaire » via Stripe Checkout, rien n'est débité).
+//  2. Le serveur prélève automatiquement (après chaque cours, chaque semaine ou chaque mois, au choix du parrain) : heures étudiées × 26 €/h × niveau.
+//  3. Dons libres (ponctuels ou mensuels) depuis la page « Cagnottes ».
+
+type Customerish = { id: string; email: string; firstName: string; lastName: string };
+
+/** Client Stripe de l'utilisateur (créé à la première utilisation). */
+export async function ensureCustomer(user: Customerish): Promise<string> {
+  await migrate();
+  const [row] = await query<{ stripe_customer_id: string | null }>("SELECT stripe_customer_id FROM users WHERE id = ?", [user.id]);
+  if (row?.stripe_customer_id) return row.stripe_customer_id;
+  const c = await stripe<{ id: string }>(
+    "POST",
+    "customers",
+    { email: user.email, name: `${user.firstName} ${user.lastName}`, "metadata[user_id]": user.id },
+    `customer-${user.id}`,
+  );
+  await execute("UPDATE users SET stripe_customer_id = ? WHERE id = ?", [c.id, user.id]);
+  return c.id;
+}
+
+/** Page Stripe sécurisée pour enregistrer (ou changer) la carte, sans aucun débit. */
+export async function cardSetupUrl(user: Customerish): Promise<string> {
+  const customer = await ensureCustomer(user);
+  const s = await stripe<{ url: string }>("POST", "checkout/sessions", {
+    mode: "setup",
+    customer,
+    currency: "eur",
+    "payment_method_types[0]": "card",
+    locale: "fr",
+    "metadata[user_id]": user.id,
+    "metadata[purpose]": "carte",
+    success_url: `${siteUrl()}/mon-engagement?carte={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${siteUrl()}/mon-engagement`,
+  });
+  return s.url;
+}
+
+type SetupSession = {
+  id: string;
+  mode: string;
+  status: string;
+  customer: string | null;
+  metadata: Record<string, string>;
+  setup_intent: { payment_method: { id: string; card?: { brand?: string; last4?: string } } | null } | null;
+};
+
+/** Enregistre la carte après le retour de Stripe (appelé par la page de retour ET par le webhook). */
+export async function syncCardSession(sessionId: string, expectedUserId?: string) {
+  const s = await stripe<SetupSession>("GET", `checkout/sessions/${encodeURIComponent(sessionId)}`, { "expand[0]": "setup_intent.payment_method" });
+  const userId = s.metadata?.user_id;
+  if (s.mode !== "setup" || s.status !== "complete" || !userId || !s.customer) return false;
+  if (expectedUserId && userId !== expectedUserId) return false;
+  const pm = s.setup_intent?.payment_method;
+  if (!pm) return false;
+  await stripe("POST", `customers/${s.customer}`, { "invoice_settings[default_payment_method]": pm.id });
+  await execute("UPDATE users SET card_label = ?, stripe_customer_id = ? WHERE id = ?", [cardLabel(pm) ?? "Carte enregistrée", s.customer, userId]);
+  // Un prélèvement avait échoué : on le relance avec la nouvelle carte
+  if (await hasFailedSponsorCharge(userId)) {
+    await releaseFailedCharges(userId);
+    await chargeSponsor(userId).catch((err) => console.error("[e-team] relance prélèvement :", err));
+  }
+  return true;
+}
+
+/* ---------------- Dons libres (page Cagnottes) ---------------- */
+
+export async function donationCheckoutUrl(d: {
+  amountCents: number;
+  monthly: boolean;
+  fundId: string | null;
+  fundTitle: string | null;
+  name: string;
+  email: string;
+  anonymous: boolean;
+  userId: string | null;
+}): Promise<string> {
+  await migrate();
+  const id = randomUUID();
+  await execute(
+    "INSERT INTO donations (id, kind, user_id, name, email, fund_id, amount_cents, anonymous) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    [id, d.monthly ? "don_mensuel" : "don", d.userId, d.name, d.email, d.fundId, d.amountCents, d.anonymous ? 1 : 0],
+  );
+  const label = d.fundTitle ? `Don à e-team · ${d.fundTitle}` : "Don à l'association e-team";
+  const s = await stripe<{ id: string; url: string }>("POST", "checkout/sessions", {
+    mode: d.monthly ? "subscription" : "payment",
+    customer_email: d.email,
+    locale: "fr",
+    "line_items[0][quantity]": 1,
+    "line_items[0][price_data][currency]": "eur",
+    "line_items[0][price_data][unit_amount]": d.amountCents,
+    "line_items[0][price_data][product_data][name]": label,
+    ...(d.monthly ? { "line_items[0][price_data][recurring][interval]": "month", "subscription_data[metadata][donation_id]": id } : {}),
+    ...(d.monthly ? {} : { "payment_intent_data[metadata][donation_id]": id, submit_type: "donate" }),
+    "metadata[donation_id]": id,
+    "metadata[purpose]": "don",
+    success_url: `${siteUrl()}/don?merci={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${siteUrl()}/don`,
+  });
+  await execute("UPDATE donations SET stripe_id = ? WHERE id = ?", [s.id, id]);
+  return s.url;
+}
+
+type PaySession = { id: string; mode: string; status: string; payment_status: string; subscription: string | null; metadata: Record<string, string> };
+
+/** Marque un don payé après le retour de Stripe (page de retour ou webhook). Renvoie le don. */
+export async function syncDonationSession(sessionId: string) {
+  const s = await stripe<PaySession>("GET", `checkout/sessions/${encodeURIComponent(sessionId)}`);
+  const id = s.metadata?.donation_id;
+  if (!id) return null;
+  if (s.status === "complete" && s.payment_status === "paid") {
+    await markPaid(id, s.subscription ?? s.id);
+  }
+  const [row] = await query<{ amount_cents: number; kind: string; status: string; name: string }>(
+    "SELECT amount_cents, kind, status, name FROM donations WHERE id = ?",
+    [id],
+  );
+  return row ?? null;
+}
+
+/** Passe un don à « payé » une seule fois : cagnotte augmentée, remerciement envoyé. */
+export async function markPaid(donationId: string, stripeId?: string) {
+  const res = await execute(
+    "UPDATE donations SET status = 'paid', paid_at = UTC_TIMESTAMP(), error = NULL, stripe_id = COALESCE(?, stripe_id) WHERE id = ? AND status <> 'paid'",
+    [stripeId ?? null, donationId],
+  );
+  if (res.affectedRows !== 1) return;
+  const [d] = await query<{ kind: string; name: string; email: string; fund_id: string | null; amount_cents: number; period: string | null; minutes: number | null; tier: number | null }>(
+    "SELECT kind, name, email, fund_id, amount_cents, period, minutes, tier FROM donations WHERE id = ?",
+    [donationId],
+  );
+  if (!d) return;
+  const amount = eur(d.amount_cents / 100);
+  if (d.fund_id) await execute("UPDATE funds SET raised_eur = raised_eur + ? WHERE id = ?", [Math.round(d.amount_cents / 100), d.fund_id]);
+  const detail =
+    d.kind === "parrainage"
+      ? `Votre parrainage (${d.period}) : ${formatHours(d.minutes ?? 0)} d'étude × ${tierOf(d.tier)?.name ?? ""} (×${d.tier}).`
+      : d.kind === "don_mensuel"
+        ? "Votre don mensuel."
+        : "Votre don.";
+  await notify(
+    d.email,
+    `Merci pour votre don de ${amount} 🙏`,
+    `Bonjour ${d.name},
+
+Nous avons bien reçu votre don de ${amount} à l'association e-team.
+${detail}
+
+Grâce à vous, d'autres élèves étudient la Torah. Votre reçu fiscal vous sera envoyé par e-mail.
+
+Merci du fond du cœur,
+L'équipe e-team`,
+  );
+}
+
+/** Paiement d'un mois suivant pour un don mensuel (webhook invoice.paid). */
+export async function recordRecurringDonation(subscriptionId: string, invoiceId: string, amountCents: number) {
+  const [orig] = await query<{ user_id: string | null; name: string; email: string; fund_id: string | null; anonymous: number }>(
+    "SELECT user_id, name, email, fund_id, anonymous FROM donations WHERE stripe_id = ? AND kind = 'don_mensuel' ORDER BY created_at LIMIT 1",
+    [subscriptionId],
+  );
+  if (!orig) return;
+  const [exists] = await query<{ id: string }>("SELECT id FROM donations WHERE stripe_id = ?", [invoiceId]);
+  if (exists) return;
+  const id = randomUUID();
+  await execute(
+    "INSERT INTO donations (id, kind, user_id, name, email, fund_id, amount_cents, anonymous, stripe_id) VALUES (?, 'don_mensuel', ?, ?, ?, ?, ?, ?, ?)",
+    [id, orig.user_id, orig.name, orig.email, orig.fund_id, amountCents, orig.anonymous, invoiceId],
+  );
+  await markPaid(id);
+}
+
+/* ---------------- Parrainage : prélèvement selon les heures étudiées ---------------- */
+
+
+/** Délai avant de compter un cours terminé (le temps que l'enseignant signale une absence). */
+const GRACE_MIN = 120;
+
+/** Jusqu'où on prélève maintenant, selon le rythme choisi par le parrain. */
+function cutoffFor(cycle: BillingCycle, now = new Date()) {
+  const grace = new Date(now.getTime() - GRACE_MIN * 60000);
+  if (cycle === "lesson") return grace;
+  if (cycle === "week") {
+    const sunday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - now.getUTCDay()));
+    return sunday < grace ? sunday : grace;
+  }
+  const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  return first < grace ? first : grace;
+}
+
+/** Cours terminés, pas encore prélevés, d'un parrain (et de ses enfants), avant une date. */
+async function unbilledLessons(userId: string, before: Date) {
+  return query<{ id: string; minutes: number; starts_at: Date }>(
+    `SELECT l.id, COALESCE(l.teacher_minutes, l.student_minutes, l.duration_min) AS minutes, l.starts_at
+       FROM lessons l JOIN users u ON u.id = l.student_id
+      WHERE l.student_id = ? AND l.status = 'booked' AND l.is_trial = 0 AND l.sponsor_donation_id IS NULL
+        AND l.created_at >= COALESCE(u.engagement_at, '1970-01-01')
+        AND l.starts_at + INTERVAL l.duration_min MINUTE <= ?
+        AND COALESCE(l.teacher_outcome, l.student_outcome, 'done') IN ('done', 'early')
+      ORDER BY l.starts_at`,
+    [userId, before],
+  );
+}
+
+const shortDate = (d: Date) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" }).format(d);
+
+export type SponsorLine = {
+  userId: string;
+  name: string;
+  email: string;
+  tier: number;
+  cycle: BillingCycle;
+  card: string | null;
+  /** À prélever maintenant (selon le rythme). */
+  dueMinutes: number;
+  dueAmount: number;
+  /** Cours terminés pas encore prélevés (tous). */
+  openMinutes: number;
+  lastStatus: "paid" | "pending" | "failed" | null;
+  lastError: string | null;
+};
+
+/** Situation de chaque parrain (administration). */
+export async function sponsorLines(): Promise<SponsorLine[]> {
+  await migrate();
+  const users = await query<{ id: string; first_name: string; last_name: string; email: string; sponsor_tier: number | null; card_label: string | null; billing_cycle: BillingCycle }>(
+    "SELECT id, first_name, last_name, email, sponsor_tier, card_label, billing_cycle FROM users WHERE engagement = 'sponsor' ORDER BY last_name, first_name",
+  );
+  const lines: SponsorLine[] = [];
+  for (const u of users) {
+    const tier = u.sponsor_tier ?? 1;
+    const due = await unbilledLessons(u.id, cutoffFor(u.billing_cycle));
+    const open = await unbilledLessons(u.id, new Date());
+    const [last] = await query<{ status: SponsorLine["lastStatus"]; error: string | null }>(
+      "SELECT status, error FROM donations WHERE kind = 'parrainage' AND user_id = ? ORDER BY created_at DESC LIMIT 1",
+      [u.id],
+    );
+    const dueMinutes = due.reduce((s, l) => s + Number(l.minutes), 0);
+    lines.push({
+      userId: u.id,
+      name: `${u.first_name} ${u.last_name}`,
+      email: u.email,
+      tier,
+      cycle: u.billing_cycle,
+      card: u.card_label,
+      dueMinutes,
+      dueAmount: sponsorAmount(dueMinutes, tier),
+      openMinutes: open.reduce((s, l) => s + Number(l.minutes), 0),
+      lastStatus: last?.status ?? null,
+      lastError: last?.error ?? null,
+    });
+  }
+  return lines;
+}
+
+/** Un prélèvement a échoué et attend une nouvelle carte : on ne réessaie pas tout seul. */
+export async function hasFailedSponsorCharge(userId: string) {
+  const [r] = await query<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM lessons l JOIN donations d ON d.id = l.sponsor_donation_id WHERE l.student_id = ? AND d.status = 'failed'",
+    [userId],
+  );
+  return Number(r?.n ?? 0) > 0;
+}
+
+/** Remet en attente les cours d'un prélèvement échoué (nouvelle carte, ou « Réessayer » de l'équipe). */
+export async function releaseFailedCharges(userId: string) {
+  await execute(
+    `UPDATE lessons l JOIN donations d ON d.id = l.sponsor_donation_id
+        SET l.sponsor_donation_id = NULL
+      WHERE l.student_id = ? AND d.status = 'failed'`,
+    [userId],
+  );
+}
+
+/**
+ * Prélève un parrain pour ses cours terminés non encore prélevés.
+ * `force` : ignore le rythme (prélève tout ce qui est terminé) — utilisé par l'équipe.
+ */
+export async function chargeSponsor(userId: string, force = false): Promise<"paid" | "pending" | "failed" | "skipped"> {
+  await migrate();
+  const [u] = await query<{ first_name: string; last_name: string; email: string; sponsor_tier: number | null; card_label: string | null; billing_cycle: BillingCycle; stripe_customer_id: string | null; engagement: string }>(
+    "SELECT first_name, last_name, email, sponsor_tier, card_label, billing_cycle, stripe_customer_id, engagement FROM users WHERE id = ?",
+    [userId],
+  );
+  if (!u || u.engagement !== "sponsor" || !u.card_label || !u.stripe_customer_id) return "skipped";
+  if (await hasFailedSponsorCharge(userId)) return "skipped";
+  const [pendingRow] = await query<{ id: string }>("SELECT id FROM donations WHERE kind = 'parrainage' AND user_id = ? AND status = 'pending' LIMIT 1", [userId]);
+  if (pendingRow) return "skipped";
+
+  const lessons = await unbilledLessons(userId, force ? new Date(Date.now() - GRACE_MIN * 60000) : cutoffFor(u.billing_cycle));
+  if (!lessons.length) return "skipped";
+  const tier = u.sponsor_tier ?? 1;
+  const minutes = lessons.reduce((s, l) => s + Number(l.minutes), 0);
+  const amount = sponsorAmount(minutes, tier);
+  const amountCents = Math.round(amount * 100);
+  if (amountCents < 100) return "skipped";
+
+  const first = lessons[0].starts_at;
+  const last = lessons[lessons.length - 1].starts_at;
+  const label = lessons.length === 1 ? `cours du ${shortDate(first)}` : `${lessons.length} cours du ${shortDate(first)} au ${shortDate(last)}`;
+
+  // On « réserve » les cours pour ce don : impossible de les prélever deux fois
+  const donationId = randomUUID();
+  await execute(
+    "INSERT INTO donations (id, kind, user_id, name, email, amount_cents, period, minutes, tier) VALUES (?, 'parrainage', ?, ?, ?, ?, ?, ?, ?)",
+    [donationId, userId, `${u.first_name} ${u.last_name}`, u.email, amountCents, label, minutes, tier],
+  );
+  const ids = lessons.map((l) => l.id);
+  await execute(`UPDATE lessons SET sponsor_donation_id = ? WHERE sponsor_donation_id IS NULL AND id IN (${ids.map(() => "?").join(",")})`, [donationId, ...ids]);
+
+  const fail = async (message: string) => {
+    await execute("UPDATE donations SET status = 'failed', error = ? WHERE id = ?", [message.slice(0, 300), donationId]);
+    await notify(
+      u.email,
+      "Votre don de parrainage n'a pas pu être prélevé",
+      `Bonjour ${u.first_name},
+
+Nous n'avons pas pu prélever votre don de parrainage (${eur(amount)} pour ${formatHours(minutes)} d'étude, ${label}).
+Raison : ${message}
+
+Merci de vérifier ou de changer votre carte ici (le prélèvement sera relancé automatiquement) :
+${siteUrl()}/mon-engagement
+
+L'équipe e-team`,
+    );
+    return "failed" as const;
+  };
+
+  try {
+    const customer = await stripe<{ invoice_settings: { default_payment_method: string | null } }>("GET", `customers/${u.stripe_customer_id}`);
+    const pm = customer.invoice_settings?.default_payment_method;
+    if (!pm) return fail("aucune carte enregistrée");
+    const pi = await stripe<{ id: string; status: string }>(
+      "POST",
+      "payment_intents",
+      {
+        amount: amountCents,
+        currency: "eur",
+        customer: u.stripe_customer_id,
+        payment_method: pm,
+        off_session: true,
+        confirm: true,
+        description: `Parrainage e-team · ${label} · ${formatHours(minutes)} × ${tier}`,
+        statement_descriptor_suffix: "PARRAINAGE",
+        "metadata[donation_id]": donationId,
+      },
+      `parrainage-${donationId}`,
+    );
+    await execute("UPDATE donations SET stripe_id = ? WHERE id = ?", [pi.id, donationId]);
+    if (pi.status === "succeeded") {
+      await markPaid(donationId);
+      return "paid";
+    }
+    if (pi.status === "processing") return "pending";
+    return fail("la banque demande une confirmation");
+  } catch (err) {
+    const e = err as Error & { code?: string };
+    const reason =
+      e.code === "authentication_required"
+        ? "votre banque demande une confirmation (3-D Secure)"
+        : e.code === "insufficient_funds"
+          ? "provision insuffisante"
+          : e.code === "expired_card"
+            ? "carte expirée"
+            : e.code === "card_declined"
+              ? "carte refusée"
+              : e.message;
+    return fail(reason);
+  }
+}
+
+/** Passe en revue tous les parrains et prélève ceux dont c'est le moment (lancé automatiquement chaque heure). */
+export async function runSponsorBilling() {
+  await migrate();
+  const users = await query<{ id: string }>("SELECT id FROM users WHERE engagement = 'sponsor' AND card_label IS NOT NULL");
+  const result = { paid: 0, failed: 0, pending: 0, skipped: 0 };
+  for (const u of users) {
+    try {
+      result[await chargeSponsor(u.id)]++;
+    } catch (err) {
+      console.error("[e-team] prélèvement parrainage :", err);
+    }
+  }
+  if (result.paid || result.failed) console.log(`[e-team] prélèvements parrainage : ${JSON.stringify(result)}`);
+  return result;
+}
+
+/** Derniers versements (administration). */
+export async function recentDonations(limit = 50) {
+  await migrate();
+  return query<{ id: string; kind: string; name: string; email: string; amount_cents: number; status: string; period: string | null; created_at: Date; paid_at: Date | null; error: string | null }>(
+    "SELECT id, kind, name, email, amount_cents, status, period, created_at, paid_at, error FROM donations ORDER BY created_at DESC LIMIT ?",
+    [limit],
+  );
+}

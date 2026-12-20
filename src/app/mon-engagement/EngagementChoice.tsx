@@ -6,9 +6,9 @@ import { chooseSponsor, requestSponsorship } from "@/app/actions/engagement";
 import KeepForm from "@/components/KeepForm";
 import FormError from "@/components/FormError";
 import { btn, input } from "@/components/ui";
-import { eur, HOUR_EUR, TIERS, type Engagement } from "@/lib/engagement";
+import { BILLING_CYCLES, eur, HOUR_EUR, TIERS, type BillingCycle, type Engagement } from "@/lib/engagement";
 
-export default function EngagementChoice({ current, currentTier }: { current: Engagement; currentTier: number | null }) {
+export default function EngagementChoice({ current, currentTier, currentCycle, hasCard }: { current: Engagement; currentTier: number | null; currentCycle: BillingCycle; hasCard: boolean }) {
   const [mode, setMode] = useState<"sponsor" | "request">(current === "waiting" ? "request" : "sponsor");
   const [tier, setTier] = useState<number>(currentTier ?? 1);
   const [sState, sAction, sPending] = useActionState(chooseSponsor, undefined);
@@ -63,13 +63,30 @@ export default function EngagementChoice({ current, currentTier }: { current: En
               </button>
             ))}
           </div>
+          {current !== "sponsor" && (
+            <fieldset data-field="cycle">
+              <legend className="mb-2 text-sm font-bold">Quand souhaitez-vous être prélevé ?</legend>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {BILLING_CYCLES.map((c) => (
+                  <label key={c.value} className="flex cursor-pointer gap-2 rounded-2xl border-2 border-line p-3 text-sm has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
+                    <input type="radio" name="cycle" value={c.value} defaultChecked={c.value === currentCycle} className="mt-0.5 accent-[var(--color-brand-500)]" />
+                    <span>
+                      <span className="block font-bold">{c.label}</span>
+                      <span className="block text-xs text-muted">{c.desc}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <p className="rounded-2xl bg-surface p-4 text-sm text-muted">
-            Facturation à la fin de chaque mois, selon les heures réellement étudiées (vous et vos enfants). Chaque versement est un don à l&apos;association,
-            avec reçu fiscal. L&apos;enregistrement de votre carte bancaire sera bientôt demandé ici.
+            Vous êtes prélevé uniquement selon les heures réellement étudiées (vous et vos enfants), au rythme choisi. Chaque versement est un don à
+            l&apos;association, avec reçu fiscal.
+            {!hasCard && " À l’étape suivante, vous enregistrez votre carte bancaire sur la page sécurisée Stripe : aucun montant n’est débité à ce moment-là."}
           </p>
           <FormError state={sState} />
           <button disabled={sPending} className={btn.primary}>
-            {current === "sponsor" ? "Changer de niveau" : "Je deviens parrain"}
+            {current === "sponsor" ? "Changer de niveau" : hasCard ? "Je deviens parrain" : "Je deviens parrain et j’enregistre ma carte"}
           </button>
         </KeepForm>
       ) : (

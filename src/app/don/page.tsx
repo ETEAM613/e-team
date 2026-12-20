@@ -4,11 +4,18 @@ import PageHero from "@/components/PageHero";
 import { listFunds } from "@/lib/server/funds";
 import { eur } from "@/lib/engagement";
 import DonationForm from "./DonationForm";
+import { getCurrentUser } from "@/lib/server/auth";
+import { stripeEnabled } from "@/lib/server/stripe";
+import { syncDonationSession } from "@/lib/server/payments";
 
 export const metadata: Metadata = { title: "Cagnottes et dons" };
 
-export default async function DonatePage() {
+export default async function DonatePage({ searchParams }: { searchParams: Promise<{ merci?: string }> }) {
+  const { merci } = await searchParams;
+  // Retour de la page de paiement Stripe
+  const thanks = merci && merci.startsWith("cs_") && stripeEnabled() ? await syncDonationSession(merci).catch(() => null) : null;
   const funds = await listFunds();
+  const user = await getCurrentUser();
 
   return (
     <>
@@ -19,6 +26,19 @@ export default async function DonatePage() {
         gradient="from-pink-500 via-rose-500 to-orange-400"
         icon={<Heart className="h-7 w-7 fill-white" />}
       />
+
+      {thanks && (
+        <section className="container-page pt-10">
+          <div className="rounded-[2rem] bg-emerald-50 p-7 text-emerald-900 ring-1 ring-emerald-100">
+            <p className="text-2xl font-extrabold">Merci {thanks.name} ! 🙏</p>
+            <p className="mt-1">
+              {thanks.status === "paid"
+                ? `Votre don de ${eur(thanks.amount_cents / 100)}${thanks.kind === "don_mensuel" ? " par mois" : ""} est bien reçu. Un e-mail de confirmation vous a été envoyé.`
+                : "Votre don est en cours de validation par votre banque. Vous recevrez un e-mail dès qu’il sera confirmé."}
+            </p>
+          </div>
+        </section>
+      )}
 
       {funds.length > 0 && (
         <section className="container-page grid gap-4 pt-10 md:grid-cols-2">
@@ -46,13 +66,16 @@ export default async function DonatePage() {
       )}
 
       <div className="container-page grid gap-8 py-10 lg:grid-cols-[1.2fr_1fr]">
-        <DonationForm funds={funds.map((f) => ({ id: f.id, title: f.title }))} />
+        <DonationForm
+          funds={funds.map((f) => ({ id: f.id, title: f.title }))}
+          defaults={user ? { name: `${user.firstName} ${user.lastName}`, email: user.email } : undefined}
+        />
         <aside className="space-y-4">
           <div className="rounded-[2rem] border border-line bg-white p-7">
             <ShieldCheck className="h-7 w-7 text-emerald-500" />
             <h2 className="mt-4 text-xl font-extrabold">Un don, pas un paiement</h2>
             <p className="mt-2 text-muted">
-              Tous les versements à e-team sont des dons à l&apos;association. Vous recevez immédiatement votre reçu fiscal (CERFA).
+              Tous les versements à e-team sont des dons à l&apos;association, réglés sur la page sécurisée Stripe. Chaque don donne droit à un reçu fiscal.
             </p>
           </div>
           <div className="rounded-[2rem] bg-ink p-7 text-white">

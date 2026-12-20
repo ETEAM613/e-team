@@ -1,4 +1,5 @@
-// Exécuté une fois au démarrage du serveur : met la base de données à jour.
+// Exécuté une fois au démarrage du serveur : met la base de données à jour,
+// puis lance chaque heure les prélèvements de parrainage (selon le rythme choisi par chaque parrain).
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs" || !process.env.DATABASE_URL) return;
   const { migrate } = await import("./lib/server/migrate");
@@ -7,4 +8,13 @@ export async function register() {
   } catch (err) {
     console.error("[e-team] échec de la mise à jour de la base :", err);
   }
+
+  if (!process.env.STRIPE_SECRET_KEY || process.env.STRIPE_AUTO_BILLING === "off") return;
+  const g = globalThis as { __eteamBilling?: boolean };
+  if (g.__eteamBilling) return;
+  g.__eteamBilling = true;
+  const { runSponsorBilling } = await import("./lib/server/payments");
+  const tick = () => runSponsorBilling().catch((err) => console.error("[e-team] prélèvements :", err));
+  setTimeout(tick, 60_000);
+  setInterval(tick, 60 * 60_000);
 }

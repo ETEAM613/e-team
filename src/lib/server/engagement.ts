@@ -22,8 +22,8 @@ export type EngagementInfo = {
 /** Situation de l'élève vis-à-vis du parrainage, et ce qui l'empêche éventuellement de réserver. */
 export async function engagementOf(user: CurrentUser, durationMin = 30): Promise<EngagementInfo> {
   await migrate();
-  const [u] = await query<{ engagement: Engagement; sponsor_tier: number | null; sponsored_minutes: number; engagement_at: Date | null }>(
-    "SELECT engagement, sponsor_tier, sponsored_minutes, engagement_at FROM users WHERE id = ?",
+  const [u] = await query<{ engagement: Engagement; sponsor_tier: number | null; sponsored_minutes: number; engagement_at: Date | null; card_label: string | null }>(
+    "SELECT engagement, sponsor_tier, sponsored_minutes, engagement_at, card_label FROM users WHERE id = ?",
     [user.id],
   );
   const [stats] = await query<{ total: number; done: number }>(
@@ -58,6 +58,16 @@ export async function engagementOf(user: CurrentUser, durationMin = 30): Promise
     else if (info.lessonsCount > 0) info.block = "first_pending";
   } else if (engagement === "waiting") {
     info.block = "waiting";
+  } else if (engagement === "sponsor" && process.env.STRIPE_SECRET_KEY) {
+    // Le parrain doit avoir enregistré sa carte, et son dernier prélèvement ne doit pas avoir échoué
+    if (!u?.card_label) info.block = "card_required";
+    else {
+      const [f] = await query<{ n: number }>(
+        "SELECT COUNT(*) AS n FROM lessons l JOIN donations d ON d.id = l.sponsor_donation_id WHERE l.student_id = ? AND d.status = 'failed'",
+        [user.id],
+      );
+      if (Number(f?.n ?? 0) > 0) info.block = "payment_failed";
+    }
   } else if (engagement === "sponsored") {
     if (info.grantedMin - info.usedMin < durationMin) info.block = "no_hours";
   }
