@@ -8,27 +8,43 @@ import { sendMessage } from "@/app/actions/messages";
 export default function Composer({ conversationId, teacher }: { conversationId: string; teacher: string }) {
   const [state, action, pending] = useActionState(sendMessage, undefined);
   const formRef = useRef<HTMLFormElement>(null);
+  const areaRef = useRef<HTMLTextAreaElement>(null);
+
+  // La case grandit avec le texte (jusqu'à 5 lignes environ), comme sur WhatsApp
+  const grow = () => {
+    const el = areaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+  };
 
   useEffect(() => {
-    if (state?.ok) formRef.current?.reset();
+    if (state?.ok) {
+      formRef.current?.reset();
+      grow();
+      areaRef.current?.focus();
+    }
   }, [state]);
 
   return (
-    <KeepForm ref={formRef} action={action} className="border-t border-line p-3">
+    <KeepForm ref={formRef} action={action} className="shrink-0 border-t border-line bg-white px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 lg:p-3">
       <input type="hidden" name="conversationId" value={conversationId} />
       <input type="hidden" name="teacher" value={teacher} />
       {state?.error && <p className="mb-2 rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{state.error}</p>}
       <div className="flex items-end gap-2">
         <textarea
+          ref={areaRef}
           name="body"
           required
-          rows={2}
+          rows={1}
+          onInput={grow}
           maxLength={2000}
           placeholder="Écrivez votre message…"
-          className="max-h-40 min-h-12 flex-1 resize-y rounded-2xl border border-line bg-white px-4 py-3 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
+          className="max-h-36 min-h-12 flex-1 resize-none rounded-3xl border border-line bg-surface px-4 py-3 text-base leading-snug outline-none focus:border-brand-500 focus:bg-white"
           onKeyDown={(e) => {
-            // Entrée pour envoyer, Maj+Entrée pour aller à la ligne
-            if (e.key === "Enter" && !e.shiftKey) {
+            // Sur ordinateur : Entrée pour envoyer, Maj+Entrée pour aller à la ligne.
+            // Sur téléphone, Entrée va à la ligne et on envoie avec le bouton.
+            if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) {
               e.preventDefault();
               formRef.current?.requestSubmit();
             }

@@ -67,6 +67,9 @@ export const SUBJECTS = [
 
 export const LANGUAGES = ["Français", "Hébreu", "Anglais"] as const;
 
+/** Langues qu'un élève peut indiquer dans son profil (facultatif). */
+export const STUDENT_LANGUAGES = ["Français", "Hébreu", "Anglais", "Espagnol", "Russe", "Yiddish", "Italien", "Portugais"] as const;
+
 export const MOMENTS: { value: Moment; label: string }[] = [
   { value: "matin", label: "Matin" },
   { value: "apres-midi", label: "Après-midi" },

@@ -16,6 +16,7 @@ import Avatar from "@/components/Avatar";
 import { btn } from "@/components/ui";
 import Composer from "./Composer";
 import AutoRefresh from "./AutoRefresh";
+import ChatScreen from "./ChatScreen";
 
 export const metadata: Metadata = { title: "Messagerie" };
 
@@ -66,12 +67,15 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
   const hasSelection = selected !== null;
 
   return (
-    <div className="container-page py-8">
+    <div className="container-page py-6 lg:py-8">
       <h1 className="text-3xl font-extrabold sm:text-4xl">Messagerie</h1>
+      {/* Le bouton WhatsApp flottant cacherait le bouton « Envoyer » */}
+      <style>{"[data-whatsapp-button]{display:none}"}</style>
 
-      <div className="mt-6 grid min-h-[560px] overflow-hidden rounded-[2rem] border border-line bg-white lg:grid-cols-[340px_1fr]">
+      {/* Sur ordinateur : un cadre de hauteur fixe, la liste et la conversation défilent chacune à l'intérieur */}
+      <div className="mt-6 grid min-h-[420px] overflow-hidden rounded-[2rem] border border-line bg-white lg:h-[calc(100dvh-13rem)] lg:grid-cols-[340px_1fr]">
         {/* Liste des conversations */}
-        <aside className={`border-line lg:border-r ${hasSelection ? "hidden lg:block" : ""}`}>
+        <aside className={`min-h-0 overflow-y-auto border-line lg:border-r ${hasSelection ? "hidden lg:block" : ""}`}>
           {conversations.length === 0 ? (
             <div className="p-8 text-center">
               <MessageCircle className="mx-auto h-10 w-10 text-brand-300" />
@@ -119,6 +123,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
         </aside>
 
         {/* Conversation */}
+        {(!selected || selected.kind === "blocked") && (
         <section className={`flex flex-col ${hasSelection ? "" : "hidden lg:flex"}`}>
           {!selected && (
             <div className="grid flex-1 place-items-center p-10 text-center text-muted">
@@ -138,20 +143,24 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
             </div>
           )}
 
+        </section>
+        )}
+
           {(selected?.kind === "thread" || selected?.kind === "new") && (
-            <>
-              <header className="flex items-center gap-3 border-b border-line px-4 py-3">
-                <Link href="/messages" className="rounded-full p-1.5 hover:bg-surface lg:hidden" aria-label="Retour aux conversations">
-                  <ChevronLeft className="h-5 w-5" />
+            <ChatScreen>
+              <header className="flex shrink-0 items-center gap-3 border-b border-line bg-white px-3 py-2.5 lg:px-4 lg:py-3">
+                <Link href="/messages" className="rounded-full p-2 hover:bg-surface lg:hidden" aria-label="Retour aux conversations">
+                  <ChevronLeft className="h-6 w-6" />
                 </Link>
                 <Avatar name={selected.name} gradient={selected.gradient} size={40} />
-                <p className="flex-1 font-extrabold">{selected.name}</p>
+                <p className="min-w-0 flex-1 truncate font-extrabold">{selected.name}</p>
                 {selected.slug && user.role !== "enseignant" && (
                   <Link href={`/enseignants/${selected.slug}`} className="text-sm font-bold text-brand-600 hover:underline">Voir la fiche</Link>
                 )}
               </header>
 
-              <div className="flex flex-1 flex-col-reverse overflow-y-auto bg-surface/50 px-4 py-5" style={{ maxHeight: 520 }}>
+              {/* Seule cette zone défile ; elle s'ouvre sur les derniers messages */}
+              <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain bg-surface/50 px-3 py-4 lg:px-4">
                 <div className="space-y-2">
                   {selected.kind === "new" && (
                     <p className="mx-auto max-w-sm rounded-2xl bg-white p-4 text-center text-sm text-muted ring-1 ring-line">
@@ -176,9 +185,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
 
               <Composer key={selected.kind === "thread" ? selected.id : selected.slug} conversationId={selected.kind === "thread" ? selected.id : ""} teacher={selected.kind === "new" ? selected.slug : ""} />
               {selected.kind === "thread" && <AutoRefresh />}
-            </>
+            </ChatScreen>
           )}
-        </section>
       </div>
     </div>
   );

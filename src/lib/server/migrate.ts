@@ -346,6 +346,20 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
       ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
     ],
   },
+  {
+    // Profil facultatif de l'élève, complété après l'inscription (jamais obligatoire).
+    id: "014_profil_eleve",
+    sql: [
+      `ALTER TABLE users ADD COLUMN phone VARCHAR(30) NULL`,
+      `ALTER TABLE users ADD COLUMN city VARCHAR(80) NULL`,
+      `ALTER TABLE users ADD COLUMN languages VARCHAR(200) NULL`,
+      `ALTER TABLE users ADD COLUMN photo MEDIUMTEXT NULL`,
+      `ALTER TABLE users ADD COLUMN profile_saved_at DATETIME NULL`,
+      // Les comptes déjà existants ne reçoivent pas la relance
+      `ALTER TABLE users ADD COLUMN profile_reminder_sent TINYINT(1) NOT NULL DEFAULT 0`,
+      `UPDATE users SET profile_reminder_sent = 1`,
+    ],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

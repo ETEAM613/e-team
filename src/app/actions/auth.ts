@@ -79,6 +79,9 @@ ${siteUrl()}/enseignants
 Votre espace élève (vos cours, vos enfants) :
 ${siteUrl()}/mon-compte
 
+Quand vous avez une minute (facultatif) : complétez votre profil — pays, ville, téléphone, langues parlées, photo :
+${siteUrl()}/mon-compte#profil
+
 À très vite,
 L'équipe e-team`,
   );

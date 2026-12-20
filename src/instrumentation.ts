@@ -9,8 +9,17 @@ export async function register() {
     console.error("[e-team] échec de la mise à jour de la base :", err);
   }
 
+  // Relance « complétez votre profil » (un seul e-mail, un jour après l'inscription)
+  const g = globalThis as { __eteamBilling?: boolean; __eteamReminders?: boolean };
+  if (!g.__eteamReminders) {
+    g.__eteamReminders = true;
+    const { sendProfileReminders } = await import("./lib/server/reminders");
+    const remind = () => sendProfileReminders().catch((err) => console.error("[e-team] relances :", err));
+    setTimeout(remind, 90_000);
+    setInterval(remind, 60 * 60_000);
+  }
+
   if (!process.env.STRIPE_SECRET_KEY || process.env.STRIPE_AUTO_BILLING === "off") return;
-  const g = globalThis as { __eteamBilling?: boolean };
   if (g.__eteamBilling) return;
   g.__eteamBilling = true;
   const { runSponsorBilling } = await import("./lib/server/payments");

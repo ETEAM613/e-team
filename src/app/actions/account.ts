@@ -225,3 +225,41 @@ export async function setMyTimezone(formData: FormData) {
   await execute("UPDATE users SET timezone = ? WHERE id = ?", [normalizeTz(String(formData.get("timezone") ?? "")), user.id]);
   revalidatePath("/mon-compte");
 }
+
+/* ---------- Profil facultatif de l'élève (complété quand il veut, jamais obligatoire) ---------- */
+
+export type MyProfile = { photo: string; timezone: string; city: string; phone: string; languages: string[]; saved: boolean };
+
+export async function myProfile(): Promise<MyProfile> {
+  const user = await requireUser();
+  const [r] = await query<{ photo: string | null; timezone: string; city: string | null; phone: string | null; languages: string | null; profile_saved_at: Date | null }>(
+    "SELECT photo, timezone, city, phone, languages, profile_saved_at FROM users WHERE id = ?",
+    [user.id],
+  );
+  return {
+    photo: r?.photo ?? "",
+    timezone: r?.timezone ?? "Europe/Paris",
+    city: r?.city ?? "",
+    phone: r?.phone ?? "",
+    languages: (r?.languages ?? "").split(",").filter(Boolean),
+    saved: !!r?.profile_saved_at,
+  };
+}
+
+export async function updateMyProfile(_: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const { STUDENT_LANGUAGES } = await import("@/lib/data");
+  const city = String(formData.get("city") ?? "").trim().slice(0, 80);
+  const phone = String(formData.get("phone") ?? "").trim();
+  const fields = { city, phone };
+  if (phone && !/^\+?[0-9 ().-]{6,25}$/.test(phone)) return { error: "Ce numéro de téléphone ne semble pas valide.", field: "phone", fields };
+  const languages = formData.getAll("languages").map(String).filter((l) => (STUDENT_LANGUAGES as readonly string[]).includes(l));
+  const rawPhoto = String(formData.get("photo") ?? "");
+  const photo = rawPhoto && PHOTO_RE.test(rawPhoto) && rawPhoto.length < 600_000 ? rawPhoto : null;
+  await execute(
+    "UPDATE users SET timezone = ?, city = ?, phone = ?, languages = ?, photo = COALESCE(?, photo), profile_saved_at = UTC_TIMESTAMP() WHERE id = ?",
+    [normalizeTz(String(formData.get("timezone") ?? "")), city || null, phone || null, languages.join(",") || null, photo, user.id],
+  );
+  revalidatePath("/mon-compte");
+  return { ok: "Votre profil est enregistré. Merci !" };
+}

@@ -22,19 +22,31 @@ function List({ lessons, as, empty, now }: { lessons: LessonItem[]; as: "student
         const needsAction = st.key === "to_confirm" || st.key === "live";
         return (
           <li key={l.id}>
-            <Link href={`/cours/${l.id}`} className="flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-white p-4 transition hover:border-brand-300 hover:shadow-md">
-              <Avatar name={name} gradient={as === "student" ? l.teacherGradient : "from-slate-400 to-slate-600"} size={48} />
-              <span className="min-w-0 flex-1">
-                <span className="block font-extrabold">{name}</span>
-                <span className="flex items-center gap-1.5 text-sm text-muted">
-                  <CalendarDays className="h-4 w-4" /> <LocalTime iso={l.startsAt.toISOString()} /> · {l.durationMin === 30 ? "30 min" : "1 h"}
-                  {l.subject ? ` · ${l.subject}` : ""}
+            <Link
+              href={`/cours/${l.id}`}
+              className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 transition hover:border-brand-300 hover:shadow-md sm:flex-row sm:items-center sm:gap-4"
+            >
+              {/* Qui et quand : toujours sur une ligne, le texte passe à la ligne sans rien chevaucher */}
+              <span className="flex min-w-0 flex-1 items-center gap-3">
+                <Avatar name={name} gradient={as === "student" ? l.teacherGradient : "from-slate-400 to-slate-600"} size={48} />
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words font-extrabold leading-tight">{name}</span>
+                  <span className="mt-1 block text-sm leading-snug text-muted">
+                    <CalendarDays className="mr-1 inline h-4 w-4 align-[-3px]" />
+                    <LocalTime iso={l.startsAt.toISOString()} /> <span className="whitespace-nowrap">· {l.durationMin === 30 ? "30 min" : "1 h"}</span>
+                    {l.subject ? ` · ${l.subject}` : ""}
+                  </span>
                 </span>
               </span>
-              {l.isTrial && <span className="rounded-full bg-pink-50 px-2.5 py-1 text-xs font-bold text-pink-600">Premier cours</span>}
-              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${st.tone}`}>{st.label}</span>
-              <span className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold ${soon || needsAction ? "bg-brand-500 text-white" : "bg-surface text-ink"}`}>
-                <Video className="h-4 w-4" /> {soon ? "Rejoindre" : needsAction ? "Confirmer" : "Détails"}
+              {/* Étiquettes et bouton : en dessous sur téléphone, à droite sur ordinateur */}
+              <span className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
+                {l.isTrial && <span className="whitespace-nowrap rounded-full bg-pink-50 px-2.5 py-1 text-xs font-bold text-pink-600">Premier cours</span>}
+                <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${st.tone}`}>{st.label}</span>
+                <span
+                  className={`ml-auto inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold sm:ml-0 ${soon || needsAction ? "bg-brand-500 text-white" : "bg-surface text-ink"}`}
+                >
+                  <Video className="h-4 w-4" /> {soon ? "Rejoindre" : needsAction ? "Confirmer" : "Détails"}
+                </span>
               </span>
             </Link>
           </li>

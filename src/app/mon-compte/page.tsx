@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Baby, GraduationCap, Search, Shield, Trash2 } from "lucide-react";
 import { requireUser } from "@/lib/server/auth";
-import { myChildren, removeChild, setMyTimezone } from "@/app/actions/account";
-import { TIMEZONES } from "@/lib/time";
+import { myChildren, myProfile, removeChild } from "@/app/actions/account";
+import ProfileForm from "./ProfileForm";
 import { logout } from "@/app/actions/auth";
 import { btn } from "@/components/ui";
 import AddChildForm from "./AddChildForm";
@@ -18,11 +18,27 @@ export default async function AccountPage() {
   const user = await requireUser();
   const children = await myChildren();
   const lessons = await studentLessons(user.id);
+  const profile = await myProfile();
+  const isStudent = user.role === "eleve" || user.role === "parent";
 
   return (
     <div className="container-page max-w-4xl py-12">
       <h1 className="text-4xl font-extrabold">Bonjour {user.firstName} 👋</h1>
       <p className="mt-2 text-muted">Bienvenue dans votre espace e-team.</p>
+
+      {isStudent && !profile.saved && (
+        <a
+          href="#profil"
+          className="mt-6 flex items-center gap-4 rounded-[1.5rem] border border-amber-200 bg-amber-50 p-5 transition hover:border-amber-300"
+        >
+          <span className="text-3xl">📝</span>
+          <span className="flex-1">
+            <span className="block font-extrabold">Complétez votre profil (facultatif)</span>
+            <span className="block text-sm text-amber-900/80">Pays, ville, téléphone, langues, photo… 1 minute, quand vous voulez.</span>
+          </span>
+          <ArrowRight className="h-5 w-5 text-amber-700" />
+        </a>
+      )}
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <Link href="/enseignants" className="group flex items-center gap-4 rounded-[1.5rem] bg-gradient-to-br from-brand-500 to-indigo-700 p-6 text-white">
@@ -113,19 +129,12 @@ export default async function AccountPage() {
           <div><dt className="text-muted">E-mail</dt><dd className="font-bold">{user.email}</dd></div>
           <div><dt className="text-muted">Type de compte</dt><dd className="font-bold">{ROLE_LABEL[user.role]}</dd></div>
         </dl>
-        <form action={setMyTimezone} className="mt-6 flex flex-wrap items-end gap-3">
-          <label className="block">
-            <span className="mb-1 block text-sm font-bold">Où j&apos;habite</span>
-            <select name="timezone" defaultValue={user.timezone} className="rounded-2xl border border-line bg-white px-4 py-2.5 font-semibold">
-              {TIMEZONES.map((t) => (
-                <option key={t.value} value={t.value}>{t.label}</option>
-              ))}
-            </select>
-          </label>
-          <button className={btn.outline}>Enregistrer</button>
-          <p className="w-full text-xs text-muted">Les horaires de Chabbat et des fêtes de votre pays sont bloqués automatiquement pour vos réservations.</p>
-        </form>
-        <form action={logout} className="mt-6">
+        <div id="profil" className="mt-8 scroll-mt-24 border-t border-line pt-6">
+          <h3 className="text-xl font-extrabold">Mon profil <span className="text-sm font-semibold text-muted">(tout est facultatif)</span></h3>
+          <p className="mt-1 text-sm text-muted">Ces informations aident vos enseignants à mieux vous connaître. Remplissez ce que vous voulez.</p>
+          <ProfileForm profile={profile} />
+        </div>
+        <form action={logout} className="mt-8 border-t border-line pt-6">
           <button className={btn.outline}>Se déconnecter</button>
         </form>
       </section>

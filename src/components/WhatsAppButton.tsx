@@ -10,6 +10,7 @@ export default function WhatsAppButton() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Nous écrire sur WhatsApp"
+      data-whatsapp-button
       className="group fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full bg-[#25D366] p-3.5 text-white shadow-xl shadow-emerald-600/30 transition hover:brightness-105 sm:bottom-6 sm:right-6"
     >
       <svg viewBox="0 0 32 32" className="h-7 w-7 fill-white" aria-hidden>

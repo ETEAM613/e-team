@@ -30,7 +30,7 @@ async function toSquareJpeg(file: File): Promise<string> {
   }
 }
 
-export default function PhotoInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export default function PhotoInput({ value, onChange, optional = false }: { value: string; onChange: (v: string) => void; optional?: boolean }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
 
@@ -53,10 +53,12 @@ export default function PhotoInput({ value, onChange }: { value: string; onChang
       </button>
       <div className="text-sm">
         <p className="text-lg font-extrabold">
-          Votre photo <span className="text-rose-600">*</span>
+          Votre photo {optional ? <span className="text-sm font-semibold text-muted">(facultatif)</span> : <span className="text-rose-600">*</span>}
         </p>
         <p className="mt-1 text-muted">
-          Obligatoire. Visage bien visible et de face, fond neutre, tenue correcte. Pas de logo ni de photo de groupe.
+          {optional
+            ? "Visible uniquement par vos enseignants, pour qu'ils vous reconnaissent."
+            : "Obligatoire. Visage bien visible et de face, fond neutre, tenue correcte. Pas de logo ni de photo de groupe."}
         </p>
         <button type="button" onClick={() => fileRef.current?.click()} className="mt-3 rounded-full bg-ink px-4 py-2 text-xs font-bold text-white">
           {value ? "Changer la photo" : "Choisir une photo"}
