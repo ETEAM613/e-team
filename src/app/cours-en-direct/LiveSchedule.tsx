@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { CalendarPlus, Clock, ShieldCheck, Users } from "lucide-react";
-import { getTeacher, LIVE_SESSIONS } from "@/lib/data";
-import type { Gender } from "@/lib/data";
+import { CalendarPlus, CheckCircle2, Clock, ShieldCheck, Users } from "lucide-react";
 import Avatar from "@/components/Avatar";
-import { btn, chip } from "@/components/ui";
+import { btn } from "@/components/ui";
+import type { LiveItem } from "@/lib/live-item";
+
 
 const DAY_FMT = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 const SHORT_FMT = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric" });
+const TIME_FMT = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
 const subscribeNoop = () => () => {};
 const startOfToday = () => {
@@ -17,8 +18,13 @@ const startOfToday = () => {
   d.setHours(0, 0, 0, 0);
   return d.getTime();
 };
+const dayOffset = (iso: string, today: number) => {
+  const d = new Date(iso);
+  d.setHours(0, 0, 0, 0);
+  return Math.round((d.getTime() - today) / 86400000);
+};
 
-export default function LiveSchedule({ gender }: { gender: Gender | null }) {
+export default function LiveSchedule({ lives }: { lives: LiveItem[] }) {
   const today = useSyncExternalStore(subscribeNoop, startOfToday, () => null);
   const [day, setDay] = useState<number | "all">("all");
 
@@ -31,24 +37,20 @@ export default function LiveSchedule({ gender }: { gender: Gender | null }) {
     });
   }, [today]);
 
-  const sessions = LIVE_SESSIONS.filter((s) => !gender || getTeacher(s.teacherId)?.gender === gender)
-    .filter((s) => day === "all" || s.dayOffset === day)
-    .sort((a, b) => a.dayOffset - b.dayOffset || a.time.localeCompare(b.time));
+  const sessions = today === null ? lives : lives.filter((s) => day === "all" || dayOffset(s.startsAt, today) === day);
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex items-center gap-1.5 text-sm text-muted">
-          <ShieldCheck className="h-4 w-4 text-teal-600" /> Chaque cours est validé par l&apos;équipe avant publication
-        </p>
-      </div>
+      <p className="flex items-center gap-1.5 text-sm text-muted">
+        <ShieldCheck className="h-4 w-4 text-teal-600" /> Chaque cours est proposé par un enseignant e-team et validé par l&apos;équipe avant publication
+      </p>
 
       <div className="mt-6 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none]">
         <button
           onClick={() => setDay("all")}
           className={`shrink-0 rounded-2xl px-4 py-3 text-sm font-bold transition ${day === "all" ? "bg-ink text-white" : "bg-white ring-1 ring-line hover:ring-ink"}`}
         >
-          7 prochains jours
+          Tout le programme
         </button>
         {days.map((d, i) => (
           <button
@@ -63,49 +65,43 @@ export default function LiveSchedule({ gender }: { gender: Gender | null }) {
 
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         {sessions.map((s) => {
-          const t = getTeacher(s.teacherId)!;
-          const date = days[s.dayOffset];
-          const pct = Math.round((s.enrolled / s.capacity) * 100);
+          const offset = today === null ? null : dayOffset(s.startsAt, today);
+          const date = new Date(s.startsAt);
           return (
             <article key={s.id} className="flex flex-col rounded-[2rem] border border-line bg-white p-6 transition hover:border-teal-300 hover:shadow-xl hover:shadow-teal-500/10">
               <div className="flex items-center justify-between gap-3">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold capitalize text-teal-700">
-                  {s.dayOffset === 0 && <span className="live-dot !h-1.5 !w-1.5" />}
-                  {s.dayOffset === 0 ? "Aujourd'hui" : date ? DAY_FMT.format(date) : ""}
+                <span suppressHydrationWarning className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold capitalize text-teal-700">
+                  {offset === 0 && <span className="live-dot !h-1.5 !w-1.5" />}
+                  {offset === 0 ? "Aujourd'hui" : offset === 1 ? "Demain" : DAY_FMT.format(date)}
                 </span>
                 <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">Gratuit</span>
               </div>
               <h2 className="mt-4 text-2xl font-extrabold">{s.title}</h2>
-              <div className="mt-2 flex flex-wrap gap-2 text-sm text-muted">
-                <span className="flex items-center gap-1.5"><Clock className="h-4 w-4" /> {s.time} · {s.duration} min</span>
-                <span className={chip}>{s.subject}</span>
+              <p className="mt-2 line-clamp-3 text-sm text-muted">{s.description}</p>
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-muted">
+                <span suppressHydrationWarning className="flex items-center gap-1.5"><Clock className="h-4 w-4" /> {TIME_FMT.format(date)} · {s.durationMin} min</span>
+                <span className="flex items-center gap-1.5"><Users className="h-4 w-4" /> {s.registered} inscrit{s.registered > 1 ? "s" : ""}</span>
               </div>
               <div className="mt-5 flex items-center gap-3">
-                <Avatar name={t.name} gradient={t.gradient} size={44} />
-                <div>
-                  <p className="font-bold">{t.name}</p>
-                  <p className="text-xs text-muted">{t.title}</p>
-                </div>
+                <Avatar name={s.teacherName} gradient={s.teacherGradient} size={44} photo={s.teacherPhoto} />
+                <p className="font-bold">{s.teacherName}</p>
               </div>
-              <div className="mt-5">
-                <div className="flex justify-between text-xs font-semibold text-muted">
-                  <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" /> {s.enrolled} inscrits</span>
-                  <span>{s.capacity - s.enrolled} places restantes</span>
-                </div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface">
-                  <div className="h-full rounded-full bg-gradient-to-r from-teal-400 to-sky-500" style={{ width: `${pct}%` }} />
-                </div>
-              </div>
-              <Link href="/inscription" className={`${btn.dark} mt-6`}>
-                <CalendarPlus className="h-5 w-5" /> M&apos;inscrire gratuitement
+              <Link href={`/direct/${s.id}`} className={`${s.iAmRegistered ? btn.outline : btn.dark} mt-6`}>
+                {s.iAmRegistered ? (
+                  <><CheckCircle2 className="h-5 w-5 text-emerald-500" /> Inscrit · voir le cours</>
+                ) : (
+                  <><CalendarPlus className="h-5 w-5" /> M&apos;inscrire gratuitement</>
+                )}
               </Link>
             </article>
           );
         })}
         {sessions.length === 0 && (
           <div className="rounded-[2rem] border-2 border-dashed border-line bg-white p-12 text-center md:col-span-2">
-            <p className="text-lg font-bold">Aucun cours en direct ce jour-là pour ce profil.</p>
-            <button onClick={() => setDay("all")} className="mt-3 font-bold text-teal-700 hover:underline">Voir toute la semaine</button>
+            <p className="text-lg font-bold">{lives.length ? "Aucun cours en direct ce jour-là." : "Le programme des cours en direct arrive bientôt."}</p>
+            {lives.length > 0 && (
+              <button onClick={() => setDay("all")} className="mt-3 font-bold text-teal-700 hover:underline">Voir tout le programme</button>
+            )}
           </div>
         )}
       </div>

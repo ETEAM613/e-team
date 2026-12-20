@@ -17,9 +17,14 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-/** Salle privée d'un cours : ouverte 15 min avant, fermée 30 min après la fin prévue. */
-export async function ensureRoom(lessonId: string, startsAt: Date, durationMin: number): Promise<{ name: string; url: string }> {
-  const name = `eteam-${lessonId.replace(/-/g, "").slice(0, 20)}`;
+/** Salle privée d'un cours : ouverte 15 min avant, fermée 30 min après la fin prévue. Cours en direct : salle de groupe. */
+export async function ensureRoom(
+  lessonId: string,
+  startsAt: Date,
+  durationMin: number,
+  opts: { prefix?: string; maxParticipants?: number } = {},
+): Promise<{ name: string; url: string }> {
+  const name = `${opts.prefix ?? "eteam"}-${lessonId.replace(/-/g, "").slice(0, 20)}`;
   const nbf = Math.floor(startsAt.getTime() / 1000) - 15 * 60;
   const exp = Math.floor(startsAt.getTime() / 1000) + (durationMin + 30) * 60;
   try {
@@ -30,7 +35,7 @@ export async function ensureRoom(lessonId: string, startsAt: Date, durationMin: 
       body: JSON.stringify({
         name,
         privacy: "private",
-        properties: { nbf, exp, eject_at_room_exp: true, enable_chat: true, enable_screenshare: true, lang: "fr", max_participants: 6 },
+        properties: { nbf, exp, eject_at_room_exp: true, enable_chat: true, enable_screenshare: true, lang: "fr", max_participants: opts.maxParticipants ?? 6 },
       }),
     });
   }

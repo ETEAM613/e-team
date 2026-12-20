@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     template: "%s · e-team",
   },
   description:
-    "Étudiez la Torah en direct avec un Rav ou une enseignante qualifiée. Association : l'étude offerte à tous, cours en direct gratuits, SOS 1:1 et binômes d'étude.",
+    "Étudiez la Torah en direct avec un Rav ou une enseignante qualifiée. Association : l'étude offerte à tous, cours en direct gratuits, cours immédiats (SOS) et binômes d'étude.",
   // Version d'aperçu : ne pas apparaître dans Google tant que le site n'est pas lancé
   robots: { index: false, follow: false },
 };

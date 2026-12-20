@@ -106,9 +106,9 @@ export default function SignupForm({ initialRole, initialGender }: { initialRole
         {role === "enseignant" && (
           <fieldset className="rounded-2xl bg-rose-50/60 p-4 ring-1 ring-rose-100">
             <legend className="sr-only">SOS</legend>
-            <p className="text-sm font-bold">Voulez-vous recevoir les demandes SOS ?</p>
+            <p className="text-sm font-bold">Voulez-vous donner des cours immédiats (SOS) ?</p>
             <p className="mt-0.5 text-xs text-muted">
-              Quand un élève a une question urgente, tous les enseignants SOS reçoivent une alerte par e-mail. Le premier disponible répond. Modifiable à tout moment dans votre espace.
+              Quand un élève veut un cours tout de suite (30 min ou 1 h), les enseignants SOS reçoivent un e-mail. Le premier disponible accepte et donne le cours aussitôt. Modifiable à tout moment dans votre espace.
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               {([["oui", "Oui, je participe"], ["non", "Non merci"]] as const).map(([v, l]) => (

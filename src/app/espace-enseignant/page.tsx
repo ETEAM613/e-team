@@ -12,6 +12,11 @@ import AvailabilityEditor from "./AvailabilityEditor";
 import LessonList from "@/components/LessonList";
 import { getAvailability, getDayOverrides, teacherLessons } from "@/lib/server/lessons";
 import CalendarEditor from "./CalendarEditor";
+import LiveProposalForm from "./LiveProposalForm";
+import LocalTime from "@/components/LocalTime";
+import { teacherLives } from "@/lib/server/live";
+import { cancelLive } from "@/app/actions/live";
+import { TIMEZONES } from "@/lib/time";
 import { addDaysKey, dateKey, normalizeTz, zonedParts } from "@/lib/time";
 import { nowMs } from "@/lib/server/clock";
 import { holyWindows } from "@/lib/server/shabbat";
@@ -48,6 +53,7 @@ export default async function TeacherSpacePage({ searchParams }: { searchParams:
   const [{ sos_opt_in }] = await query<{ sos_opt_in: number }>("SELECT sos_opt_in FROM users WHERE id = ?", [user.id]);
   const sosOn = !!sos_opt_in;
   const openSos = await openSosForTeacher(user);
+  const myLives = row?.status === "approved" ? await teacherLives(row.id) : [];
   const availability = row ? [...(await getAvailability(row.id))] : [];
   const lessons = await teacherLessons(user.id);
 
@@ -99,8 +105,8 @@ export default async function TeacherSpacePage({ searchParams }: { searchParams:
       <section id="sos" className="mt-4 scroll-mt-24 rounded-[1.5rem] border border-line bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="flex items-center gap-2 font-extrabold"><Zap className="h-5 w-5 text-rose-500" /> Je participe au SOS</p>
-            <p className="text-sm text-muted">Vous recevez un e-mail à chaque SOS d&apos;un élève. Le premier enseignant qui accepte répond.</p>
+            <p className="flex items-center gap-2 font-extrabold"><Zap className="h-5 w-5 text-rose-500" /> Je participe au SOS (cours immédiats)</p>
+            <p className="text-sm text-muted">Un élève veut un cours de 30 min ou 1 h tout de suite : vous recevez un e-mail. Le premier enseignant qui accepte donne le cours, en vidéo, immédiatement.</p>
           </div>
           <div className="grid grid-cols-2 gap-1 rounded-full bg-surface p-1">
             <form action={setSosOptIn.bind(null, true)}>
@@ -112,22 +118,22 @@ export default async function TeacherSpacePage({ searchParams }: { searchParams:
           </div>
         </div>
         {sosOn && row?.status !== "approved" && (
-          <p className="mt-3 text-sm text-muted">Vous recevrez les SOS dès que votre profil sera validé.</p>
+          <p className="mt-3 text-sm text-muted">Vous recevrez les demandes de cours immédiat dès que votre profil sera validé.</p>
         )}
         {sos === "deja-pris" && (
-          <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">Ce SOS a déjà été pris par un autre enseignant (ou a expiré).</p>
+          <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">Cette demande a déjà été prise par un autre enseignant (ou a expiré).</p>
         )}
         {openSos.length > 0 && (
           <ul className="mt-4 space-y-3">
             {openSos.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-rose-50 p-4 ring-1 ring-rose-100">
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-rose-600">🚨 SOS de {r.studentFirstName} · {ago(r.createdAt)}</p>
-                  <p className="mt-1 font-semibold">« {r.question} »</p>
+                  <p className="text-xs font-bold text-rose-600">⚡ {r.studentFirstName} veut un cours maintenant · {ago(r.createdAt)}</p>
+                  <p className="mt-1 font-semibold">{r.durationMin === 60 ? "1 heure" : "30 minutes"}{r.question ? ` · ${r.question}` : ""}</p>
                 </div>
                 <form action={takeSos.bind(null, r.id)}>
                   <button className="rounded-full bg-rose-500 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-rose-500/30 hover:bg-rose-600">
-                    Je prends
+                    Je donne ce cours maintenant
                   </button>
                 </form>
               </li>
@@ -164,6 +170,43 @@ export default async function TeacherSpacePage({ searchParams }: { searchParams:
               <CalendarEditor weeks={weeks} today={today} template={availability} overrides={overrides} booked={booked} holy={holy} />
             </div>
           </section>
+          {row.status === "approved" && (
+            <section id="direct" className="mt-8 scroll-mt-24 rounded-[2rem] border border-line bg-white p-6 sm:p-8">
+              <h2 className="text-2xl font-extrabold">Mes cours en direct</h2>
+              <p className="mt-1 text-sm text-muted">
+                Des cours de groupe gratuits, ouverts à tous les élèves. Proposez une date et une heure : l&apos;équipe valide, puis le cours apparaît dans le
+                programme. Le jour J, lancez-le depuis sa page (ouverture 10 minutes avant).
+              </p>
+              {myLives.length > 0 && (
+                <ul className="mt-5 space-y-2">
+                  {myLives.map((l) => (
+                    <li key={l.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line p-4">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold">{l.title}</p>
+                        <p className="text-sm text-muted"><LocalTime iso={l.startsAt.toISOString()} /> · {l.durationMin} min · {l.registered} inscrit{l.registered > 1 ? "s" : ""}</p>
+                      </div>
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-bold ${
+                          l.status === "approved" ? "bg-emerald-50 text-emerald-700" : l.status === "pending" ? "bg-amber-50 text-amber-800" : "bg-rose-50 text-rose-700"
+                        }`}
+                      >
+                        {l.status === "approved" ? "Publié" : l.status === "pending" ? "En attente de validation" : l.status === "rejected" ? `Refusé${l.adminNote ? ` : ${l.adminNote}` : ""}` : "Annulé"}
+                      </span>
+                      {l.status === "approved" && <Link href={`/direct/${l.id}`} className="text-sm font-bold text-brand-600 hover:underline">Ouvrir</Link>}
+                      {(l.status === "approved" || l.status === "pending") && (
+                        <form action={cancelLive.bind(null, l.id)}>
+                          <button className="text-sm font-bold text-rose-600 hover:underline">Annuler</button>
+                        </form>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="mt-5">
+                <LiveProposalForm placeLabel={TIMEZONES.find((t) => t.value === row.timezone)?.label ?? "votre heure"} />
+              </div>
+            </section>
+          )}
           <h2 className="mt-10 text-2xl font-extrabold">Mon profil</h2>
         </>
       )}

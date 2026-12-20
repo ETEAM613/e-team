@@ -56,7 +56,7 @@ export default async function Home() {
 
             <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/75">
               <li className="flex items-center gap-2"><BadgeCheck className="h-4 w-4 text-brand-300" /> Enseignants vérifiés</li>
-              <li className="flex items-center gap-2"><Video className="h-4 w-4 text-brand-300" /> Lien Meet automatique</li>
+              <li className="flex items-center gap-2"><Video className="h-4 w-4 text-brand-300" /> Vidéo intégrée au site</li>
               <li className="flex items-center gap-2"><Gift className="h-4 w-4 text-brand-300" /> Financé par des donateurs</li>
             </ul>
           </div>
@@ -95,8 +95,8 @@ export default async function Home() {
                 <Zap className="h-5 w-5 fill-white" />
               </span>
               <div className="text-sm">
-                <p className="font-bold">SOS · une question urgente ?</p>
-                <p className="flex items-center gap-1.5 text-muted"><span className="live-dot !h-1.5 !w-1.5" /> les enseignants sont alertés</p>
+                <p className="font-bold">SOS · un cours tout de suite</p>
+                <p className="flex items-center gap-1.5 text-muted"><span className="live-dot !h-1.5 !w-1.5" /> sans rendez-vous</p>
               </div>
             </div>
 

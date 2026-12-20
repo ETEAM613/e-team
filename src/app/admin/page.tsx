@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgeCheck, Ban, Check, Clock, RotateCcw, Star, Trash2, Users, X } from "lucide-react";
+import { BadgeCheck, Ban, Check, Clock, Mail, Radio, RotateCcw, Star, Trash2, Users, X } from "lucide-react";
+import { adminLives } from "@/lib/server/live";
+import { adminCancelLive, setLiveStatus } from "@/app/actions/live";
+import { setContactHandled } from "@/app/actions/contact";
 import { requireAdmin } from "@/lib/server/auth";
 import { query } from "@/lib/server/db";
 import { toTeacher, type TeacherRow } from "@/lib/server/teachers";
@@ -56,6 +59,10 @@ export default async function AdminPage() {
     query<UserRow>("SELECT id, email, first_name, last_name, gender, role, status, created_at FROM users ORDER BY created_at DESC LIMIT 200"),
     query<{ demo: number }>("SELECT COUNT(*) AS demo FROM teacher_profiles WHERE is_demo = 1"),
   ]);
+  const lives = await adminLives();
+  const contacts = await query<{ id: string; name: string; email: string; phone: string | null; subject: string; message: string; handled: number; created_at: Date }>(
+    "SELECT * FROM contact_messages ORDER BY handled, created_at DESC LIMIT 50",
+  );
   // Avis privés des élèves (lus uniquement ici, par les administrateurs)
   const feedback = await query<{ lesson_id: string; stars: number; comment: string; platform: string; created_at: Date; teacher: string; student: string }>(
     `SELECT f.lesson_id, f.stars, f.comment, f.platform, f.created_at, t.display_name AS teacher, CONCAT(u.first_name, ' ', u.last_name) AS student
@@ -159,6 +166,67 @@ export default async function AdminPage() {
           </table>
         </div>
         <p className="mt-2 text-xs text-muted">{lessons.filter((l) => l.status === "booked").length} cours réservés et {lessons.filter((l) => l.status === "cancelled").length} annulés sur les 30 derniers jours et à venir.</p>
+      </section>
+
+      {/* Messages du formulaire de contact */}
+      <section id="contact" className="mt-12 scroll-mt-24">
+        <h2 className="flex items-center gap-2 text-2xl font-extrabold"><Mail className="h-6 w-6 text-brand-500" /> Messages de contact</h2>
+        <p className="mt-1 text-sm text-muted">Chaque message est aussi envoyé par e-mail. Pour répondre, écrivez directement à l&apos;adresse de la personne.</p>
+        {contacts.length === 0 && <p className="mt-4 rounded-2xl border border-dashed border-line bg-white p-6 text-center text-muted">Aucun message pour le moment.</p>}
+        <div className="mt-4 space-y-3">
+          {contacts.map((c) => (
+            <article key={c.id} className={`rounded-[1.5rem] border bg-white p-5 ${c.handled ? "border-line opacity-60" : "border-brand-200"}`}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <p className="text-sm">
+                  <span className="font-extrabold">{c.name}</span> · <a href={`mailto:${c.email}`} className="font-semibold text-brand-600 hover:underline">{c.email}</a>
+                  {c.phone ? ` · ${c.phone}` : ""} · <span className="text-muted">{c.subject}</span> · <span className="text-muted"><LocalTime iso={new Date(c.created_at).toISOString()} /></span>
+                </p>
+                <form action={setContactHandled.bind(null, c.id, !c.handled)}>
+                  <button className="rounded-full bg-surface px-3 py-1 text-xs font-bold hover:bg-line">{c.handled ? "Marquer non traité" : "✓ Marquer traité"}</button>
+                </form>
+              </div>
+              <p className="mt-2 whitespace-pre-line text-sm">{c.message}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* Cours en direct : propositions à valider et programme */}
+      <section id="direct" className="mt-12 scroll-mt-24">
+        <h2 className="flex items-center gap-2 text-2xl font-extrabold"><Radio className="h-6 w-6 text-teal-500" /> Cours en direct</h2>
+        <h3 className="mt-4 font-extrabold">Propositions à valider</h3>
+        {lives.pending.length === 0 && <p className="mt-2 rounded-2xl border border-dashed border-line bg-white p-5 text-center text-muted">Aucune proposition en attente.</p>}
+        <div className="mt-2 space-y-3">
+          {lives.pending.map((l) => (
+            <article key={l.id} className="rounded-[1.5rem] border border-line bg-white p-5">
+              <p className="font-extrabold">{l.title} <span className="text-sm font-semibold text-muted">· {l.teacherName} · {l.audience === "homme" ? "Hommes" : "Femmes"}</span></p>
+              <p className="text-sm text-muted"><LocalTime iso={l.startsAt.toISOString()} /> · {l.durationMin} min</p>
+              <p className="mt-2 whitespace-pre-line text-sm">{l.description}</p>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <form action={setLiveStatus.bind(null, l.id, "approved")}>
+                  <button className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-5 py-2 text-sm font-bold text-white hover:bg-emerald-600"><Check className="h-4 w-4" /> Valider et publier</button>
+                </form>
+                <form action={setLiveStatus.bind(null, l.id, "rejected")} className="flex flex-1 flex-wrap items-center gap-2">
+                  <input name="note" placeholder="Motif du refus (envoyé à l'enseignant)" className={`${input} !py-2 min-w-56 flex-1 text-sm`} />
+                  <button className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-5 py-2 text-sm font-bold text-rose-700 hover:bg-rose-100"><X className="h-4 w-4" /> Refuser</button>
+                </form>
+              </div>
+            </article>
+          ))}
+        </div>
+        <h3 className="mt-6 font-extrabold">Programme publié</h3>
+        {lives.upcoming.length === 0 && <p className="mt-2 rounded-2xl border border-dashed border-line bg-white p-5 text-center text-muted">Aucun cours en direct programmé.</p>}
+        <ul className="mt-2 space-y-2">
+          {lives.upcoming.map((l) => (
+            <li key={l.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 text-sm">
+              <Link href={`/direct/${l.id}`} className="min-w-0 flex-1 font-bold hover:underline">{l.title}</Link>
+              <span className="text-muted">{l.teacherName} · {l.audience === "homme" ? "Hommes" : "Femmes"} · <LocalTime iso={l.startsAt.toISOString()} /> · {l.registered} inscrit{l.registered > 1 ? "s" : ""}</span>
+              <form action={adminCancelLive.bind(null, l.id)}>
+                <button className="font-bold text-rose-600 hover:underline">Annuler</button>
+              </form>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Avis des élèves : administrateurs uniquement */}

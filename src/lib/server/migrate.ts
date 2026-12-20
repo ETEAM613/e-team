@@ -276,6 +276,46 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
       );
     },
   },
+  {
+    // SOS = cours immédiat (30 min ou 1 h) ; cours en direct proposés par les enseignants et validés par l'admin ;
+    // messages du formulaire de contact.
+    id: "012_sos_direct_contact",
+    sql: [
+      `ALTER TABLE sos_requests ADD COLUMN duration_min SMALLINT NOT NULL DEFAULT 30`,
+      `ALTER TABLE sos_requests ADD COLUMN lesson_id CHAR(36) NULL`,
+      `CREATE TABLE IF NOT EXISTS live_courses (
+        id CHAR(36) PRIMARY KEY,
+        teacher_profile_id CHAR(36) NOT NULL,
+        audience ENUM('homme','femme') NOT NULL,
+        title VARCHAR(160) NOT NULL,
+        description TEXT NOT NULL,
+        starts_at DATETIME NOT NULL,
+        duration_min SMALLINT NOT NULL,
+        status ENUM('pending','approved','rejected','cancelled') NOT NULL DEFAULT 'pending',
+        admin_note VARCHAR(500) NULL,
+        daily_room VARCHAR(80) NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX (starts_at),
+        INDEX (teacher_profile_id)
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+      `CREATE TABLE IF NOT EXISTS live_registrations (
+        live_id CHAR(36) NOT NULL,
+        user_id CHAR(36) NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (live_id, user_id)
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+      `CREATE TABLE IF NOT EXISTS contact_messages (
+        id CHAR(36) PRIMARY KEY,
+        name VARCHAR(120) NOT NULL,
+        email VARCHAR(190) NOT NULL,
+        phone VARCHAR(30) NULL,
+        subject VARCHAR(80) NOT NULL,
+        message TEXT NOT NULL,
+        handled TINYINT(1) NOT NULL DEFAULT 0,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+    ],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

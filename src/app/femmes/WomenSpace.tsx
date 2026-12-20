@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Radio } from "lucide-react";
-import { getTeacher, LIVE_SESSIONS, type Teacher } from "@/lib/data";
+import type { Teacher } from "@/lib/data";
+import type { LiveItem } from "@/lib/live-item";
+import LocalTime from "@/components/LocalTime";
 import TeacherCard from "@/components/TeacherCard";
 import { btn } from "@/components/ui";
 
-export default function WomenSpace({ teachers, loggedIn }: { teachers: Teacher[]; loggedIn: boolean }) {
-  const live = LIVE_SESSIONS.filter((s) => getTeacher(s.teacherId)?.gender === "femme");
+export default function WomenSpace({ teachers, loggedIn, lives }: { teachers: Teacher[]; loggedIn: boolean; lives: LiveItem[] }) {
 
   return (
     <>
@@ -28,13 +29,16 @@ export default function WomenSpace({ teachers, loggedIn }: { teachers: Teacher[]
         </Link>
       </div>
       <div className="mt-5 grid gap-3 md:grid-cols-3">
-        {live.map((s) => (
-          <div key={s.id} className="rounded-[1.5rem] bg-gradient-to-br from-pink-50 to-fuchsia-50 p-5 ring-1 ring-pink-100">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-pink-600"><Radio className="h-3.5 w-3.5" /> Gratuit · {s.time}</p>
+        {lives.map((s) => (
+          <Link key={s.id} href={`/direct/${s.id}`} className="rounded-[1.5rem] bg-gradient-to-br from-pink-50 to-fuchsia-50 p-5 ring-1 ring-pink-100 transition hover:ring-pink-300">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-pink-600"><Radio className="h-3.5 w-3.5" /> Gratuit · <LocalTime iso={s.startsAt} /></p>
             <p className="mt-2 font-display text-lg font-extrabold">{s.title}</p>
-            <p className="text-sm text-muted">{getTeacher(s.teacherId)?.name}</p>
-          </div>
+            <p className="text-sm text-muted">{s.teacherName}</p>
+          </Link>
         ))}
+        {lives.length === 0 && (
+          <p className="rounded-[1.5rem] border border-dashed border-pink-200 bg-white p-5 text-sm text-muted md:col-span-3">Le programme des cours en direct entre femmes arrive bientôt.</p>
+        )}
       </div>
 
       <h2 className="mt-12 text-3xl font-extrabold">Nos enseignantes</h2>

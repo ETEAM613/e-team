@@ -5,6 +5,8 @@ import Unavailable from "@/components/Unavailable";
 import { getCurrentUser } from "@/lib/server/auth";
 import { listTeachers } from "@/lib/server/teachers";
 import WomenSpace from "./WomenSpace";
+import { upcomingLives } from "@/lib/server/live";
+import { toLiveItem } from "@/lib/live-item";
 
 export const metadata: Metadata = { title: "Espace Femmes" };
 
@@ -12,6 +14,7 @@ export default async function WomenPage() {
   const user = await getCurrentUser();
   const isMan = user?.gender === "homme";
   const teachers = isMan ? [] : (await listTeachers("femme")).filter((t) => t.accepts.includes("femme"));
+  const lives = isMan ? [] : (await upcomingLives(user ? { id: user.id, gender: user.gender } : null)).filter((l) => l.audience === "femme").slice(0, 6);
   return (
     <>
       <PageHero
@@ -22,7 +25,7 @@ export default async function WomenPage() {
         icon={<HeartHandshake className="h-7 w-7" />}
       />
       <div className="container-page py-10">
-        {isMan ? <Unavailable /> : <WomenSpace teachers={teachers} loggedIn={!!user} />}
+        {isMan ? <Unavailable /> : <WomenSpace teachers={teachers} loggedIn={!!user} lives={lives.map(toLiveItem)} />}
       </div>
     </>
   );
