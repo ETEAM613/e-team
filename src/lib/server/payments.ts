@@ -111,6 +111,8 @@ export async function donationCheckoutUrl(d: {
     mode: d.monthly ? "subscription" : "payment",
     customer_email: d.email,
     locale: "fr",
+    // Toujours en euros : pas de conversion en devise locale (et ses ~4 % de frais) proposée au donateur
+    "adaptive_pricing[enabled]": false,
     "line_items[0][quantity]": 1,
     "line_items[0][price_data][currency]": "eur",
     "line_items[0][price_data][unit_amount]": d.amountCents,
@@ -221,7 +223,12 @@ async function unbilledLessons(userId: string, before: Date) {
       WHERE l.student_id = ? AND l.status = 'booked' AND l.is_trial = 0 AND l.sponsor_donation_id IS NULL
         AND l.created_at >= COALESCE(u.engagement_at, '1970-01-01')
         AND l.starts_at + INTERVAL l.duration_min MINUTE <= ?
-        AND COALESCE(l.teacher_outcome, l.student_outcome, 'done') IN ('done', 'early')
+        -- Facturé seulement si le cours a vraiment eu lieu : confirmé « fait » par l'enseignant ou l'élève,
+        -- ou, sans confirmation, si le cours a bien été lancé (vidéo / appel ouvert). Absence signalée = jamais facturé.
+        AND (
+          COALESCE(l.teacher_outcome, l.student_outcome) IN ('done', 'early')
+          OR (l.teacher_outcome IS NULL AND l.student_outcome IS NULL AND l.started_at IS NOT NULL)
+        )
       ORDER BY l.starts_at`,
     [userId, before],
   );
@@ -462,6 +469,8 @@ export async function sponsorConfirmUrl(user: Customerish, donationId: string): 
     mode: "payment",
     customer,
     locale: "fr",
+    // Toujours en euros : pas de conversion en devise locale (et ses ~4 % de frais) proposée au donateur
+    "adaptive_pricing[enabled]": false,
     "payment_method_types[0]": "card",
     "line_items[0][quantity]": 1,
     "line_items[0][price_data][currency]": "eur",
