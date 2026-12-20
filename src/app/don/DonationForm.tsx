@@ -6,13 +6,17 @@ import KeepForm from "@/components/KeepForm";
 import FormError from "@/components/FormError";
 import { startDonation } from "@/app/actions/payments";
 import { input } from "@/components/ui";
+import TaxInfoFields from "@/components/TaxInfoFields";
+import type { TaxInfo } from "@/lib/cerfa";
 import { CURRENCIES, DONATION_HOURS, donationPresets, formatHours, HOUR_RATE, money, type Currency } from "@/lib/engagement";
 
 export default function DonationForm({
   funds,
   defaults,
   defaultCurrency = "eur",
+  taxInfo,
 }: {
+  taxInfo?: TaxInfo | null;
   funds: { id: string; title: string }[];
   defaults?: { name: string; email: string };
   defaultCurrency?: Currency;
@@ -22,6 +26,7 @@ export default function DonationForm({
   const [amount, setAmount] = useState(donationPresets(defaultCurrency)[1]);
   const [custom, setCustom] = useState("");
   const [monthly, setMonthly] = useState(false);
+  const [wantReceipt, setWantReceipt] = useState(true);
 
   const symbol = CURRENCIES.find((c) => c.value === currency)?.symbol ?? "€";
   const value = custom ? Math.max(0, Number(custom) || 0) : amount;
@@ -131,6 +136,24 @@ export default function DonationForm({
       <label className="mt-4 flex items-center gap-2 text-sm">
         <input type="checkbox" name="anonymous" className="h-4 w-4 accent-pink-500" /> Rester anonyme sur le tableau de transparence
       </label>
+
+      {currency === "eur" ? (
+        <div className="mt-6 rounded-2xl border border-line p-5">
+          <input type="hidden" name="want_receipt" value={wantReceipt ? "1" : "0"} />
+          <label className="flex items-center gap-2 font-bold">
+            <input type="checkbox" checked={wantReceipt} onChange={(e) => setWantReceipt(e.target.checked)} className="h-4 w-4 accent-pink-500" />
+            Je souhaite un reçu fiscal (réduction d&apos;impôt)
+          </label>
+          {wantReceipt && (
+            <div className="mt-4">
+              <TaxInfoFields initial={taxInfo} defaultName={defaults ? { first: defaults.name.split(" ")[0], last: defaults.name.split(" ").slice(1).join(" ") } : undefined} />
+              <p className="mt-3 text-xs text-muted">Le reçu (Cerfa n° 11580) vous est envoyé automatiquement par e-mail dès que le paiement est confirmé.</p>
+            </div>
+          )}
+        </div>
+      ) : (
+        <p className="mt-6 rounded-2xl bg-surface p-4 text-sm text-muted">Le reçu fiscal français (réduction d&apos;impôt) est disponible pour les dons en euros.</p>
+      )}
 
       <div className="mt-5">
         <FormError state={state} />

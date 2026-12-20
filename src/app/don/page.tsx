@@ -7,6 +7,7 @@ import DonationForm from "./DonationForm";
 import { getCurrentUser } from "@/lib/server/auth";
 import { stripeEnabled } from "@/lib/server/stripe";
 import { syncDonationSession } from "@/lib/server/payments";
+import { getTaxInfo } from "@/lib/server/receipts";
 
 export const metadata: Metadata = { title: "Cagnottes et dons" };
 
@@ -16,6 +17,7 @@ export default async function DonatePage({ searchParams }: { searchParams: Promi
   const thanks = merci && merci.startsWith("cs_") && stripeEnabled() ? await syncDonationSession(merci).catch(() => null) : null;
   const funds = await listFunds();
   const user = await getCurrentUser();
+  const taxInfo = user ? await getTaxInfo(user.email) : null;
   // Monnaie proposée d'abord selon le pays de la personne (elle peut toujours changer)
   const defaultCurrency: Currency = user?.timezone === "Asia/Jerusalem" ? "ils" : user?.timezone?.startsWith("America/") ? "usd" : "eur";
 
@@ -72,6 +74,7 @@ export default async function DonatePage({ searchParams }: { searchParams: Promi
           funds={funds.map((f) => ({ id: f.id, title: f.title }))}
           defaults={user ? { name: `${user.firstName} ${user.lastName}`, email: user.email } : undefined}
           defaultCurrency={defaultCurrency}
+          taxInfo={taxInfo}
         />
         <aside className="space-y-4">
           <div className="rounded-[2rem] border border-line bg-white p-7">

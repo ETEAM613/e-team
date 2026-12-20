@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { execute, query } from "./db";
 import { migrate } from "./migrate";
 import { notify, siteUrl } from "./mail";
+import { afterDonationPaid } from "./receipts";
 import { cardLabel, stripe } from "./stripe";
 import { asCurrency, formatHours, HOUR_RATE, money, sponsorAmount, tierOf, TO_EUR, type BillingCycle, type Currency } from "@/lib/engagement";
 
@@ -102,12 +103,13 @@ export async function donationCheckoutUrl(d: {
   anonymous: boolean;
   userId: string | null;
   currency: Currency;
+  noReceipt?: boolean;
 }): Promise<string> {
   await migrate();
   const id = randomUUID();
   await execute(
-    "INSERT INTO donations (id, kind, user_id, name, email, fund_id, amount_cents, anonymous, currency) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    [id, d.monthly ? "don_mensuel" : "don", d.userId, d.name, d.email, d.fundId, d.amountCents, d.anonymous ? 1 : 0, d.currency],
+    "INSERT INTO donations (id, kind, user_id, name, email, fund_id, amount_cents, anonymous, currency, no_receipt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [id, d.monthly ? "don_mensuel" : "don", d.userId, d.name, d.email, d.fundId, d.amountCents, d.anonymous ? 1 : 0, d.currency, d.noReceipt ? 1 : 0],
   );
   const label = d.fundTitle ? `Don à e-team · ${d.fundTitle}` : "Don à l'association e-team";
   const s = await stripe<{ id: string; url: string }>("POST", "checkout/sessions", {
@@ -177,17 +179,18 @@ export async function markPaid(donationId: string, stripeId?: string) {
 Nous avons bien reçu votre don de ${amount} à l'association e-team.
 ${detail}
 
-Grâce à vous, d'autres élèves étudient la Torah. Votre reçu fiscal vous sera envoyé par e-mail.
+Grâce à vous, d'autres élèves étudient la Torah.${d.currency === "eur" ? " Votre reçu fiscal vous est envoyé dans un e-mail séparé." : ""}
 
 Merci du fond du cœur,
 L'équipe e-team`,
   );
+  if (d.currency === "eur") await afterDonationPaid(donationId).catch((err) => console.error("[e-team] reçu fiscal :", err));
 }
 
 /** Paiement d'un mois suivant pour un don mensuel (webhook invoice.paid). */
 export async function recordRecurringDonation(subscriptionId: string, invoiceId: string, amountCents: number) {
-  const [orig] = await query<{ user_id: string | null; name: string; email: string; fund_id: string | null; anonymous: number; currency: Currency }>(
-    "SELECT user_id, name, email, fund_id, anonymous, currency FROM donations WHERE stripe_id = ? AND kind = 'don_mensuel' ORDER BY created_at LIMIT 1",
+  const [orig] = await query<{ user_id: string | null; name: string; email: string; fund_id: string | null; anonymous: number; currency: Currency; no_receipt: number }>(
+    "SELECT user_id, name, email, fund_id, anonymous, currency, no_receipt FROM donations WHERE stripe_id = ? AND kind = 'don_mensuel' ORDER BY created_at LIMIT 1",
     [subscriptionId],
   );
   if (!orig) return;
@@ -195,8 +198,8 @@ export async function recordRecurringDonation(subscriptionId: string, invoiceId:
   if (exists) return;
   const id = randomUUID();
   await execute(
-    "INSERT INTO donations (id, kind, user_id, name, email, fund_id, amount_cents, anonymous, stripe_id, currency) VALUES (?, 'don_mensuel', ?, ?, ?, ?, ?, ?, ?, ?)",
-    [id, orig.user_id, orig.name, orig.email, orig.fund_id, amountCents, orig.anonymous, invoiceId, orig.currency],
+    "INSERT INTO donations (id, kind, user_id, name, email, fund_id, amount_cents, anonymous, stripe_id, currency, no_receipt) VALUES (?, 'don_mensuel', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [id, orig.user_id, orig.name, orig.email, orig.fund_id, amountCents, orig.anonymous, invoiceId, orig.currency, orig.no_receipt],
   );
   await markPaid(id);
 }

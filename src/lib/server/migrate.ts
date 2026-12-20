@@ -368,6 +368,50 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
       `ALTER TABLE donations ADD COLUMN currency ENUM('eur','usd','ils') NOT NULL DEFAULT 'eur'`,
     ],
   },
+  {
+    // Reçus fiscaux (Cerfa n° 11580) : coordonnées fiscales du donateur, reçus numérotés, signature.
+    id: "016_recus_fiscaux",
+    sql: [
+      `CREATE TABLE IF NOT EXISTS app_settings (k VARCHAR(60) PRIMARY KEY, v MEDIUMTEXT NOT NULL, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)
+        CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+      `CREATE TABLE IF NOT EXISTS donor_tax_info (
+        email VARCHAR(190) PRIMARY KEY,
+        type ENUM('particulier','entreprise') NOT NULL DEFAULT 'particulier',
+        first_name VARCHAR(100) NOT NULL,
+        last_name VARCHAR(100) NOT NULL,
+        company_name VARCHAR(160) NULL,
+        legal_form VARCHAR(40) NULL,
+        siren VARCHAR(14) NULL,
+        address VARCHAR(200) NOT NULL,
+        address2 VARCHAR(200) NULL,
+        postal_code VARCHAR(12) NOT NULL,
+        city VARCHAR(100) NOT NULL,
+        country VARCHAR(60) NOT NULL DEFAULT 'France',
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+      `CREATE TABLE IF NOT EXISTS tax_receipt_counters (year SMALLINT PRIMARY KEY, last INT NOT NULL)`,
+      `CREATE TABLE IF NOT EXISTS tax_receipts (
+        id CHAR(36) PRIMARY KEY,
+        donation_id CHAR(36) NOT NULL UNIQUE,
+        number_label VARCHAR(20) NOT NULL UNIQUE,
+        year SMALLINT NOT NULL,
+        email VARCHAR(190) NOT NULL,
+        donor_name VARCHAR(200) NOT NULL,
+        donor_type ENUM('particulier','entreprise') NOT NULL,
+        amount_cents INT NOT NULL,
+        donation_date DATE NOT NULL,
+        snapshot JSON NOT NULL,
+        pdf MEDIUMBLOB NOT NULL,
+        token CHAR(48) NOT NULL UNIQUE,
+        issued_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        emailed_at DATETIME NULL,
+        INDEX (email),
+        INDEX (year)
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+      `ALTER TABLE donations ADD COLUMN receipt_token CHAR(48) NULL`,
+      `ALTER TABLE donations ADD COLUMN no_receipt TINYINT(1) NOT NULL DEFAULT 0`,
+    ],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

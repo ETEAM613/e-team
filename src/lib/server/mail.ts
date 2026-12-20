@@ -19,10 +19,12 @@ function toHtml(text: string) {
   </div></div>`;
 }
 
-export async function sendMail(to: string, subject: string, text: string) {
+export type Attachment = { filename: string; content: Buffer | Uint8Array; contentType?: string };
+
+export async function sendMail(to: string, subject: string, text: string, attachments: Attachment[] = []) {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM } = process.env;
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
-    console.log(`[e-team] (e-mail non envoyé, SMTP non configuré)\nÀ : ${to}\nObjet : ${subject}\n${text}`);
+    console.log(`[e-team] (e-mail non envoyé, SMTP non configuré)\nÀ : ${to}\nObjet : ${subject}\n${text}${attachments.length ? `\nPièces jointes : ${attachments.map((a) => a.filename).join(", ")}` : ""}`);
     return;
   }
   const port = Number(SMTP_PORT ?? 465);
@@ -32,7 +34,9 @@ export async function sendMail(to: string, subject: string, text: string) {
     secure: port === 465,
     auth: { user: SMTP_USER, pass: SMTP_PASS },
   });
-  await transporter.sendMail({ from: MAIL_FROM ?? `e-team <${SMTP_USER}>`, to, subject, text, html: toHtml(text) });
+  await transporter.sendMail({ from: MAIL_FROM ?? `e-team <${SMTP_USER}>`, to, subject, text, html: toHtml(text),
+    attachments: attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content), contentType: a.contentType })),
+  });
 }
 
 /** Envoi « best effort » : une panne d'e-mail ne bloque jamais l'action de l'utilisateur. */

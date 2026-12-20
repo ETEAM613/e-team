@@ -1,4 +1,5 @@
 "use server";
+import { readTaxInfo, saveTaxInfo } from "@/lib/server/receipts";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -49,6 +50,13 @@ export async function startDonation(_: FormState, formData: FormData): Promise<F
   if (amount > max) return { error: `Pour un don de plus de ${money(max / 100, currency)}, contactez-nous directement.`, field: "amount", fields };
   if (name.length < 2) return { error: "Indiquez votre nom (il figurera sur le reçu fiscal).", field: "name", fields };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Indiquez une adresse e-mail valide pour recevoir votre reçu.", field: "email", fields };
+  // Reçu fiscal (dons en euros) : coordonnées demandées une fois, gardées pour les dons suivants
+  const wantsReceipt = currency === "eur" && formData.get("want_receipt") === "1";
+  if (wantsReceipt) {
+    const tax = readTaxInfo(formData);
+    if ("error" in tax) return { error: tax.error, field: tax.field, fields };
+    await saveTaxInfo(email, tax.info);
+  }
   if (!stripeEnabled()) return { error: "Les dons en ligne ouvrent dans quelques jours. Merci de votre patience !", fields };
 
   let fundTitle: string | null = null;
@@ -59,7 +67,7 @@ export async function startDonation(_: FormState, formData: FormData): Promise<F
   const user = await getCurrentUser();
   let url: string;
   try {
-    url = await donationCheckoutUrl({ amountCents: amount, monthly, fundId: fundTitle ? fundId : null, fundTitle, name, email, anonymous, userId: user?.id ?? null, currency });
+    url = await donationCheckoutUrl({ amountCents: amount, monthly, fundId: fundTitle ? fundId : null, fundTitle, name, email, anonymous, userId: user?.id ?? null, currency, noReceipt: !wantsReceipt });
   } catch (err) {
     console.error("[e-team] don :", err);
     return { error: "Le paiement n'a pas pu s'ouvrir. Réessayez dans un instant.", fields };

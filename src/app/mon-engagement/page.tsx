@@ -11,6 +11,8 @@ import { BILLING_CYCLES, CURRENCIES, formatHours, HOUR_RATE, money, sponsorAmoun
 import { nowMs } from "@/lib/server/clock";
 import { btn } from "@/components/ui";
 import EngagementChoice from "./EngagementChoice";
+import TaxInfoForm from "./TaxInfoForm";
+import { getTaxInfo, receiptsByEmail } from "@/lib/server/receipts";
 
 export const metadata: Metadata = { title: "Mon engagement" };
 
@@ -46,10 +48,13 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
     [user.id],
   );
   const cur: Currency = pay?.currency ?? "eur";
+  const [taxInfo, myReceipts] = await Promise.all([getTaxInfo(user.email), receiptsByEmail(user.email)]);
+  const receiptOf = new Map(myReceipts.map((r) => [r.donation_id, r]));
   const history = await query<{ id: string; amount_cents: number; currency: Currency; status: string; period: string | null; kind: string; created_at: Date; error: string | null }>(
     "SELECT id, amount_cents, currency, status, period, kind, created_at, error FROM donations WHERE user_id = ? ORDER BY created_at DESC LIMIT 24",
     [user.id],
   );
+  const showTax = info.engagement === "sponsor" || history.some((h) => h.currency === "eur" && h.status === "paid");
   const cycle = BILLING_CYCLES.find((c) => c.value === (pay?.billing_cycle ?? "month"))!;
 
   return (
@@ -188,9 +193,27 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
                 >
                   {h.status === "paid" ? "Reçu, merci" : h.status === "failed" ? "Échoué" : "En cours"}
                 </span>
+                {receiptOf.get(h.id) && (
+                  <a href={`/recu/${receiptOf.get(h.id)!.token}`} target="_blank" className="text-xs font-bold text-brand-600 hover:underline">
+                    Reçu fiscal n° {receiptOf.get(h.id)!.number_label}
+                  </a>
+                )}
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {showTax && (
+        <section id="recus" className="mt-6 rounded-[2rem] border border-line bg-white p-7">
+          <h2 className="text-lg font-extrabold">Mes reçus fiscaux</h2>
+          <p className="mt-1 text-sm text-muted">
+            {taxInfo
+              ? "Vos reçus (Cerfa n° 11580) vous sont envoyés automatiquement par e-mail après chaque don en euros. Vous pouvez modifier les coordonnées qui y figurent."
+              : "Indiquez une fois les coordonnées qui doivent figurer sur vos reçus fiscaux (Cerfa n° 11580). Ensuite, chaque don en euros reçoit son reçu automatiquement par e-mail."}
+          </p>
+          {!taxInfo && <p className="mt-3 rounded-2xl bg-amber-50 p-3 text-sm font-semibold text-amber-800">Adresse manquante : vos reçus fiscaux attendent ces informations.</p>}
+          <TaxInfoForm initial={taxInfo} defaultName={{ first: user.firstName, last: user.lastName }} />
         </section>
       )}
 
