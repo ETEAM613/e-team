@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgeCheck, Clock, Eye, FileText, XCircle, Zap } from "lucide-react";
+import { BadgeCheck, Check, Clock, Eye, FileText, XCircle, Zap } from "lucide-react";
 import { requireUser } from "@/lib/server/auth";
 import { getTeacherRowByUser, toTeacher } from "@/lib/server/teachers";
 import { setSosOptIn, takeSos } from "@/app/actions/sos";
@@ -83,9 +83,57 @@ export default async function TeacherSpacePage({ searchParams }: { searchParams:
   const status = STATUS[row?.status ?? "draft"];
   const teacher = row ? toTeacher(row) : null;
 
+  // Les 3 étapes pour être en ligne
+  const profileDone = !!row?.photo && (row?.bio.trim().length ?? 0) >= 150 && (teacher?.subjects.length ?? 0) > 0;
+  const hoursDone = availability.length > 0;
+  const approved = row?.status === "approved";
+  const steps = [
+    { title: "Mon profil", text: profileDone ? "Photo et présentation remplies" : "Photo, présentation, matières", href: "#profil", done: profileDone, current: !profileDone },
+    {
+      title: "Mes disponibilités",
+      text: hoursDone ? "Semaine type remplie" : row ? "Vos heures de cours chaque semaine" : "Après avoir enregistré votre profil",
+      href: row ? "#disponibilites" : "#profil",
+      done: hoursDone,
+      current: profileDone && !hoursDone,
+    },
+    {
+      title: "Validation par l'équipe",
+      text: approved ? "Votre profil est en ligne" : row?.status === "pending" ? "En cours de vérification" : "Envoyez votre profil pour validation",
+      href: "#profil",
+      done: approved,
+      current: profileDone && hoursDone && !approved,
+    },
+  ];
+
   return (
     <div className="container-page max-w-4xl py-12">
-      <h1 className="text-4xl font-extrabold">Mon profil enseignant</h1>
+      <h1 className="text-4xl font-extrabold">Mon espace enseignant</h1>
+
+      {/* Parcours en 3 étapes */}
+      <ol className="mt-6 grid gap-3 sm:grid-cols-3">
+        {steps.map((st, i) => (
+          <li key={st.title}>
+            <a
+              href={st.href}
+              className={`flex h-full gap-3 rounded-[1.5rem] border-2 p-4 transition ${
+                st.done ? "border-emerald-200 bg-emerald-50" : st.current ? "border-brand-400 bg-white shadow-lg shadow-brand-500/10" : "border-line bg-white"
+              }`}
+            >
+              <span
+                className={`grid h-9 w-9 shrink-0 place-items-center rounded-full font-extrabold ${
+                  st.done ? "bg-emerald-500 text-white" : st.current ? "bg-brand-500 text-white" : "bg-surface text-muted"
+                }`}
+              >
+                {st.done ? <Check className="h-5 w-5" /> : i + 1}
+              </span>
+              <span>
+                <span className="block font-extrabold">{st.title}</span>
+                <span className="block text-xs text-muted">{st.text}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
 
       <div className={`mt-6 flex gap-3 rounded-[1.5rem] p-5 ${status.tone}`}>
         <status.icon className="mt-0.5 h-6 w-6 shrink-0" />
@@ -211,6 +259,7 @@ export default async function TeacherSpacePage({ searchParams }: { searchParams:
         </>
       )}
 
+      <div id="profil" className="scroll-mt-24" />
       <TeacherProfileForm
         gender={user.gender}
         approved={row?.status === "approved"}

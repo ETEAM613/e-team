@@ -11,9 +11,21 @@ import { btn, input } from "@/components/ui";
 
 type Role = "eleve" | "enseignant";
 
-const ROLES: { value: Role; label: string; icon: typeof BookOpen; desc: string }[] = [
-  { value: "eleve", label: "Élève", icon: BookOpen, desc: "J'étudie (et mes enfants)" },
-  { value: "enseignant", label: "Enseignant", icon: GraduationCap, desc: "J'enseigne" },
+const ROLES: { value: Role; label: string; icon: typeof BookOpen; desc: string; next: string }[] = [
+  {
+    value: "eleve",
+    label: "Je veux étudier",
+    icon: BookOpen,
+    desc: "Pour moi et mes enfants",
+    next: "Ensuite : vous choisissez votre enseignant et réservez votre premier cours. Vos cours et vos enfants se trouvent dans « Mon espace élève ».",
+  },
+  {
+    value: "enseignant",
+    label: "Je veux enseigner",
+    icon: GraduationCap,
+    desc: "Rav, enseignant(e)",
+    next: "Ensuite, 3 étapes : 1. votre profil (photo et présentation), 2. vos disponibilités, 3. la validation par l'équipe e-team avant la mise en ligne.",
+  },
 ];
 
 export default function SignupForm({ initialRole, initialGender }: { initialRole: Role; initialGender: Gender | null }) {
@@ -27,7 +39,7 @@ export default function SignupForm({ initialRole, initialGender }: { initialRole
       <h1 className="text-3xl font-extrabold">Créer mon compte</h1>
       <p className="mt-2 text-muted">Gratuit, en moins d&apos;une minute.</p>
 
-      <div className="mt-6 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Type de compte">
+      <div className="mt-6 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Type de compte">
         {ROLES.map(({ value, label, icon: Icon, desc }) => (
           <button
             key={value}
@@ -35,16 +47,19 @@ export default function SignupForm({ initialRole, initialGender }: { initialRole
             role="radio"
             aria-checked={role === value}
             onClick={() => setRole(value)}
-            className={`rounded-2xl border-2 p-3 text-center transition ${
-              role === value ? "border-brand-500 bg-brand-50 text-brand-700" : "border-line hover:border-brand-300"
+            className={`rounded-3xl border-2 p-5 text-center transition ${
+              role === value ? "border-brand-500 bg-brand-50 text-brand-700 shadow-lg shadow-brand-500/15" : "border-line hover:border-brand-300"
             }`}
           >
-            <Icon className="mx-auto h-6 w-6" />
-            <span className="mt-1 block text-sm font-extrabold">{label}</span>
-            <span className="block text-[11px] text-muted">{desc}</span>
+            <span className={`mx-auto grid h-12 w-12 place-items-center rounded-2xl ${role === value ? "bg-brand-500 text-white" : "bg-surface text-ink"}`}>
+              <Icon className="h-6 w-6" />
+            </span>
+            <span className="mt-3 block font-display text-lg font-extrabold leading-tight">{label}</span>
+            <span className="mt-0.5 block text-xs text-muted">{desc}</span>
           </button>
         ))}
       </div>
+      <p className="mt-3 rounded-2xl bg-surface p-3 text-sm text-muted">{ROLES.find((r) => r.value === role)?.next}</p>
 
       <KeepForm action={action} invalid={state?.field} message={state?.error} className="mt-6 space-y-4">
         <input type="hidden" name="role" value={role} />

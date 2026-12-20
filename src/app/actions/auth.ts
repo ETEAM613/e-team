@@ -56,11 +56,28 @@ export async function signup(_: FormState, formData: FormData): Promise<FormStat
   await createSession(id);
   await notify(
     d.email,
-    "Bienvenue sur e-team !",
-    `Bonjour ${d.firstName},
+    d.role === "enseignant" ? "Bienvenue parmi les enseignants e-team !" : "Bienvenue sur e-team !",
+    d.role === "enseignant"
+      ? `Bonjour ${d.firstName},
 
-Votre compte e-team est créé. Choisissez votre enseignant ici :
+Votre compte enseignant est créé. Il reste 3 étapes pour être en ligne :
+
+1. Mon profil : votre photo et votre présentation (c'est ce que les élèves liront pour vous choisir).
+2. Mes disponibilités : les heures où vous pouvez donner cours chaque semaine.
+3. Validation : l'équipe e-team vérifie votre profil puis le met en ligne. Vous êtes prévenu par e-mail.
+
+Commencez ici :
+${siteUrl()}/espace-enseignant
+
+À très vite,
+L'équipe e-team`
+      : `Bonjour ${d.firstName},
+
+Votre compte e-team est créé. Trouvez votre enseignant et réservez votre premier cours ici :
 ${siteUrl()}/enseignants
+
+Votre espace élève (vos cours, vos enfants) :
+${siteUrl()}/mon-compte
 
 À très vite,
 L'équipe e-team`,

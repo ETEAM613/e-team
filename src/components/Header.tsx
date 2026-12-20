@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Heart, Menu, MessageCircle, X } from "lucide-react";
+import { Heart, Menu, MessageCircle, UserRound, X } from "lucide-react";
 import Logo from "./Logo";
 import { logout } from "@/app/actions/auth";
 import type { Gender } from "@/lib/data";
@@ -80,9 +80,9 @@ export default function Header({ user }: { user: HeaderUser }) {
               )}
               <Link
                 href={user.role === "enseignant" ? "/espace-enseignant" : "/mon-compte"}
-                className="rounded-full bg-brand-50 px-4 py-2 text-sm font-bold text-brand-700 hover:bg-brand-100"
+                className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-4 py-2 text-sm font-bold text-brand-700 hover:bg-brand-100"
               >
-                {user.firstName}
+                <UserRound className="h-4 w-4" /> {user.role === "enseignant" ? "Mon espace enseignant" : "Mon espace élève"}
               </Link>
               <form action={logout}>
                 <button className="rounded-full px-4 py-2 text-sm font-semibold text-muted hover:bg-surface">Déconnexion</button>
@@ -90,6 +90,9 @@ export default function Header({ user }: { user: HeaderUser }) {
             </>
           ) : (
             <>
+              <Link href="/devenir-enseignant" className="rounded-full px-3 py-2 text-sm font-semibold text-muted hover:bg-surface hover:text-ink">
+                Devenir enseignant
+              </Link>
               <Link href="/connexion" className="rounded-full px-4 py-2 text-sm font-semibold text-ink hover:bg-surface">
                 Connexion
               </Link>
@@ -152,12 +155,17 @@ export default function Header({ user }: { user: HeaderUser }) {
             {user ? (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <Link
-                  href={user.role === "admin" ? "/admin" : user.role === "enseignant" ? "/espace-enseignant" : "/mon-compte"}
+                  href={user.role === "enseignant" ? "/espace-enseignant" : "/mon-compte"}
                   onClick={() => setOpen(false)}
-                  className={btn.dark}
+                  className={`${btn.dark} col-span-2`}
                 >
-                  {user.role === "admin" ? "Admin" : "Mon compte"}
+                  <UserRound className="h-4 w-4" /> {user.role === "enseignant" ? "Mon espace enseignant" : "Mon espace élève"}
                 </Link>
+                {user.role === "admin" && (
+                  <Link href="/admin" onClick={() => setOpen(false)} className={`${btn.outline} col-span-2`}>
+                    Administration
+                  </Link>
+                )}
                 <form action={logout}>
                   <button className={`${btn.outline} w-full`}>Déconnexion</button>
                 </form>
@@ -169,6 +177,9 @@ export default function Header({ user }: { user: HeaderUser }) {
                 </Link>
                 <Link href="/inscription" onClick={() => setOpen(false)} className={btn.dark}>
                   S&apos;inscrire
+                </Link>
+                <Link href="/devenir-enseignant" onClick={() => setOpen(false)} className="col-span-2 py-2 text-center text-sm font-bold text-brand-600">
+                  Vous enseignez la Torah ? Devenir enseignant →
                 </Link>
               </div>
             )}
