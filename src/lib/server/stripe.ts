@@ -5,8 +5,30 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 //   STRIPE_SECRET_KEY      (sk_test_… puis sk_live_…)
 //   STRIPE_WEBHOOK_SECRET  (whsec_…, fourni par Stripe en créant le webhook)
 
-export const stripeEnabled = () => !!process.env.STRIPE_SECRET_KEY;
-export const stripeTestMode = () => (process.env.STRIPE_SECRET_KEY ?? "").startsWith("sk_test_");
+// Une clé collée dans Hostinger peut contenir un espace ou un retour à la ligne invisible : on les retire.
+const secretKey = () => (process.env.STRIPE_SECRET_KEY ?? "").replace(/\s+/g, "");
+const webhookSecret = () => (process.env.STRIPE_WEBHOOK_SECRET ?? "").replace(/\s+/g, "");
+
+export const stripeEnabled = () => !!secretKey();
+export const stripeTestMode = () => /^(sk|rk)_test_/.test(secretKey());
+
+/** Dernière erreur renvoyée par Stripe (affichée dans l'admin pour diagnostiquer). */
+const g = globalThis as unknown as { __eteamStripeError?: { at: string; path: string; message: string } };
+export const lastStripeError = () => g.__eteamStripeError ?? null;
+
+/** Diagnostic de connexion pour l'admin : type de clé (jamais la clé) et réponse de Stripe. */
+export async function stripeCheck(): Promise<{ ok: boolean; kind: string; message: string }> {
+  const key = secretKey();
+  const kind = key.slice(0, 8) + "… (" + key.length + " caractères)";
+  if (!/^(sk|rk)_(live|test)_/.test(key)) return { ok: false, kind, message: "La clé ne commence pas par sk_live_ ou rk_live_ : ce n'est pas une clé secrète Stripe." };
+  try {
+    await stripe("GET", "customers", { limit: 1 });
+    await stripe("GET", "checkout/sessions", { limit: 1 });
+    return { ok: true, kind, message: "Connexion à Stripe réussie." };
+  } catch (err) {
+    return { ok: false, kind, message: (err as Error).message };
+  }
+}
 
 type Params = Record<string, string | number | boolean | null | undefined>;
 
@@ -17,7 +39,7 @@ export async function stripe<T = Record<string, unknown>>(
   params: Params = {},
   idempotencyKey?: string,
 ): Promise<T> {
-  const key = process.env.STRIPE_SECRET_KEY;
+  const key = secretKey();
   if (!key) throw new Error("Stripe non configuré");
   const body = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null) body.append(k, String(v));
@@ -37,6 +59,7 @@ export async function stripe<T = Record<string, unknown>>(
     const e = new Error(json.error?.message ?? `Stripe ${res.status}`) as Error & { code?: string; raw?: unknown };
     e.code = json.error?.decline_code ?? json.error?.code;
     e.raw = json;
+    g.__eteamStripeError = { at: new Date().toISOString(), path, message: e.message };
     throw e;
   }
   return json;
@@ -44,7 +67,7 @@ export async function stripe<T = Record<string, unknown>>(
 
 /** Vérifie la signature d'un webhook Stripe et renvoie l'événement. */
 export function verifyWebhook(payload: string, header: string | null): { id: string; type: string; data: { object: Record<string, unknown> } } {
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  const secret = webhookSecret();
   if (!secret || !header) throw new Error("Signature absente");
   const parts = Object.fromEntries(header.split(",").map((p) => p.split("=") as [string, string]));
   const t = Number(parts.t);

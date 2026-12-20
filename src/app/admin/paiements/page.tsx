@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, CreditCard } from "lucide-react";
 import { requireAdmin } from "@/lib/server/auth";
-import { stripeEnabled, stripeTestMode } from "@/lib/server/stripe";
+import { lastStripeError, stripeCheck, stripeEnabled, stripeTestMode } from "@/lib/server/stripe";
 import { recentDonations, sponsorLines } from "@/lib/server/payments";
 import { adminChargeNow, adminRetry } from "@/app/actions/payments";
 import { BILLING_CYCLES, eur, formatHours, tierOf } from "@/lib/engagement";
@@ -15,6 +15,8 @@ const KIND: Record<string, string> = { don: "Don", don_mensuel: "Don mensuel", p
 export default async function PaymentsAdminPage() {
   await requireAdmin();
   const enabled = stripeEnabled();
+  const check = enabled ? await stripeCheck() : null;
+  const lastError = lastStripeError();
   const lines = await sponsorLines();
   const donations = await recentDonations(80);
   const paid = donations.filter((d) => d.status === "paid").reduce((s, d) => s + d.amount_cents, 0) / 100;
@@ -32,6 +34,11 @@ export default async function PaymentsAdminPage() {
         <p className="mt-6 rounded-[1.5rem] bg-amber-50 p-5 font-semibold text-amber-800">
           Stripe n&apos;est pas encore branché : ajoutez STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET dans les variables d&apos;environnement Hostinger.
         </p>
+      ) : check && !check.ok ? (
+        <div className="mt-6 rounded-[1.5rem] bg-rose-50 p-5 font-semibold text-rose-800">
+          <p>Stripe refuse la connexion. Clé utilisée : {check.kind}</p>
+          <p className="mt-2 text-sm font-medium">Réponse de Stripe : {check.message}</p>
+        </div>
       ) : stripeTestMode() ? (
         <p className="mt-6 rounded-[1.5rem] bg-sky-50 p-5 font-semibold text-sky-800">
           Mode test Stripe : aucun vrai argent n&apos;est prélevé (carte de test 4242 4242 4242 4242).
@@ -39,6 +46,11 @@ export default async function PaymentsAdminPage() {
       ) : (
         <p className="mt-6 rounded-[1.5rem] bg-emerald-50 p-5 font-semibold text-emerald-800">
           Stripe est en service. Les prélèvements de parrainage partent automatiquement (vérification chaque heure).
+        </p>
+      )}
+      {lastError && (
+        <p className="mt-3 rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
+          Dernière erreur Stripe ({new Date(lastError.at).toLocaleString("fr-FR", { timeZone: "Asia/Jerusalem" })}, {lastError.path}) : {lastError.message}
         </p>
       )}
 
