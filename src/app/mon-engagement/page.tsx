@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CalendarClock, Clock, CreditCard, HeartHandshake, Sparkles } from "lucide-react";
 import { query } from "@/lib/server/db";
 import { stripeEnabled } from "@/lib/server/stripe";
-import { syncCardSession } from "@/lib/server/payments";
+import { failedSponsorDonation, syncCardSession, syncSponsorConfirm } from "@/lib/server/payments";
 import { setBillingCycle, startCardSetup } from "@/app/actions/payments";
 import { requireUser } from "@/lib/server/auth";
 import { engagementOf, monthBounds, studiedMinutes } from "@/lib/server/engagement";
@@ -14,9 +14,14 @@ import EngagementChoice from "./EngagementChoice";
 
 export const metadata: Metadata = { title: "Mon engagement" };
 
-export default async function EngagementPage({ searchParams }: { searchParams: Promise<{ carte?: string }> }) {
+export default async function EngagementPage({ searchParams }: { searchParams: Promise<{ carte?: string; confirme?: string }> }) {
   const user = await requireUser("/mon-engagement");
-  const { carte } = await searchParams;
+  const { carte, confirme } = await searchParams;
+  // Retour après avoir confirmé soi-même un prélèvement de parrainage
+  let paymentConfirmed = false;
+  if (confirme && confirme.startsWith("cs_") && stripeEnabled()) {
+    paymentConfirmed = await syncSponsorConfirm(confirme, user.id).catch(() => false);
+  }
   // Retour de la page Stripe : on enregistre la carte tout de suite (le webhook le fait aussi)
   let cardJustSaved = false;
   if (carte && carte.startsWith("cs_") && stripeEnabled()) {
@@ -32,6 +37,7 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
   }
 
   const info = await engagementOf(user);
+  const failed = info.block === "payment_failed" ? await failedSponsorDonation(user.id) : null;
   const tier = tierOf(info.tier);
   const { start, end } = monthBounds(new Date(nowMs()));
   const minutes = info.engagement === "sponsor" ? await studiedMinutes(user.id, start, end) : 0;
@@ -91,6 +97,11 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
           <CreditCard className="mt-0.5 h-5 w-5 shrink-0" /> Votre carte est enregistrée. Merci ! Aucun montant n&apos;a été débité : vous serez prélevé selon les heures étudiées.
         </p>
       )}
+      {paymentConfirmed && (
+        <p className="mt-8 flex gap-3 rounded-[1.5rem] bg-emerald-50 p-5 font-semibold text-emerald-800">
+          <CreditCard className="mt-0.5 h-5 w-5 shrink-0" /> Merci ! Votre don est réglé et vos réservations sont de nouveau ouvertes.
+        </p>
+      )}
       {carte === "bientot" && (
         <p className="mt-8 rounded-[1.5rem] bg-amber-50 p-5 font-semibold text-amber-800">L&apos;enregistrement de la carte ouvre dans quelques jours.</p>
       )}
@@ -108,8 +119,16 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
             ) : (
               <p className="mt-2 text-amber-900">Aucune carte enregistrée. Enregistrez-la pour continuer à réserver : aucun montant n&apos;est débité à ce moment-là.</p>
             )}
-            {info.block === "payment_failed" && (
-              <p className="mt-3 rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-700">Le dernier prélèvement a échoué. Changez de carte : il sera relancé automatiquement.</p>
+            {info.block === "payment_failed" && failed && (
+              <div className="mt-3 rounded-xl bg-rose-50 p-4 text-sm text-rose-800">
+                <p className="font-semibold">
+                  Le prélèvement de {eur(failed.amount_cents / 100)} ({failed.period}) n&apos;a pas abouti{failed.error ? ` : ${failed.error}` : ""}.
+                </p>
+                <Link href={`/mon-engagement/confirmer/${failed.id}`} className={`${btn.primary} mt-3 !py-2.5 text-sm`}>
+                  Confirmer ce paiement
+                </Link>
+                <p className="mt-2 text-xs">Ou changez de carte ci-dessous : il sera relancé automatiquement.</p>
+              </div>
             )}
             <form action={startCardSetup} className="mt-4">
               <button className={pay?.card_label ? btn.outline : btn.primary}>{pay?.card_label ? "Changer de carte" : "Enregistrer ma carte"}</button>

@@ -31,18 +31,34 @@ export async function ensureCustomer(user: Customerish): Promise<string> {
 /** Page Stripe sécurisée pour enregistrer (ou changer) la carte, sans aucun débit. */
 export async function cardSetupUrl(user: Customerish): Promise<string> {
   const customer = await ensureCustomer(user);
-  const s = await stripe<{ url: string }>("POST", "checkout/sessions", {
+  const base = {
     mode: "setup",
     customer,
     currency: "eur",
     "payment_method_types[0]": "card",
+    // La banque fait valider la carte une fois (code / appli bancaire) au moment de l'enregistrement :
+    // c'est ce qui permet ensuite de prélever sans redemander de code à chaque fois.
+    "payment_method_options[card][request_three_d_secure]": "any",
+    "setup_intent_data[description]": "Parrainage e-team : dons prélevés selon les heures étudiées",
+    // Accord du parrain (mandat) affiché juste au-dessus du bouton de validation
+    "custom_text[submit][message]":
+      "En enregistrant cette carte, vous autorisez l'association e-team à prélever vos dons de parrainage selon les heures étudiées (26 €/h × votre niveau), au rythme que vous avez choisi. Rien n'est débité aujourd'hui. Vous pouvez changer de carte ou arrêter à tout moment depuis « Mon engagement ».",
     locale: "fr",
     "metadata[user_id]": user.id,
     "metadata[purpose]": "carte",
     success_url: `${siteUrl()}/mon-engagement?carte={CHECKOUT_SESSION_ID}`,
     cancel_url: `${siteUrl()}/mon-engagement`,
-  });
-  return s.url;
+  };
+  try {
+    return (await stripe<{ url: string }>("POST", "checkout/sessions", base)).url;
+  } catch (err) {
+    // Filet de sécurité : si Stripe refusait les options supplémentaires, on ouvre quand même la page carte
+    console.error("[e-team] page carte, nouvel essai sans options :", (err as Error).message);
+    const plain: Record<string, string> = { ...base };
+    delete plain["payment_method_options[card][request_three_d_secure]"];
+    delete plain["custom_text[submit][message]"];
+    return (await stripe<{ url: string }>("POST", "checkout/sessions", plain)).url;
+  }
 }
 
 type SetupSession = {
@@ -317,8 +333,27 @@ export async function chargeSponsor(userId: string, force = false): Promise<"pai
   const ids = lessons.map((l) => l.id);
   await execute(`UPDATE lessons SET sponsor_donation_id = ? WHERE sponsor_donation_id IS NULL AND id IN (${ids.map(() => "?").join(",")})`, [donationId, ...ids]);
 
-  const fail = async (message: string) => {
+  const fail = async (message: string, needsAuth = false) => {
     await execute("UPDATE donations SET status = 'failed', error = ? WHERE id = ?", [message.slice(0, 300), donationId]);
+    if (needsAuth) {
+      // Rare : la banque veut une confirmation pour ce prélèvement. Un clic suffit, avec la carte déjà enregistrée.
+      await notify(
+        u.email,
+        "Votre banque demande une confirmation pour votre don de parrainage",
+        `Bonjour ${u.first_name},
+
+Votre banque demande, pour cette fois, de confirmer le prélèvement de votre don de parrainage :
+${eur(amount)} pour ${formatHours(minutes)} d'étude (${label}).
+
+Confirmez-le en un clic ici (votre carte est déjà enregistrée) :
+${siteUrl()}/mon-engagement/confirmer/${donationId}
+
+En attendant, les nouvelles réservations sont en pause.
+
+L'équipe e-team`,
+      );
+      return "failed" as const;
+    }
     await notify(
       u.email,
       "Votre don de parrainage n'a pas pu être prélevé",
@@ -361,9 +396,10 @@ L'équipe e-team`,
       return "paid";
     }
     if (pi.status === "processing") return "pending";
-    return fail("la banque demande une confirmation");
+    return fail("la banque demande une confirmation", true);
   } catch (err) {
     const e = err as Error & { code?: string };
+    if (e.code === "authentication_required") return fail("votre banque demande une confirmation (3-D Secure)", true);
     const reason =
       e.code === "authentication_required"
         ? "votre banque demande une confirmation (3-D Secure)"
@@ -401,4 +437,71 @@ export async function recentDonations(limit = 50) {
     "SELECT id, kind, name, email, amount_cents, status, period, created_at, paid_at, error FROM donations ORDER BY created_at DESC LIMIT ?",
     [limit],
   );
+}
+
+/* ---------------- Confirmation d'un prélèvement par le parrain (banque qui demande un code, carte refusée…) ---------------- */
+
+/** Dernier prélèvement de parrainage échoué d'un parrain (ou null). */
+export async function failedSponsorDonation(userId: string) {
+  const [d] = await query<{ id: string; amount_cents: number; period: string | null; minutes: number | null; error: string | null }>(
+    "SELECT id, amount_cents, period, minutes, error FROM donations WHERE kind = 'parrainage' AND user_id = ? AND status = 'failed' ORDER BY created_at DESC LIMIT 1",
+    [userId],
+  );
+  return d ?? null;
+}
+
+/** Page Stripe pour régler soi-même un prélèvement échoué (la banque peut y demander son code). */
+export async function sponsorConfirmUrl(user: Customerish, donationId: string): Promise<string | null> {
+  const [d] = await query<{ amount_cents: number; period: string | null; status: string }>(
+    "SELECT amount_cents, period, status FROM donations WHERE id = ? AND user_id = ? AND kind = 'parrainage'",
+    [donationId, user.id],
+  );
+  if (!d || d.status !== "failed") return null;
+  const customer = await ensureCustomer(user);
+  const s = await stripe<{ url: string }>("POST", "checkout/sessions", {
+    mode: "payment",
+    customer,
+    locale: "fr",
+    "payment_method_types[0]": "card",
+    "line_items[0][quantity]": 1,
+    "line_items[0][price_data][currency]": "eur",
+    "line_items[0][price_data][unit_amount]": d.amount_cents,
+    "line_items[0][price_data][product_data][name]": `Parrainage e-team · ${d.period ?? "heures d'étude"}`,
+    // La carte utilisée ici devient la carte des prochains prélèvements
+    "payment_intent_data[setup_future_usage]": "off_session",
+    "payment_intent_data[metadata][donation_id]": donationId,
+    "payment_intent_data[description]": `Parrainage e-team · ${d.period ?? ""}`,
+    "metadata[donation_id]": donationId,
+    "metadata[user_id]": user.id,
+    "metadata[purpose]": "parrainage",
+    success_url: `${siteUrl()}/mon-engagement?confirme={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${siteUrl()}/mon-engagement`,
+  });
+  return s.url;
+}
+
+type ConfirmSession = {
+  id: string;
+  status: string;
+  payment_status: string;
+  customer: string | null;
+  metadata: Record<string, string>;
+  payment_intent: { id: string; payment_method: { id: string; card?: { brand?: string; last4?: string } } | null } | null;
+};
+
+/** Après la confirmation : don marqué payé, carte utilisée gardée pour la suite, réservations débloquées. */
+export async function syncSponsorConfirm(sessionId: string, expectedUserId?: string) {
+  const s = await stripe<ConfirmSession>("GET", `checkout/sessions/${encodeURIComponent(sessionId)}`, { "expand[0]": "payment_intent.payment_method" });
+  const id = s.metadata?.donation_id;
+  const userId = s.metadata?.user_id;
+  if (s.metadata?.purpose !== "parrainage" || !id || !userId) return false;
+  if (expectedUserId && userId !== expectedUserId) return false;
+  if (s.status !== "complete" || s.payment_status !== "paid") return false;
+  await markPaid(id, s.payment_intent?.id);
+  const pm = s.payment_intent?.payment_method;
+  if (pm && s.customer) {
+    await stripe("POST", `customers/${s.customer}`, { "invoice_settings[default_payment_method]": pm.id });
+    await execute("UPDATE users SET card_label = ? WHERE id = ?", [cardLabel(pm) ?? "Carte enregistrée", userId]);
+  }
+  return true;
 }

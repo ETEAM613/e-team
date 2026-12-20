@@ -1,6 +1,6 @@
 import { execute, query } from "@/lib/server/db";
 import { verifyWebhook } from "@/lib/server/stripe";
-import { markPaid, recordRecurringDonation, syncCardSession, syncDonationSession } from "@/lib/server/payments";
+import { markPaid, recordRecurringDonation, syncCardSession, syncDonationSession, syncSponsorConfirm } from "@/lib/server/payments";
 import { notify, siteUrl } from "@/lib/server/mail";
 
 // Stripe prévient le site ici (à déclarer dans Stripe : Développeurs → Webhooks → https://e-team.fr/api/stripe/webhook).
@@ -18,6 +18,7 @@ export async function POST(req: Request) {
       case "checkout.session.completed":
       case "checkout.session.async_payment_succeeded":
         if (o.mode === "setup") await syncCardSession(o.id);
+        else if (o.metadata?.purpose === "parrainage") await syncSponsorConfirm(o.id);
         else await syncDonationSession(o.id);
         break;
       case "payment_intent.succeeded":
@@ -27,7 +28,8 @@ export async function POST(req: Request) {
         const id = o.metadata?.donation_id;
         if (id) {
           const err = (o.last_payment_error as { message?: string } | null)?.message ?? "paiement refusé";
-          const res = await execute("UPDATE donations SET status = 'failed', error = ? WHERE id = ? AND status = 'pending'", [err.slice(0, 300), id]);
+          // Les prélèvements de parrainage gèrent eux-mêmes l'échec (e-mail adapté) : rien à faire ici
+          const res = await execute("UPDATE donations SET status = 'failed', error = ? WHERE id = ? AND status = 'pending' AND kind <> 'parrainage'", [err.slice(0, 300), id]);
           if (res.affectedRows === 1) {
             const [d] = await query<{ email: string; name: string }>("SELECT email, name FROM donations WHERE id = ?", [id]);
             if (d) await notify(d.email, "Votre don n'a pas pu être prélevé", `Bonjour ${d.name},\n\nVotre don n'a pas pu être prélevé (${err}).\nMerci de vérifier votre carte ici :\n${siteUrl()}/mon-engagement\n\nL'équipe e-team`);
