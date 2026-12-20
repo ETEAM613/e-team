@@ -1,7 +1,7 @@
 /** Réglages publics du site. */
 
 /** Numéro WhatsApp de l'équipe (format international sans « + » ni espaces, ex. 33612345678). Vide = bouton masqué. */
-export const WHATSAPP_NUMBER = "";
+export const WHATSAPP_NUMBER = "972507482863";
 
 export const whatsappLink = (text = "Bonjour e-team, ") =>
   WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}` : null;
