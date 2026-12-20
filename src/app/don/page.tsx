@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Heart, ShieldCheck } from "lucide-react";
 import PageHero from "@/components/PageHero";
 import { listFunds } from "@/lib/server/funds";
-import { eur } from "@/lib/engagement";
+import { eur, HOUR_RATE, money, type Currency } from "@/lib/engagement";
 import DonationForm from "./DonationForm";
 import { getCurrentUser } from "@/lib/server/auth";
 import { stripeEnabled } from "@/lib/server/stripe";
@@ -16,6 +16,8 @@ export default async function DonatePage({ searchParams }: { searchParams: Promi
   const thanks = merci && merci.startsWith("cs_") && stripeEnabled() ? await syncDonationSession(merci).catch(() => null) : null;
   const funds = await listFunds();
   const user = await getCurrentUser();
+  // Monnaie proposée d'abord selon le pays de la personne (elle peut toujours changer)
+  const defaultCurrency: Currency = user?.timezone === "Asia/Jerusalem" ? "ils" : user?.timezone?.startsWith("America/") ? "usd" : "eur";
 
   return (
     <>
@@ -33,7 +35,7 @@ export default async function DonatePage({ searchParams }: { searchParams: Promi
             <p className="text-2xl font-extrabold">Merci {thanks.name} ! 🙏</p>
             <p className="mt-1">
               {thanks.status === "paid"
-                ? `Votre don de ${eur(thanks.amount_cents / 100)}${thanks.kind === "don_mensuel" ? " par mois" : ""} est bien reçu. Un e-mail de confirmation vous a été envoyé.`
+                ? `Votre don de ${money(thanks.amount_cents / 100, thanks.currency)}${thanks.kind === "don_mensuel" ? " par mois" : ""} est bien reçu. Un e-mail de confirmation vous a été envoyé.`
                 : "Votre don est en cours de validation par votre banque. Vous recevrez un e-mail dès qu’il sera confirmé."}
             </p>
           </div>
@@ -69,6 +71,7 @@ export default async function DonatePage({ searchParams }: { searchParams: Promi
         <DonationForm
           funds={funds.map((f) => ({ id: f.id, title: f.title }))}
           defaults={user ? { name: `${user.firstName} ${user.lastName}`, email: user.email } : undefined}
+          defaultCurrency={defaultCurrency}
         />
         <aside className="space-y-4">
           <div className="rounded-[2rem] border border-line bg-white p-7">
@@ -79,8 +82,10 @@ export default async function DonatePage({ searchParams }: { searchParams: Promi
             </p>
           </div>
           <div className="rounded-[2rem] bg-ink p-7 text-white">
-            <h2 className="text-xl font-extrabold">Une heure d&apos;étude = 26 €</h2>
-            <p className="mt-2 text-white/70">13 € offrent une demi-heure d&apos;étude à un élève qui n&apos;en a pas les moyens.</p>
+            <h2 className="text-xl font-extrabold">Une heure d&apos;étude = {money(HOUR_RATE.eur, "eur")} · {money(HOUR_RATE.usd, "usd")} · {money(HOUR_RATE.ils, "ils")}</h2>
+            <p className="mt-2 text-white/70">
+              {money(HOUR_RATE.eur / 2, "eur")}, {money(HOUR_RATE.usd / 2, "usd")} ou {money(HOUR_RATE.ils / 2, "ils")} offrent une demi-heure d&apos;étude à un élève qui n&apos;en a pas les moyens. Vous payez directement dans votre monnaie, sans frais de conversion.
+            </p>
           </div>
         </aside>
       </div>

@@ -6,7 +6,7 @@ import { getCurrentUser, requireAdmin, requireUser } from "@/lib/server/auth";
 import { execute, query } from "@/lib/server/db";
 import { stripeEnabled } from "@/lib/server/stripe";
 import { cardSetupUrl, chargeSponsor, donationCheckoutUrl, releaseFailedCharges } from "@/lib/server/payments";
-import { BILLING_CYCLES, type BillingCycle } from "@/lib/engagement";
+import { asCurrency, BILLING_CYCLES, CURRENCIES, money, type BillingCycle } from "@/lib/engagement";
 import type { FormState } from "./auth";
 
 /** Ouvre la page sécurisée Stripe pour enregistrer (ou changer) sa carte. */
@@ -25,6 +25,15 @@ export async function setBillingCycle(formData: FormData) {
   revalidatePath("/mon-engagement");
 }
 
+/** Monnaie dans laquelle le parrain est prélevé (euros, dollars ou shekels). */
+export async function setCurrency(formData: FormData) {
+  const user = await requireUser("/mon-engagement");
+  const raw = String(formData.get("currency") ?? "");
+  if (!CURRENCIES.some((c) => c.value === raw)) return;
+  await execute("UPDATE users SET currency = ? WHERE id = ?", [asCurrency(raw), user.id]);
+  revalidatePath("/mon-engagement");
+}
+
 /** Don libre depuis la page Cagnottes : redirige vers le paiement sécurisé Stripe. */
 export async function startDonation(_: FormState, formData: FormData): Promise<FormState> {
   const amount = Math.round(Number(String(formData.get("amount") ?? "").replace(",", ".")) * 100);
@@ -33,9 +42,11 @@ export async function startDonation(_: FormState, formData: FormData): Promise<F
   const email = String(formData.get("email") ?? "").trim().toLowerCase().slice(0, 190);
   const fundId = String(formData.get("fund") ?? "") || null;
   const anonymous = formData.get("anonymous") === "on";
+  const currency = asCurrency(formData.get("currency"));
   const fields = { name, email };
-  if (!amount || amount < 100) return { error: "Le don minimum est de 1 €.", field: "amount", fields };
-  if (amount > 5_000_000) return { error: "Pour un don de plus de 50 000 €, contactez-nous directement.", field: "amount", fields };
+  const max = currency === "ils" ? 20_000_000 : 5_000_000;
+  if (!amount || amount < 100) return { error: `Le don minimum est de ${money(1, currency)}.`, field: "amount", fields };
+  if (amount > max) return { error: `Pour un don de plus de ${money(max / 100, currency)}, contactez-nous directement.`, field: "amount", fields };
   if (name.length < 2) return { error: "Indiquez votre nom (il figurera sur le reçu fiscal).", field: "name", fields };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Indiquez une adresse e-mail valide pour recevoir votre reçu.", field: "email", fields };
   if (!stripeEnabled()) return { error: "Les dons en ligne ouvrent dans quelques jours. Merci de votre patience !", fields };
@@ -48,7 +59,7 @@ export async function startDonation(_: FormState, formData: FormData): Promise<F
   const user = await getCurrentUser();
   let url: string;
   try {
-    url = await donationCheckoutUrl({ amountCents: amount, monthly, fundId: fundTitle ? fundId : null, fundTitle, name, email, anonymous, userId: user?.id ?? null });
+    url = await donationCheckoutUrl({ amountCents: amount, monthly, fundId: fundTitle ? fundId : null, fundTitle, name, email, anonymous, userId: user?.id ?? null, currency });
   } catch (err) {
     console.error("[e-team] don :", err);
     return { error: "Le paiement n'a pas pu s'ouvrir. Réessayez dans un instant.", fields };

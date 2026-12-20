@@ -6,11 +6,25 @@ import { chooseSponsor, requestSponsorship } from "@/app/actions/engagement";
 import KeepForm from "@/components/KeepForm";
 import FormError from "@/components/FormError";
 import { btn, input } from "@/components/ui";
-import { BILLING_CYCLES, eur, HOUR_EUR, TIERS, type BillingCycle, type Engagement } from "@/lib/engagement";
+import { BILLING_CYCLES, CURRENCIES, HOUR_RATE, money, TIERS, type BillingCycle, type Currency, type Engagement } from "@/lib/engagement";
 
-export default function EngagementChoice({ current, currentTier, currentCycle, hasCard }: { current: Engagement; currentTier: number | null; currentCycle: BillingCycle; hasCard: boolean }) {
+export default function EngagementChoice({
+  current,
+  currentTier,
+  currentCycle,
+  currentCurrency,
+  hasCard,
+}: {
+  current: Engagement;
+  currentTier: number | null;
+  currentCycle: BillingCycle;
+  currentCurrency: Currency;
+  hasCard: boolean;
+}) {
   const [mode, setMode] = useState<"sponsor" | "request">(current === "waiting" ? "request" : "sponsor");
   const [tier, setTier] = useState<number>(currentTier ?? 1);
+  const [currency, setCurrency] = useState<Currency>(currentCurrency);
+  const rate = HOUR_RATE[currency];
   const [sState, sAction, sPending] = useActionState(chooseSponsor, undefined);
   const [rState, rAction, rPending] = useActionState(requestSponsorship, undefined);
 
@@ -43,9 +57,27 @@ export default function EngagementChoice({ current, currentTier, currentCycle, h
       {mode === "sponsor" ? (
         <KeepForm action={sAction} invalid={sState?.field} message={sState?.error} className="space-y-4 rounded-[2rem] border border-line bg-white p-6 sm:p-8">
           <input type="hidden" name="tier" value={tier} />
+          {current !== "sponsor" && (
+            <div>
+              <input type="hidden" name="currency" value={currency} />
+              <p className="mb-2 text-sm font-bold">Je suis prélevé en</p>
+              <div className="grid grid-cols-3 gap-1 rounded-full bg-surface p-1 sm:max-w-md">
+                {CURRENCIES.map((c) => (
+                  <button
+                    key={c.value}
+                    type="button"
+                    onClick={() => setCurrency(c.value)}
+                    className={`rounded-full py-2 text-sm font-bold transition ${currency === c.value ? "bg-white shadow-sm" : "text-muted"}`}
+                  >
+                    {c.symbol} {c.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <p className="text-muted">
             Chaque mois, vous offrez à d&apos;autres élèves autant d&apos;heures d&apos;étude que vous en avez suivies — ou 2, 3, 4, 5 fois plus. Base :{" "}
-            <strong className="text-ink">{eur(HOUR_EUR)} l&apos;heure</strong> ({eur(HOUR_EUR / 2)} la demi-heure).
+            <strong className="text-ink">{money(rate, currency)} l&apos;heure</strong> ({money(rate / 2, currency)} la demi-heure).
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" data-field="tier">
             {TIERS.map((t) => (
@@ -59,7 +91,7 @@ export default function EngagementChoice({ current, currentTier, currentCycle, h
                 <span className="mt-3 block font-extrabold">{t.name}</span>
                 <span className="block text-2xl font-extrabold text-brand-600">×{t.level}</span>
                 <span className="mt-1 block text-xs text-muted">{t.desc}</span>
-                <span className="mt-2 block text-xs font-bold">1 h étudiée = {eur(HOUR_EUR * t.level)} offerts</span>
+                <span className="mt-2 block text-xs font-bold">1 h étudiée = {money(rate * t.level, currency)} offerts</span>
               </button>
             ))}
           </div>

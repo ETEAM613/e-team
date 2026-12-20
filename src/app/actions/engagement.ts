@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { requireAdmin, requireUser } from "@/lib/server/auth";
 import { execute, query } from "@/lib/server/db";
 import { adminEmails, notify, siteUrl } from "@/lib/server/mail";
-import { BILLING_CYCLES, formatHours, tierOf } from "@/lib/engagement";
+import { asCurrency, BILLING_CYCLES, formatHours, tierOf } from "@/lib/engagement";
 import { redirect } from "next/navigation";
 import { stripeEnabled } from "@/lib/server/stripe";
 import { cardSetupUrl } from "@/lib/server/payments";
@@ -21,9 +21,11 @@ export async function chooseSponsor(_: FormState, formData: FormData): Promise<F
   const rawCycle = formData.get("cycle");
   const cycle = rawCycle === null ? null : String(rawCycle);
   if (cycle !== null && !BILLING_CYCLES.some((c) => c.value === cycle)) return { error: "Choisissez quand vous souhaitez être prélevé.", field: "cycle" };
+  const rawCurrency = formData.get("currency");
+  const currency = rawCurrency === null ? null : asCurrency(rawCurrency);
   await execute(
-    "UPDATE users SET engagement = 'sponsor', sponsor_tier = ?, billing_cycle = COALESCE(?, billing_cycle), engagement_at = COALESCE(engagement_at, UTC_TIMESTAMP()) WHERE id = ?",
-    [tier.level, cycle, user.id],
+    "UPDATE users SET engagement = 'sponsor', sponsor_tier = ?, billing_cycle = COALESCE(?, billing_cycle), currency = COALESCE(?, currency), engagement_at = COALESCE(engagement_at, UTC_TIMESTAMP()) WHERE id = ?",
+    [tier.level, cycle, currency, user.id],
   );
   revalidatePath("/", "layout");
   // Première fois : on enregistre la carte (empreinte bancaire, aucun débit)

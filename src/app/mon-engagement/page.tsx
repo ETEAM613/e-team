@@ -4,10 +4,10 @@ import { CalendarClock, Clock, CreditCard, HeartHandshake, Sparkles } from "luci
 import { query } from "@/lib/server/db";
 import { stripeEnabled } from "@/lib/server/stripe";
 import { failedSponsorDonation, syncCardSession, syncSponsorConfirm } from "@/lib/server/payments";
-import { setBillingCycle, startCardSetup } from "@/app/actions/payments";
+import { setBillingCycle, setCurrency, startCardSetup } from "@/app/actions/payments";
 import { requireUser } from "@/lib/server/auth";
 import { engagementOf, monthBounds, studiedMinutes } from "@/lib/server/engagement";
-import { BILLING_CYCLES, eur, formatHours, HOUR_EUR, sponsorAmount, tierOf, type BillingCycle } from "@/lib/engagement";
+import { BILLING_CYCLES, CURRENCIES, formatHours, HOUR_RATE, money, sponsorAmount, tierOf, type BillingCycle, type Currency } from "@/lib/engagement";
 import { nowMs } from "@/lib/server/clock";
 import { btn } from "@/components/ui";
 import EngagementChoice from "./EngagementChoice";
@@ -41,9 +41,13 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
   const tier = tierOf(info.tier);
   const { start, end } = monthBounds(new Date(nowMs()));
   const minutes = info.engagement === "sponsor" ? await studiedMinutes(user.id, start, end) : 0;
-  const [pay] = await query<{ card_label: string | null; billing_cycle: BillingCycle }>("SELECT card_label, billing_cycle FROM users WHERE id = ?", [user.id]);
-  const history = await query<{ id: string; amount_cents: number; status: string; period: string | null; kind: string; created_at: Date; error: string | null }>(
-    "SELECT id, amount_cents, status, period, kind, created_at, error FROM donations WHERE user_id = ? ORDER BY created_at DESC LIMIT 24",
+  const [pay] = await query<{ card_label: string | null; billing_cycle: BillingCycle; currency: Currency }>(
+    "SELECT card_label, billing_cycle, currency FROM users WHERE id = ?",
+    [user.id],
+  );
+  const cur: Currency = pay?.currency ?? "eur";
+  const history = await query<{ id: string; amount_cents: number; currency: Currency; status: string; period: string | null; kind: string; created_at: Date; error: string | null }>(
+    "SELECT id, amount_cents, currency, status, period, kind, created_at, error FROM donations WHERE user_id = ? ORDER BY created_at DESC LIMIT 24",
     [user.id],
   );
   const cycle = BILLING_CYCLES.find((c) => c.value === (pay?.billing_cycle ?? "month"))!;
@@ -82,11 +86,11 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
             </div>
             <div className="rounded-2xl bg-brand-50 p-4">
               <p className="text-xs font-bold uppercase text-brand-700">Votre don pour ce mois</p>
-              <p className="mt-1 text-xl font-extrabold text-brand-700">{eur(sponsorAmount(minutes, tier.level))}</p>
+              <p className="mt-1 text-xl font-extrabold text-brand-700">{money(sponsorAmount(minutes, tier.level, cur), cur)}</p>
             </div>
           </div>
           <p className="mt-3 text-xs text-muted">
-            Base : {eur(HOUR_EUR)} par heure d&apos;étude ({eur(HOUR_EUR / 2)} la demi-heure). Les cours de vos enfants comptent aussi. Un reçu fiscal vous sera envoyé
+            Base : {money(HOUR_RATE[cur], cur)} par heure d&apos;étude ({money(HOUR_RATE[cur] / 2, cur)} la demi-heure). Les cours de vos enfants comptent aussi. Un reçu fiscal vous sera envoyé
             pour chaque don.
           </p>
         </section>
@@ -122,7 +126,7 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
             {info.block === "payment_failed" && failed && (
               <div className="mt-3 rounded-xl bg-rose-50 p-4 text-sm text-rose-800">
                 <p className="font-semibold">
-                  Le prélèvement de {eur(failed.amount_cents / 100)} ({failed.period}) n&apos;a pas abouti{failed.error ? ` : ${failed.error}` : ""}.
+                  Le prélèvement de {money(failed.amount_cents / 100, failed.currency)} ({failed.period}) n&apos;a pas abouti{failed.error ? ` : ${failed.error}` : ""}.
                 </p>
                 <Link href={`/mon-engagement/confirmer/${failed.id}`} className={`${btn.primary} mt-3 !py-2.5 text-sm`}>
                   Confirmer ce paiement
@@ -151,6 +155,20 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
                 </button>
               ))}
             </form>
+            <p className="mt-6 text-sm font-bold">Monnaie de prélèvement</p>
+            <p className="mt-1 text-sm text-muted">Vous êtes prélevé directement dans cette monnaie, sans frais de conversion.</p>
+            <form action={setCurrency} className="mt-3 flex flex-wrap gap-2">
+              {CURRENCIES.map((c) => (
+                <button
+                  key={c.value}
+                  name="currency"
+                  value={c.value}
+                  className={`rounded-full px-4 py-2 text-sm font-bold transition ${c.value === cur ? "bg-brand-500 text-white" : "bg-surface hover:bg-brand-50"}`}
+                >
+                  {c.symbol} {c.label} · {money(HOUR_RATE[c.value], c.value)}/h
+                </button>
+              ))}
+            </form>
           </div>
         </section>
       )}
@@ -163,7 +181,7 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
               <li key={h.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
                 <span className="w-28 text-muted">{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(h.created_at)}</span>
                 <span className="flex-1">{h.kind === "parrainage" ? `Parrainage · ${h.period ?? ""}` : h.kind === "don_mensuel" ? "Don mensuel" : "Don"}</span>
-                <strong>{eur(h.amount_cents / 100)}</strong>
+                <strong>{money(h.amount_cents / 100, h.currency)}</strong>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${h.status === "paid" ? "bg-emerald-50 text-emerald-700" : h.status === "failed" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700"}`}
                   title={h.error ?? undefined}
@@ -202,7 +220,7 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
           {info.engagement === "none" && !info.firstDone && (
             <p className="mt-2 text-sm text-muted">Rien ne presse : vous pourrez choisir après votre premier cours.</p>
           )}
-          <EngagementChoice current={info.engagement} currentTier={info.tier} currentCycle={pay?.billing_cycle ?? "month"} hasCard={!!pay?.card_label} />
+          <EngagementChoice current={info.engagement} currentTier={info.tier} currentCycle={pay?.billing_cycle ?? "month"} currentCurrency={cur} hasCard={!!pay?.card_label} />
         </section>
       )}
     </div>

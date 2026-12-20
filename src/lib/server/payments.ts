@@ -4,11 +4,11 @@ import { execute, query } from "./db";
 import { migrate } from "./migrate";
 import { notify, siteUrl } from "./mail";
 import { cardLabel, stripe } from "./stripe";
-import { eur, formatHours, sponsorAmount, tierOf, type BillingCycle } from "@/lib/engagement";
+import { asCurrency, formatHours, HOUR_RATE, money, sponsorAmount, tierOf, TO_EUR, type BillingCycle, type Currency } from "@/lib/engagement";
 
 // Paiements e-team (tout versement est un don à l'association) :
 //  1. Le parrain enregistre sa carte une fois (« empreinte bancaire » via Stripe Checkout, rien n'est débité).
-//  2. Le serveur prélève automatiquement (après chaque cours, chaque semaine ou chaque mois, au choix du parrain) : heures étudiées × 26 €/h × niveau.
+//  2. Le serveur prélève automatiquement (après chaque cours, chaque semaine ou chaque mois, au choix du parrain) : heures étudiées × tarif horaire (26 €, 30 $ ou 100 ₪) × niveau, dans la monnaie choisie.
 //  3. Dons libres (ponctuels ou mensuels) depuis la page « Cagnottes ».
 
 type Customerish = { id: string; email: string; firstName: string; lastName: string };
@@ -31,10 +31,12 @@ export async function ensureCustomer(user: Customerish): Promise<string> {
 /** Page Stripe sécurisée pour enregistrer (ou changer) la carte, sans aucun débit. */
 export async function cardSetupUrl(user: Customerish): Promise<string> {
   const customer = await ensureCustomer(user);
+  const [u] = await query<{ currency: Currency }>("SELECT currency FROM users WHERE id = ?", [user.id]);
+  const currency = asCurrency(u?.currency);
   const base = {
     mode: "setup",
     customer,
-    currency: "eur",
+    currency,
     "payment_method_types[0]": "card",
     // La banque fait valider la carte une fois (code / appli bancaire) au moment de l'enregistrement :
     // c'est ce qui permet ensuite de prélever sans redemander de code à chaque fois.
@@ -42,7 +44,7 @@ export async function cardSetupUrl(user: Customerish): Promise<string> {
     "setup_intent_data[description]": "Parrainage e-team : dons prélevés selon les heures étudiées",
     // Accord du parrain (mandat) affiché juste au-dessus du bouton de validation
     "custom_text[submit][message]":
-      "En enregistrant cette carte, vous autorisez l'association e-team à prélever vos dons de parrainage selon les heures étudiées (26 €/h × votre niveau), au rythme que vous avez choisi. Rien n'est débité aujourd'hui. Vous pouvez changer de carte ou arrêter à tout moment depuis « Mon engagement ».",
+      `En enregistrant cette carte, vous autorisez l'association e-team à prélever vos dons de parrainage selon les heures étudiées (${money(HOUR_RATE[currency], currency)} de l'heure × votre niveau), au rythme que vous avez choisi. Rien n'est débité aujourd'hui. Vous pouvez changer de carte ou arrêter à tout moment depuis « Mon engagement ».`,
     locale: "fr",
     "metadata[user_id]": user.id,
     "metadata[purpose]": "carte",
@@ -99,22 +101,23 @@ export async function donationCheckoutUrl(d: {
   email: string;
   anonymous: boolean;
   userId: string | null;
+  currency: Currency;
 }): Promise<string> {
   await migrate();
   const id = randomUUID();
   await execute(
-    "INSERT INTO donations (id, kind, user_id, name, email, fund_id, amount_cents, anonymous) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-    [id, d.monthly ? "don_mensuel" : "don", d.userId, d.name, d.email, d.fundId, d.amountCents, d.anonymous ? 1 : 0],
+    "INSERT INTO donations (id, kind, user_id, name, email, fund_id, amount_cents, anonymous, currency) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [id, d.monthly ? "don_mensuel" : "don", d.userId, d.name, d.email, d.fundId, d.amountCents, d.anonymous ? 1 : 0, d.currency],
   );
   const label = d.fundTitle ? `Don à e-team · ${d.fundTitle}` : "Don à l'association e-team";
   const s = await stripe<{ id: string; url: string }>("POST", "checkout/sessions", {
     mode: d.monthly ? "subscription" : "payment",
     customer_email: d.email,
     locale: "fr",
-    // Toujours en euros : pas de conversion en devise locale (et ses ~4 % de frais) proposée au donateur
+    // Payé dans la monnaie choisie sur e-team : Stripe ne propose pas d'autre conversion (et ses ~4 % de frais)
     "adaptive_pricing[enabled]": false,
     "line_items[0][quantity]": 1,
-    "line_items[0][price_data][currency]": "eur",
+    "line_items[0][price_data][currency]": d.currency,
     "line_items[0][price_data][unit_amount]": d.amountCents,
     "line_items[0][price_data][product_data][name]": label,
     ...(d.monthly ? { "line_items[0][price_data][recurring][interval]": "month", "subscription_data[metadata][donation_id]": id } : {}),
@@ -138,8 +141,8 @@ export async function syncDonationSession(sessionId: string) {
   if (s.status === "complete" && s.payment_status === "paid") {
     await markPaid(id, s.subscription ?? s.id);
   }
-  const [row] = await query<{ amount_cents: number; kind: string; status: string; name: string }>(
-    "SELECT amount_cents, kind, status, name FROM donations WHERE id = ?",
+  const [row] = await query<{ amount_cents: number; kind: string; status: string; name: string; currency: Currency }>(
+    "SELECT amount_cents, kind, status, name, currency FROM donations WHERE id = ?",
     [id],
   );
   return row ?? null;
@@ -152,13 +155,14 @@ export async function markPaid(donationId: string, stripeId?: string) {
     [stripeId ?? null, donationId],
   );
   if (res.affectedRows !== 1) return;
-  const [d] = await query<{ kind: string; name: string; email: string; fund_id: string | null; amount_cents: number; period: string | null; minutes: number | null; tier: number | null }>(
-    "SELECT kind, name, email, fund_id, amount_cents, period, minutes, tier FROM donations WHERE id = ?",
+  const [d] = await query<{ kind: string; name: string; email: string; fund_id: string | null; amount_cents: number; period: string | null; minutes: number | null; tier: number | null; currency: Currency }>(
+    "SELECT kind, name, email, fund_id, amount_cents, period, minutes, tier, currency FROM donations WHERE id = ?",
     [donationId],
   );
   if (!d) return;
-  const amount = eur(d.amount_cents / 100);
-  if (d.fund_id) await execute("UPDATE funds SET raised_eur = raised_eur + ? WHERE id = ?", [Math.round(d.amount_cents / 100), d.fund_id]);
+  const amount = money(d.amount_cents / 100, d.currency);
+  // Les cagnottes sont suivies en euros (équivalent approximatif pour les dons en dollars ou en shekels)
+  if (d.fund_id) await execute("UPDATE funds SET raised_eur = raised_eur + ? WHERE id = ?", [Math.round((d.amount_cents / 100) * TO_EUR[d.currency]), d.fund_id]);
   const detail =
     d.kind === "parrainage"
       ? `Votre parrainage (${d.period}) : ${formatHours(d.minutes ?? 0)} d'étude × ${tierOf(d.tier)?.name ?? ""} (×${d.tier}).`
@@ -182,8 +186,8 @@ L'équipe e-team`,
 
 /** Paiement d'un mois suivant pour un don mensuel (webhook invoice.paid). */
 export async function recordRecurringDonation(subscriptionId: string, invoiceId: string, amountCents: number) {
-  const [orig] = await query<{ user_id: string | null; name: string; email: string; fund_id: string | null; anonymous: number }>(
-    "SELECT user_id, name, email, fund_id, anonymous FROM donations WHERE stripe_id = ? AND kind = 'don_mensuel' ORDER BY created_at LIMIT 1",
+  const [orig] = await query<{ user_id: string | null; name: string; email: string; fund_id: string | null; anonymous: number; currency: Currency }>(
+    "SELECT user_id, name, email, fund_id, anonymous, currency FROM donations WHERE stripe_id = ? AND kind = 'don_mensuel' ORDER BY created_at LIMIT 1",
     [subscriptionId],
   );
   if (!orig) return;
@@ -191,8 +195,8 @@ export async function recordRecurringDonation(subscriptionId: string, invoiceId:
   if (exists) return;
   const id = randomUUID();
   await execute(
-    "INSERT INTO donations (id, kind, user_id, name, email, fund_id, amount_cents, anonymous, stripe_id) VALUES (?, 'don_mensuel', ?, ?, ?, ?, ?, ?, ?)",
-    [id, orig.user_id, orig.name, orig.email, orig.fund_id, amountCents, orig.anonymous, invoiceId],
+    "INSERT INTO donations (id, kind, user_id, name, email, fund_id, amount_cents, anonymous, stripe_id, currency) VALUES (?, 'don_mensuel', ?, ?, ?, ?, ?, ?, ?, ?)",
+    [id, orig.user_id, orig.name, orig.email, orig.fund_id, amountCents, orig.anonymous, invoiceId, orig.currency],
   );
   await markPaid(id);
 }
@@ -246,6 +250,7 @@ export type SponsorLine = {
   /** À prélever maintenant (selon le rythme). */
   dueMinutes: number;
   dueAmount: number;
+  currency: Currency;
   /** Cours terminés pas encore prélevés (tous). */
   openMinutes: number;
   lastStatus: "paid" | "pending" | "failed" | null;
@@ -255,8 +260,8 @@ export type SponsorLine = {
 /** Situation de chaque parrain (administration). */
 export async function sponsorLines(): Promise<SponsorLine[]> {
   await migrate();
-  const users = await query<{ id: string; first_name: string; last_name: string; email: string; sponsor_tier: number | null; card_label: string | null; billing_cycle: BillingCycle }>(
-    "SELECT id, first_name, last_name, email, sponsor_tier, card_label, billing_cycle FROM users WHERE engagement = 'sponsor' ORDER BY last_name, first_name",
+  const users = await query<{ id: string; first_name: string; last_name: string; email: string; sponsor_tier: number | null; card_label: string | null; billing_cycle: BillingCycle; currency: Currency }>(
+    "SELECT id, first_name, last_name, email, sponsor_tier, card_label, billing_cycle, currency FROM users WHERE engagement = 'sponsor' ORDER BY last_name, first_name",
   );
   const lines: SponsorLine[] = [];
   for (const u of users) {
@@ -276,7 +281,8 @@ export async function sponsorLines(): Promise<SponsorLine[]> {
       cycle: u.billing_cycle,
       card: u.card_label,
       dueMinutes,
-      dueAmount: sponsorAmount(dueMinutes, tier),
+      dueAmount: sponsorAmount(dueMinutes, tier, u.currency),
+      currency: u.currency,
       openMinutes: open.reduce((s, l) => s + Number(l.minutes), 0),
       lastStatus: last?.status ?? null,
       lastError: last?.error ?? null,
@@ -310,8 +316,8 @@ export async function releaseFailedCharges(userId: string) {
  */
 export async function chargeSponsor(userId: string, force = false): Promise<"paid" | "pending" | "failed" | "skipped"> {
   await migrate();
-  const [u] = await query<{ first_name: string; last_name: string; email: string; sponsor_tier: number | null; card_label: string | null; billing_cycle: BillingCycle; stripe_customer_id: string | null; engagement: string }>(
-    "SELECT first_name, last_name, email, sponsor_tier, card_label, billing_cycle, stripe_customer_id, engagement FROM users WHERE id = ?",
+  const [u] = await query<{ first_name: string; last_name: string; email: string; sponsor_tier: number | null; card_label: string | null; billing_cycle: BillingCycle; stripe_customer_id: string | null; engagement: string; currency: Currency }>(
+    "SELECT first_name, last_name, email, sponsor_tier, card_label, billing_cycle, stripe_customer_id, engagement, currency FROM users WHERE id = ?",
     [userId],
   );
   if (!u || u.engagement !== "sponsor" || !u.card_label || !u.stripe_customer_id) return "skipped";
@@ -323,7 +329,8 @@ export async function chargeSponsor(userId: string, force = false): Promise<"pai
   if (!lessons.length) return "skipped";
   const tier = u.sponsor_tier ?? 1;
   const minutes = lessons.reduce((s, l) => s + Number(l.minutes), 0);
-  const amount = sponsorAmount(minutes, tier);
+  const currency = asCurrency(u.currency);
+  const amount = sponsorAmount(minutes, tier, currency);
   const amountCents = Math.round(amount * 100);
   if (amountCents < 100) return "skipped";
 
@@ -334,8 +341,8 @@ export async function chargeSponsor(userId: string, force = false): Promise<"pai
   // On « réserve » les cours pour ce don : impossible de les prélever deux fois
   const donationId = randomUUID();
   await execute(
-    "INSERT INTO donations (id, kind, user_id, name, email, amount_cents, period, minutes, tier) VALUES (?, 'parrainage', ?, ?, ?, ?, ?, ?, ?)",
-    [donationId, userId, `${u.first_name} ${u.last_name}`, u.email, amountCents, label, minutes, tier],
+    "INSERT INTO donations (id, kind, user_id, name, email, amount_cents, period, minutes, tier, currency) VALUES (?, 'parrainage', ?, ?, ?, ?, ?, ?, ?, ?)",
+    [donationId, userId, `${u.first_name} ${u.last_name}`, u.email, amountCents, label, minutes, tier, currency],
   );
   const ids = lessons.map((l) => l.id);
   await execute(`UPDATE lessons SET sponsor_donation_id = ? WHERE sponsor_donation_id IS NULL AND id IN (${ids.map(() => "?").join(",")})`, [donationId, ...ids]);
@@ -350,7 +357,7 @@ export async function chargeSponsor(userId: string, force = false): Promise<"pai
         `Bonjour ${u.first_name},
 
 Votre banque demande, pour cette fois, de confirmer le prélèvement de votre don de parrainage :
-${eur(amount)} pour ${formatHours(minutes)} d'étude (${label}).
+${money(amount, currency)} pour ${formatHours(minutes)} d'étude (${label}).
 
 Confirmez-le en un clic ici (votre carte est déjà enregistrée) :
 ${siteUrl()}/mon-engagement/confirmer/${donationId}
@@ -366,7 +373,7 @@ L'équipe e-team`,
       "Votre don de parrainage n'a pas pu être prélevé",
       `Bonjour ${u.first_name},
 
-Nous n'avons pas pu prélever votre don de parrainage (${eur(amount)} pour ${formatHours(minutes)} d'étude, ${label}).
+Nous n'avons pas pu prélever votre don de parrainage (${money(amount, currency)} pour ${formatHours(minutes)} d'étude, ${label}).
 Raison : ${message}
 
 Merci de vérifier ou de changer votre carte ici (le prélèvement sera relancé automatiquement) :
@@ -386,7 +393,7 @@ L'équipe e-team`,
       "payment_intents",
       {
         amount: amountCents,
-        currency: "eur",
+        currency,
         customer: u.stripe_customer_id,
         payment_method: pm,
         off_session: true,
@@ -440,8 +447,8 @@ export async function runSponsorBilling() {
 /** Derniers versements (administration). */
 export async function recentDonations(limit = 50) {
   await migrate();
-  return query<{ id: string; kind: string; name: string; email: string; amount_cents: number; status: string; period: string | null; created_at: Date; paid_at: Date | null; error: string | null }>(
-    "SELECT id, kind, name, email, amount_cents, status, period, created_at, paid_at, error FROM donations ORDER BY created_at DESC LIMIT ?",
+  return query<{ id: string; kind: string; name: string; email: string; amount_cents: number; currency: Currency; status: string; period: string | null; created_at: Date; paid_at: Date | null; error: string | null }>(
+    "SELECT id, kind, name, email, amount_cents, currency, status, period, created_at, paid_at, error FROM donations ORDER BY created_at DESC LIMIT ?",
     [limit],
   );
 }
@@ -450,8 +457,8 @@ export async function recentDonations(limit = 50) {
 
 /** Dernier prélèvement de parrainage échoué d'un parrain (ou null). */
 export async function failedSponsorDonation(userId: string) {
-  const [d] = await query<{ id: string; amount_cents: number; period: string | null; minutes: number | null; error: string | null }>(
-    "SELECT id, amount_cents, period, minutes, error FROM donations WHERE kind = 'parrainage' AND user_id = ? AND status = 'failed' ORDER BY created_at DESC LIMIT 1",
+  const [d] = await query<{ id: string; amount_cents: number; currency: Currency; period: string | null; minutes: number | null; error: string | null }>(
+    "SELECT id, amount_cents, currency, period, minutes, error FROM donations WHERE kind = 'parrainage' AND user_id = ? AND status = 'failed' ORDER BY created_at DESC LIMIT 1",
     [userId],
   );
   return d ?? null;
@@ -459,8 +466,8 @@ export async function failedSponsorDonation(userId: string) {
 
 /** Page Stripe pour régler soi-même un prélèvement échoué (la banque peut y demander son code). */
 export async function sponsorConfirmUrl(user: Customerish, donationId: string): Promise<string | null> {
-  const [d] = await query<{ amount_cents: number; period: string | null; status: string }>(
-    "SELECT amount_cents, period, status FROM donations WHERE id = ? AND user_id = ? AND kind = 'parrainage'",
+  const [d] = await query<{ amount_cents: number; currency: Currency; period: string | null; status: string }>(
+    "SELECT amount_cents, currency, period, status FROM donations WHERE id = ? AND user_id = ? AND kind = 'parrainage'",
     [donationId, user.id],
   );
   if (!d || d.status !== "failed") return null;
@@ -473,7 +480,7 @@ export async function sponsorConfirmUrl(user: Customerish, donationId: string): 
     "adaptive_pricing[enabled]": false,
     "payment_method_types[0]": "card",
     "line_items[0][quantity]": 1,
-    "line_items[0][price_data][currency]": "eur",
+    "line_items[0][price_data][currency]": d.currency,
     "line_items[0][price_data][unit_amount]": d.amount_cents,
     "line_items[0][price_data][product_data][name]": `Parrainage e-team · ${d.period ?? "heures d'étude"}`,
     // La carte utilisée ici devient la carte des prochains prélèvements

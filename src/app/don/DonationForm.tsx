@@ -6,24 +6,53 @@ import KeepForm from "@/components/KeepForm";
 import FormError from "@/components/FormError";
 import { startDonation } from "@/app/actions/payments";
 import { input } from "@/components/ui";
+import { CURRENCIES, DONATION_HOURS, donationPresets, formatHours, HOUR_RATE, money, type Currency } from "@/lib/engagement";
 
-const AMOUNTS = [18, 36, 80, 180, 360];
-const HALF_HOUR_EUR = 13; // une demi-heure d'étude
-
-export default function DonationForm({ funds, defaults }: { funds: { id: string; title: string }[]; defaults?: { name: string; email: string } }) {
+export default function DonationForm({
+  funds,
+  defaults,
+  defaultCurrency = "eur",
+}: {
+  funds: { id: string; title: string }[];
+  defaults?: { name: string; email: string };
+  defaultCurrency?: Currency;
+}) {
   const [state, action, pending] = useActionState(startDonation, undefined);
-  const [amount, setAmount] = useState(80);
+  const [currency, setCurrency] = useState<Currency>(defaultCurrency);
+  const [amount, setAmount] = useState(donationPresets(defaultCurrency)[1]);
   const [custom, setCustom] = useState("");
   const [monthly, setMonthly] = useState(false);
 
+  const symbol = CURRENCIES.find((c) => c.value === currency)?.symbol ?? "€";
   const value = custom ? Math.max(0, Number(custom) || 0) : amount;
-  const halfHours = Math.floor(value / HALF_HOUR_EUR);
+  // Une demi-heure d'étude = la moitié du tarif horaire dans la monnaie choisie
+  const halfHours = Math.floor(value / (HOUR_RATE[currency] / 2));
   const offered = halfHours >= 2 ? `${Math.floor(halfHours / 2)} h${halfHours % 2 ? " 30" : ""}` : `${halfHours * 30} min`;
 
   return (
     <KeepForm action={action} invalid={state?.field} message={state?.error} className="rounded-[2rem] border border-line bg-white p-7 sm:p-9">
       <input type="hidden" name="amount" value={value} />
       <input type="hidden" name="monthly" value={monthly ? "1" : "0"} />
+      <input type="hidden" name="currency" value={currency} />
+
+      {/* Monnaie : le don est payé directement dans cette monnaie, sans conversion */}
+      <p className="text-sm font-bold">Je donne en</p>
+      <div className="mt-2 mb-6 grid grid-cols-3 gap-1 rounded-full bg-surface p-1">
+        {CURRENCIES.map((c) => (
+          <button
+            key={c.value}
+            type="button"
+            onClick={() => {
+              setCurrency(c.value);
+              setAmount(donationPresets(c.value)[1]);
+              setCustom("");
+            }}
+            className={`rounded-full py-2.5 text-sm font-bold transition ${currency === c.value ? "bg-white shadow-sm" : "text-muted"}`}
+          >
+            {c.symbol} {c.label}
+          </button>
+        ))}
+      </div>
       {funds.length > 0 && (
         <label className="mb-6 block">
           <span className="mb-1.5 block text-sm font-bold">Je soutiens la cagnotte</span>
@@ -49,7 +78,7 @@ export default function DonationForm({ funds, defaults }: { funds: { id: string;
 
       <p className="mt-7 font-bold" data-field="amount">Montant</p>
       <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
-        {AMOUNTS.map((a) => (
+        {donationPresets(currency).map((a, i) => (
           <button
             key={a}
             type="button"
@@ -61,7 +90,10 @@ export default function DonationForm({ funds, defaults }: { funds: { id: string;
               !custom && amount === a ? "bg-gradient-to-br from-pink-500 to-rose-500 text-white shadow-lg shadow-pink-500/30" : "bg-surface hover:bg-pink-50"
             }`}
           >
-            {a} €
+            {money(a, currency)}
+            <span className={`mt-0.5 block font-sans text-xs font-semibold ${!custom && amount === a ? "text-white/85" : "text-muted"}`}>
+              {formatHours(DONATION_HOURS[i] * 60)}
+            </span>
           </button>
         ))}
       </div>
@@ -73,14 +105,14 @@ export default function DonationForm({ funds, defaults }: { funds: { id: string;
           inputMode="numeric"
           value={custom}
           onChange={(e) => setCustom(e.target.value)}
-          placeholder="Autre montant (€)"
+          placeholder={`Autre montant (${symbol})`}
           className={input}
         />
       </label>
 
       <div className="mt-6 rounded-2xl bg-gradient-to-br from-pink-50 to-orange-50 p-5 ring-1 ring-pink-100">
         <p className="font-display text-2xl font-extrabold text-rose-600">
-          = {offered} d&apos;étude offerte{halfHours > 1 ? "s" : ""}
+          = {offered} d&apos;étude offerte{halfHours > 2 ? "s" : ""}
           {monthly ? " chaque mois" : ""}
         </p>
         <p className="mt-1 text-sm text-muted">à un élève qui n&apos;en a pas les moyens</p>
@@ -107,7 +139,7 @@ export default function DonationForm({ funds, defaults }: { funds: { id: string;
         disabled={value <= 0 || pending}
         className="mt-7 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 px-6 py-4 text-lg font-bold text-white shadow-lg shadow-pink-500/30 transition hover:brightness-110 disabled:opacity-50"
       >
-        <Heart className="h-5 w-5 fill-white" /> {pending ? "Ouverture du paiement sécurisé…" : `Donner ${value} €${monthly ? " / mois" : ""}`}
+        <Heart className="h-5 w-5 fill-white" /> {pending ? "Ouverture du paiement sécurisé…" : `Donner ${money(value, currency)}${monthly ? " / mois" : ""}`}
       </button>
       <p className="mt-3 text-center text-xs text-muted">
         Paiement sécurisé par Stripe · don à l&apos;association · reçu fiscal envoyé par e-mail{monthly ? " · don mensuel arrêtable à tout moment" : ""}

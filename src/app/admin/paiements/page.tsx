@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/server/auth";
 import { lastStripeError, stripeCheck, stripeEnabled, stripeTestMode } from "@/lib/server/stripe";
 import { recentDonations, sponsorLines } from "@/lib/server/payments";
 import { adminChargeNow, adminRetry } from "@/app/actions/payments";
-import { BILLING_CYCLES, eur, formatHours, tierOf } from "@/lib/engagement";
+import { BILLING_CYCLES, eur, formatHours, money, sponsorAmount, tierOf, TO_EUR } from "@/lib/engagement";
 
 export const metadata: Metadata = { title: "Paiements et dons" };
 
@@ -19,7 +19,8 @@ export default async function PaymentsAdminPage() {
   const lastError = lastStripeError();
   const lines = await sponsorLines();
   const donations = await recentDonations(80);
-  const paid = donations.filter((d) => d.status === "paid").reduce((s, d) => s + d.amount_cents, 0) / 100;
+  // Total en euros (équivalent approximatif pour les dons en dollars ou en shekels)
+  const paid = Math.round(donations.filter((d) => d.status === "paid").reduce((s, d) => s + (d.amount_cents / 100) * TO_EUR[d.currency], 0));
 
   return (
     <div className="container-page max-w-6xl py-12">
@@ -87,8 +88,8 @@ export default async function PaymentsAdminPage() {
                     <td className="p-3">{BILLING_CYCLES.find((c) => c.value === l.cycle)?.label}</td>
                     <td className="p-3">{l.card ?? <span className="font-bold text-amber-700">aucune</span>}</td>
                     <td className="p-3">
-                      {formatHours(l.openMinutes)} · <strong>{eur(Math.round((l.openMinutes / 60) * 26 * l.tier * 100) / 100)}</strong>
-                      {l.dueMinutes > 0 && <span className="block text-xs text-brand-600">dont {eur(l.dueAmount)} à prélever maintenant</span>}
+                      {formatHours(l.openMinutes)} · <strong>{money(sponsorAmount(l.openMinutes, l.tier, l.currency), l.currency)}</strong>
+                      {l.dueMinutes > 0 && <span className="block text-xs text-brand-600">dont {money(l.dueAmount, l.currency)} à prélever maintenant</span>}
                     </td>
                     <td className="p-3">
                       {l.lastStatus === "paid" && <span className="font-bold text-emerald-700">Réussi</span>}
@@ -118,7 +119,7 @@ export default async function PaymentsAdminPage() {
 
       <section className="mt-10">
         <h2 className="text-2xl font-extrabold">Derniers versements</h2>
-        <p className="mt-1 text-sm text-muted">Total reçu (versements affichés) : <strong className="text-ink">{eur(paid)}</strong></p>
+        <p className="mt-1 text-sm text-muted">Total reçu (versements affichés, en équivalent euros) : <strong className="text-ink">≈ {eur(paid)}</strong></p>
         {donations.length === 0 ? (
           <p className="mt-4 rounded-2xl bg-surface p-5 text-muted">Aucun versement pour le moment.</p>
         ) : (
@@ -131,7 +132,7 @@ export default async function PaymentsAdminPage() {
                   {d.name} <span className="text-muted">· {d.email}</span>
                   {d.period && <span className="block text-xs text-muted">{d.period}</span>}
                 </span>
-                <strong>{eur(d.amount_cents / 100)}</strong>
+                <strong>{money(d.amount_cents / 100, d.currency)}</strong>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${d.status === "paid" ? "bg-emerald-50 text-emerald-700" : d.status === "failed" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700"}`}
                   title={d.error ?? undefined}

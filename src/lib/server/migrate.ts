@@ -360,6 +360,14 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
       `UPDATE users SET profile_reminder_sent = 1`,
     ],
   },
+  {
+    // Chacun paie dans sa monnaie (euros, dollars ou shekels), sans conversion
+    id: "015_devises",
+    sql: [
+      `ALTER TABLE users ADD COLUMN currency ENUM('eur','usd','ils') NOT NULL DEFAULT 'eur'`,
+      `ALTER TABLE donations ADD COLUMN currency ENUM('eur','usd','ils') NOT NULL DEFAULT 'eur'`,
+    ],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

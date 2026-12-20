@@ -16,8 +16,35 @@ export const TIERS = [
 
 export const tierOf = (level: number | null | undefined) => TIERS.find((t) => t.level === level) ?? null;
 
-/** Montant parrainé pour un nombre de minutes étudiées et un niveau. */
-export const sponsorAmount = (minutes: number, level: number) => Math.round((minutes / 60) * HOUR_EUR * level * 100) / 100;
+/* ---------- Devises : chacun paie dans sa monnaie, sans conversion ---------- */
+
+export type Currency = "eur" | "usd" | "ils";
+
+export const CURRENCIES: { value: Currency; label: string; symbol: string }[] = [
+  { value: "eur", label: "Euros", symbol: "€" },
+  { value: "usd", label: "Dollars", symbol: "$" },
+  { value: "ils", label: "Shekels", symbol: "₪" },
+];
+
+export const asCurrency = (v: unknown): Currency => (v === "usd" || v === "ils" ? v : "eur");
+
+/** Valeur d'une heure d'étude dans chaque monnaie (prix fixes, arrondis). */
+export const HOUR_RATE: Record<Currency, number> = { eur: HOUR_EUR, usd: 30, ils: 100 };
+
+/** Équivalent approximatif en euros (uniquement pour additionner les cagnottes et les totaux). */
+export const TO_EUR: Record<Currency, number> = { eur: 1, usd: 0.9, ils: 0.25 };
+
+/** Dons proposés en heures d'étude offertes (½ h, 1 h, 2 h, 5 h, 10 h) : montant = heures × tarif horaire. */
+export const DONATION_HOURS = [0.5, 1, 2, 5, 10];
+export const donationPresets = (currency: Currency) => DONATION_HOURS.map((h) => h * HOUR_RATE[currency]);
+
+/** Affiche un montant dans sa monnaie (ex. 52 €, $30, 100 ₪). */
+export const money = (n: number, currency: Currency = "eur") =>
+  new Intl.NumberFormat("fr-FR", { style: "currency", currency: currency.toUpperCase(), maximumFractionDigits: n % 1 ? 2 : 0 }).format(n);
+
+/** Montant parrainé pour un nombre de minutes étudiées, un niveau et une monnaie. */
+export const sponsorAmount = (minutes: number, level: number, currency: Currency = "eur") =>
+  Math.round((minutes / 60) * HOUR_RATE[currency] * level * 100) / 100;
 
 export const formatHours = (minutes: number) => {
   const h = Math.floor(minutes / 60);

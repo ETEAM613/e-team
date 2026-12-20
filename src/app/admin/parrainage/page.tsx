@@ -7,7 +7,7 @@ import { monthBounds } from "@/lib/server/engagement";
 import { listFunds } from "@/lib/server/funds";
 import { nowMs } from "@/lib/server/clock";
 import { declineRequest, grantHours } from "@/app/actions/engagement";
-import { eur, formatHours, sponsorAmount, tierOf, TIERS } from "@/lib/engagement";
+import { eur, formatHours, money, sponsorAmount, tierOf, TIERS, TO_EUR, type Currency } from "@/lib/engagement";
 import { input } from "@/components/ui";
 import FundForm from "./FundForm";
 
@@ -23,6 +23,7 @@ type U = {
   email: string;
   engagement: string;
   sponsor_tier: number | null;
+  currency: Currency;
   sponsored_minutes: number;
   sponsor_request: string | null;
   engagement_at: Date | null;
@@ -33,7 +34,7 @@ export default async function SponsorshipAdminPage() {
   const { start, end } = monthBounds(new Date(nowMs()));
 
   const users = await query<U>(
-    `SELECT id, first_name, last_name, email, engagement, sponsor_tier, sponsored_minutes, sponsor_request, engagement_at
+    `SELECT id, first_name, last_name, email, engagement, sponsor_tier, currency, sponsored_minutes, sponsor_request, engagement_at
        FROM users WHERE engagement <> 'none' ORDER BY engagement_at DESC`,
   );
   // Minutes étudiées ce mois-ci (cours effectués) et minutes utilisées par les élèves parrainés
@@ -55,7 +56,10 @@ export default async function SponsorshipAdminPage() {
   const waiting = users.filter((u) => u.engagement === "waiting");
   const sponsored = users.filter((u) => u.engagement === "sponsored");
   const sponsors = users.filter((u) => u.engagement === "sponsor");
-  const monthDonations = sponsors.reduce((s, u) => s + sponsorAmount(studiedBy.get(u.id) ?? 0, u.sponsor_tier ?? 1), 0);
+  // Total en euros (équivalent approximatif pour les parrains en dollars ou en shekels)
+  const monthDonations = Math.round(
+    sponsors.reduce((s, u) => s + sponsorAmount(studiedBy.get(u.id) ?? 0, u.sponsor_tier ?? 1, u.currency) * TO_EUR[u.currency], 0),
+  );
   const offeredMinutes = sponsors.reduce((s, u) => s + (studiedBy.get(u.id) ?? 0) * (u.sponsor_tier ?? 1), 0);
   const grantedTotal = sponsored.reduce((s, u) => s + u.sponsored_minutes, 0);
   const usedTotal = sponsored.reduce((s, u) => s + (usedBy.get(u.id) ?? 0), 0);
@@ -194,7 +198,7 @@ export default async function SponsorshipAdminPage() {
                     <td className="px-5 py-3">{tierOf(level)?.name} ×{level}</td>
                     <td className="px-5 py-3">{formatHours(m)}</td>
                     <td className="px-5 py-3">{formatHours(m * level)}</td>
-                    <td className="px-5 py-3 font-extrabold">{eur(sponsorAmount(m, level))}</td>
+                    <td className="px-5 py-3 font-extrabold">{money(sponsorAmount(m, level, u.currency), u.currency)}</td>
                   </tr>
                 );
               })}
