@@ -30,30 +30,74 @@ export default function EngagementChoice({
 
   return (
     <div className="mt-5 space-y-5">
-      {(
-        <div className="grid gap-3 sm:grid-cols-2">
-          {([
-            ["sponsor", current === "sponsor" ? "Je reste parrain" : "Je parraine", current === "sponsor" ? "Changer mon niveau de parrainage" : "J'offre l'étude à un autre élève", HandHeart, "from-brand-500 to-indigo-700"],
-            ["request", "Je me fais parrainer", "Étudiant ou sans moyens", HeartHandshake, "from-pink-500 to-rose-500"],
-          ] as const).map(([value, label, desc, Icon, tone]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setMode(value)}
-              className={`flex items-center gap-4 rounded-[1.5rem] border-2 p-5 text-left transition ${mode === value ? "border-brand-500 bg-brand-50" : "border-line bg-white hover:border-brand-300"}`}
-            >
-              <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-white ${tone}`}>
-                <Icon className="h-6 w-6" />
+      <p className="text-muted">
+        Sur e-team, personne ne reste sans étudier. Chaque élève choisit l&apos;une des deux options ci-dessous — dans les deux cas, vous continuez vos
+        cours avec votre enseignant. <strong className="text-ink">Cliquez sur l&apos;option qui vous correspond</strong>, puis remplissez le formulaire juste en dessous.
+      </p>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {([
+          {
+            value: "sponsor",
+            badge: "Option A",
+            title: current === "sponsor" ? "Je reste parrain" : "Je parraine",
+            Icon: HandHeart,
+            text: "J'ai les moyens : j'étudie, et en plus je fais étudier un autre élève. Je gagne double.",
+            steps: [
+              "Je choisis mon niveau (×1 à ×5) et ma monnaie (€, $ ou ₪)",
+              "J'enregistre ma carte une seule fois, sans être débité",
+              "Je suis prélevé selon mes heures réellement étudiées, au rythme que je choisis",
+              "Chaque versement est un don, avec reçu fiscal",
+            ],
+            tone: "bg-ink text-white",
+            sel: "ring-4 ring-brand-400",
+          },
+          {
+            value: "request",
+            badge: "Option B",
+            title: "Je me fais parrainer",
+            Icon: HeartHandshake,
+            text: "Je suis étudiant ou je n'ai pas les moyens : je demande que mes cours soient offerts par les donateurs.",
+            steps: [
+              "J'indique ma situation et j'explique en quelques mots",
+              "L'équipe e-team étudie ma demande (en toute confidentialité)",
+              "On peut me demander un justificatif ou m'appeler",
+              "Je reçois des heures d'étude offertes et je réserve mes cours",
+            ],
+            tone: "bg-gradient-to-br from-pink-500 via-rose-500 to-orange-400 text-white",
+            sel: "ring-4 ring-pink-300",
+          },
+        ] as const).map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => setMode(o.value)}
+            aria-pressed={mode === o.value}
+            className={`relative overflow-hidden rounded-[2rem] p-7 text-left transition ${o.tone} ${mode === o.value ? o.sel : "opacity-80 hover:opacity-100"}`}
+          >
+            <span className="flex items-center justify-between gap-3">
+              <span className="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-bold ring-1 ring-white/25">{o.badge}</span>
+              <span className={`rounded-full px-3 py-1 text-xs font-bold ${mode === o.value ? "bg-white text-ink" : "bg-white/15"}`}>
+                {mode === o.value ? "✓ Choisi" : "Choisir"}
               </span>
-              <span>
-                <span className="block text-lg font-extrabold">{label}</span>
-                <span className="block text-sm text-muted">{desc}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-
+            </span>
+            <span className="mt-4 flex items-center gap-3 text-2xl font-extrabold">
+              <o.Icon className="h-7 w-7 shrink-0" /> {o.title}
+            </span>
+            <span className="mt-2 block text-white/85">{o.text}</span>
+            <span className="mt-4 block text-xs font-bold uppercase tracking-[0.12em] text-white/70">Comment ça marche</span>
+            <ol className="mt-2 space-y-1.5 text-sm">
+              {o.steps.map((x, i) => (
+                <li key={x} className="flex gap-2">
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/20 text-xs font-bold">{i + 1}</span> {x}
+                </li>
+              ))}
+            </ol>
+          </button>
+        ))}
+      </div>
+      <h3 className="pt-2 text-xl font-extrabold">
+        {mode === "sponsor" ? (current === "sponsor" ? "Option A — changer mon niveau" : "Option A — je deviens parrain") : "Option B — ma demande de parrainage"}
+      </h3>
       {mode === "sponsor" ? (
         <KeepForm action={sAction} invalid={sState?.field} message={sState?.error} className="space-y-4 rounded-[2rem] border border-line bg-white p-6 sm:p-8">
           <input type="hidden" name="tier" value={tier} />
