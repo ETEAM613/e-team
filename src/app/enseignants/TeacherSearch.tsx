@@ -25,16 +25,23 @@ const DAYS = [
   { value: "6", label: "Samedi soir" },
 ];
 
-/** L'enseignant est-il ouvert ce jour-là et/ou à ce moment (matin, après-midi, soir) ? */
-function openOn(t: Teacher, day: string, moment: string) {
-  if (!day && !moment) return true;
-  // Profil de démonstration sans calendrier : on se fie aux moments déclarés
-  if (!t.openSlots) return !moment || t.available.includes(moment as never);
+/**
+ * L'enseignant est-il ouvert sur au moins un des créneaux choisis ?
+ * Plusieurs jours et plusieurs moments (matin, après-midi, soir) peuvent être cochés :
+ * il suffit qu'un des jours cochés tombe sur un des moments cochés.
+ */
+function openOn(t: Teacher, days: string[], moments: string[]) {
+  if (!days.length && !moments.length) return true;
+  // Profil sans calendrier : on se fie aux moments déclarés
+  if (!t.openSlots) return !moments.length || moments.some((m) => t.available.includes(m as never));
   return t.openSlots.some((k) => {
-    const [d, m] = k.split("-");
-    return (!day || d === day) && (!moment || m === moment || (moment === "apres-midi" && k.endsWith("apres-midi")));
+    const i = k.indexOf("-");
+    const d = k.slice(0, i), m = k.slice(i + 1);
+    return (!days.length || days.includes(d)) && (!moments.length || moments.includes(m));
   });
 }
+
+const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
 export default function TeacherSearch({
   teachers,
@@ -47,8 +54,8 @@ export default function TeacherSearch({
 }) {
   const [subject, setSubject] = useState<SubjectFilter | null>(getSubject(initialSubject) ? { subject: initialSubject, sel: {} } : null);
   const [level, setLevel] = useState("");
-  const [moment, setMoment] = useState("");
-  const [day, setDay] = useState("");
+  const [moments, setMoments] = useState<string[]>([]);
+  const [days, setDays] = useState<string[]>([]);
   const [language, setLanguage] = useState("");
   const [nowOnly, setNowOnly] = useState(false);
   const [sort, setSort] = useState("pertinence");
@@ -59,7 +66,7 @@ export default function TeacherSearch({
       (t) =>
         matchesFilter(t.subjects, subject) &&
         (!level || t.levels.includes(level)) &&
-        openOn(t, day, moment) &&
+        openOn(t, days, moments) &&
         (!language || t.languages.includes(language)) &&
         (!nowOnly || t.availableNow),
     );
@@ -68,13 +75,13 @@ export default function TeacherSearch({
     if (sort === "nom") sorted.sort((a, b) => bare(a.name).localeCompare(bare(b.name), "fr"));
     else sorted.sort((a, b) => (b.openSlots?.length ?? 0) - (a.openSlots?.length ?? 0));
     return sorted;
-  }, [teachers, subject, level, moment, day, language, nowOnly, sort]);
+  }, [teachers, subject, level, moments, days, language, nowOnly, sort]);
 
   const reset = () => {
     setSubject(null);
     setLevel("");
-    setMoment("");
-    setDay("");
+    setMoments([]);
+    setDays([]);
     setLanguage("");
     setNowOnly(false);
   };
@@ -87,7 +94,7 @@ export default function TeacherSearch({
     <>
       {/* Filtres */}
       <div className="z-30 rounded-3xl border border-line bg-white/90 p-4 backdrop-blur-xl sm:px-5 lg:sticky lg:top-[72px]">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           <SubjectFilterSelect catalogs={catalogs} value={subject} onChange={setSubject} />
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-muted">Niveau</span>
@@ -97,26 +104,47 @@ export default function TeacherSearch({
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-bold text-muted">Jour</span>
-            <select className={selectCls} value={day} onChange={(e) => setDay(e.target.value)}>
-              <option value="">Peu importe</option>
-              {DAYS.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-bold text-muted">Horaires</span>
-            <select className={selectCls} value={moment} onChange={(e) => setMoment(e.target.value)}>
-              <option value="">Peu importe</option>
-              {MOMENTS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-            </select>
-          </label>
-          <label className="block">
             <span className="mb-1 block text-xs font-bold text-muted">Langue</span>
             <select className={selectCls} value={language} onChange={(e) => setLanguage(e.target.value)}>
               <option value="">Toutes</option>
               {LANGUAGES.map((l) => <option key={l}>{l}</option>)}
             </select>
           </label>
+        </div>
+        {/* Disponibilités : plusieurs jours et plusieurs moments possibles */}
+        <div className="mt-3 grid gap-3 lg:grid-cols-[1fr_auto]">
+          <div>
+            <span className="mb-1 block text-xs font-bold text-muted">Mes jours (plusieurs choix possibles)</span>
+            <div className="flex flex-wrap gap-1.5">
+              {DAYS.map((d) => (
+                <button
+                  key={d.value}
+                  type="button"
+                  aria-pressed={days.includes(d.value)}
+                  onClick={() => setDays((l) => toggle(l, d.value))}
+                  className={`rounded-full border px-3 py-1.5 text-sm font-bold transition ${days.includes(d.value) ? "border-brand-500 bg-brand-500 text-white" : "border-line bg-white text-ink hover:border-brand-300"}`}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span className="mb-1 block text-xs font-bold text-muted">Mes horaires (plusieurs choix possibles)</span>
+            <div className="flex flex-wrap gap-1.5">
+              {MOMENTS.map((m) => (
+                <button
+                  key={m.value}
+                  type="button"
+                  aria-pressed={moments.includes(m.value)}
+                  onClick={() => setMoments((l) => toggle(l, m.value))}
+                  className={`rounded-full border px-3 py-1.5 text-sm font-bold transition ${moments.includes(m.value) ? "border-brand-500 bg-brand-500 text-white" : "border-line bg-white text-ink hover:border-brand-300"}`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button
@@ -155,9 +183,6 @@ export default function TeacherSearch({
         )}
       </div>
 
-      <p className="mt-8 text-center text-xs text-muted">
-        Profils de démonstration — ils seront remplacés par les vrais enseignants vérifiés.
-      </p>
     </>
   );
 }
