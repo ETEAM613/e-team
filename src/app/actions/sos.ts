@@ -1,4 +1,5 @@
 "use server";
+import { trackAction } from "@/lib/server/analytics";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -45,6 +46,7 @@ export async function launchSos(_: FormState, formData: FormData): Promise<FormS
     );
   }
 
+  await trackAction("Demande SOS", user.id);
   revalidatePath("/sos");
   return {
     ok: teachers.length

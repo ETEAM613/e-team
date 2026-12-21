@@ -1,4 +1,5 @@
 "use server";
+import { trackAction } from "@/lib/server/analytics";
 
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "node:crypto";
@@ -68,6 +69,7 @@ export async function requestSponsorship(_: FormState, formData: FormData): Prom
     "Nouvelle demande de parrainage",
     `${user.firstName} ${user.lastName} (${user.email}) demande à être parrainé(e).\n\nSituation : ${situation}\n« ${message} »\n${phone ? `Téléphone : ${phone}\n` : ""}\nÀ traiter ici :\n${siteUrl()}/admin/parrainage`,
   );
+  await trackAction("Demande de parrainage", user.id);
   revalidatePath("/", "layout");
   return { ok: "Votre demande est envoyée. L'équipe e-team vous répond rapidement (par e-mail ou par téléphone)." };
 }

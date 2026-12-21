@@ -1,4 +1,5 @@
 "use server";
+import { trackAction } from "@/lib/server/analytics";
 import { readTaxInfo, saveTaxInfo } from "@/lib/server/receipts";
 
 import { revalidatePath } from "next/cache";
@@ -72,6 +73,7 @@ export async function startDonation(_: FormState, formData: FormData): Promise<F
     console.error("[e-team] don :", err);
     return { error: "Le paiement n'a pas pu s'ouvrir. Réessayez dans un instant.", fields };
   }
+  await trackAction(monthly ? "Don mensuel commencé (Stripe)" : "Don commencé (Stripe)", user?.id ?? null, `${amount / 100} ${currency}`);
   redirect(url);
 }
 

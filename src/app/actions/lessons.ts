@@ -1,4 +1,5 @@
 "use server";
+import { trackAction } from "@/lib/server/analytics";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -98,6 +99,7 @@ export async function bookLesson(_: FormState, formData: FormData): Promise<Form
     conn.release();
   }
 
+  await trackAction("Cours réservé", user.id, `${t.name} · ${duration} min`);
   const who = childName ? `${childName} (enfant de ${user.firstName})` : `${user.firstName} ${user.lastName}`;
   const what = `${duration === 30 ? "30 min" : "1 heure"}${subject ? ` · ${subject}` : ""}`;
   await notify(

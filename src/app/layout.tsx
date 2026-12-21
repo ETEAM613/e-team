@@ -4,6 +4,7 @@ import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import Tracker from "@/components/Tracker";
 import { getCurrentUser } from "@/lib/server/auth";
 import { unreadCount } from "@/lib/server/messages";
 import { openSosForTeacher } from "@/lib/server/sos";
@@ -80,6 +81,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <main className="flex-1">{children}</main>
         <Footer />
         <WhatsAppButton />
+        <Tracker skip={user?.role === "admin"} userId={user?.id ?? null} role={user?.role ?? null} />
       </body>
     </html>
   );

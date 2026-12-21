@@ -1,4 +1,5 @@
 "use server";
+import { trackAction } from "@/lib/server/analytics";
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -49,6 +50,7 @@ export async function sendContact(_: FormState, formData: FormData): Promise<For
     "Nous avons bien reçu votre message",
     `Bonjour ${name},\n\nMerci pour votre message. L'équipe e-team vous répond au plus vite.\n\nVotre message :\n« ${message} »\n\nL'équipe e-team`,
   );
+  await trackAction("Message de contact", null, subject || undefined);
   return { ok: "Merci, votre message a bien été envoyé. Nous vous répondons au plus vite (une copie vous a été envoyée par e-mail)." };
 }
 

@@ -137,7 +137,12 @@ export default function SignupForm({ initialRole, initialGender }: { initialRole
 
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="terms" required className="mt-1 accent-[var(--color-brand-500)]" />
-          <span>J&apos;accepte les conditions d&apos;utilisation et la politique de confidentialité.</span>
+          <span>
+            J&apos;accepte les{" "}
+            <a href="/conditions" target="_blank" className="font-bold text-brand-700 underline">conditions générales</a> et la{" "}
+            <a href="/confidentialite" target="_blank" className="font-bold text-brand-700 underline">politique de confidentialité</a> d&apos;e-team
+            (dont la mesure de mes visites pour améliorer le site).
+          </span>
         </label>
 
         <FormError state={state} />

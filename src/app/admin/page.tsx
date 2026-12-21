@@ -86,6 +86,7 @@ export default async function AdminPage() {
     <div className="container-page py-12">
       <h1 className="text-4xl font-extrabold">Administration</h1>
       <p className="mt-2 text-muted">Validation des enseignants et gestion des comptes.</p>
+      <Link href="/admin/statistiques" className="mr-2 mt-4 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-bold text-white hover:bg-slate-700">📊 Statistiques</Link>
       <Link href="/admin/parrainage" className="mr-2 mt-4 inline-flex items-center gap-2 rounded-full bg-pink-50 px-4 py-2 text-sm font-bold text-pink-700 hover:bg-pink-100">💝 Parrainage et cagnottes</Link>
       <Link href="/admin/paiements" className="mr-2 mt-4 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-100">💳 Paiements et dons</Link>
       <Link href="/admin/recus" className="mr-2 mt-4 inline-flex items-center gap-2 rounded-full bg-pink-50 px-4 py-2 text-sm font-bold text-pink-700 hover:bg-pink-100">🧾 Reçus fiscaux</Link>

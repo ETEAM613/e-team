@@ -17,6 +17,11 @@ export async function register() {
     const remind = () => sendProfileReminders().catch((err) => console.error("[e-team] relances :", err));
     setTimeout(remind, 90_000);
     setInterval(remind, 60 * 60_000);
+    // Statistiques : effacement automatique des données de plus de 13 mois (une fois par jour)
+    const { purgeOldAnalytics } = await import("./lib/server/analytics");
+    const purge = () => purgeOldAnalytics().catch((err) => console.error("[e-team] statistiques :", err));
+    setTimeout(purge, 120_000);
+    setInterval(purge, 24 * 60 * 60_000);
   }
 
   if (!process.env.STRIPE_SECRET_KEY || process.env.STRIPE_AUTO_BILLING === "off") return;

@@ -1,4 +1,5 @@
 "use server";
+import { trackAction } from "@/lib/server/analytics";
 
 import { redirect } from "next/navigation";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -54,6 +55,7 @@ export async function signup(_: FormState, formData: FormData): Promise<FormStat
     [id, d.email, await hashPassword(d.password), d.firstName, d.lastName, d.gender, role, d.role === "enseignant" && formData.get("sos") === "oui" ? 1 : 0, normalizeTz(String(formData.get("tz") ?? ""))],
   );
   await createSession(id);
+  await trackAction("Inscription", id, role === "enseignant" ? "Enseignant" : "Élève");
   await notify(
     d.email,
     d.role === "enseignant" ? "Bienvenue parmi les enseignants e-team !" : "Bienvenue sur e-team !",
@@ -108,6 +110,7 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
   if (isAdminEmail(email) && u.role !== "admin") await execute("UPDATE users SET role = 'admin' WHERE id = ?", [u.id]);
 
   await createSession(u.id);
+  await trackAction("Connexion", u.id);
   redirect(safeNext(formData.get("suite"), "/mon-compte"));
 }
 
