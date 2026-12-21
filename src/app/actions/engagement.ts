@@ -23,15 +23,20 @@ export async function chooseSponsor(_: FormState, formData: FormData): Promise<F
   if (cycle !== null && !BILLING_CYCLES.some((c) => c.value === cycle)) return { error: "Choisissez quand vous souhaitez être prélevé.", field: "cycle" };
   const rawCurrency = formData.get("currency");
   const currency = rawCurrency === null ? null : asCurrency(rawCurrency);
+  const [before] = await query<{ engagement: string; card_label: string | null }>("SELECT engagement, card_label FROM users WHERE id = ?", [user.id]);
+  const wasSponsor = before?.engagement === "sponsor";
   await execute(
     "UPDATE users SET engagement = 'sponsor', sponsor_tier = ?, billing_cycle = COALESCE(?, billing_cycle), currency = COALESCE(?, currency), engagement_at = COALESCE(engagement_at, UTC_TIMESTAMP()) WHERE id = ?",
     [tier.level, cycle, currency, user.id],
   );
   revalidatePath("/", "layout");
+  // Changement de niveau : on enregistre simplement, sans passer par Stripe.
+  if (wasSponsor) {
+    return { ok: `C'est noté : vous êtes maintenant parrain niveau ${tier.name}.${before?.card_label ? "" : " Pensez à enregistrer votre carte (bouton « Enregistrer ma carte » plus haut)."}` };
+  }
   // Première fois : on enregistre la carte (empreinte bancaire, aucun débit)
   if (stripeEnabled()) {
-    const [u] = await query<{ card_label: string | null }>("SELECT card_label FROM users WHERE id = ?", [user.id]);
-    if (!u?.card_label) {
+    if (!before?.card_label) {
       let url: string | null = null;
       try {
         url = await cardSetupUrl(user);

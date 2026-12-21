@@ -239,7 +239,7 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
       {/* Choix (ou changement de niveau) */}
       {info.engagement !== "sponsored" && (
         <section className="mt-8">
-          <h2 className="text-2xl font-extrabold">{info.engagement === "sponsor" ? "Changer de niveau" : "Choisissez votre engagement"}</h2>
+          <h2 className="text-2xl font-extrabold">{info.engagement === "sponsor" ? "Changer de niveau ou de parcours" : "Choisissez votre engagement : parrainer ou être parrainé"}</h2>
           {info.engagement === "none" && !info.firstDone && (
             <p className="mt-2 text-sm text-muted">Rien ne presse : vous pourrez choisir après votre premier cours.</p>
           )}

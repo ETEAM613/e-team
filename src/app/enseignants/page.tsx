@@ -7,8 +7,8 @@ export const metadata: Metadata = {
   title: "Trouver un enseignant",
 };
 
-export default async function TeachersPage({ searchParams }: { searchParams: Promise<{ matiere?: string; public?: string }> }) {
-  const { matiere = "", public: pub = "" } = await searchParams;
+export default async function TeachersPage({ searchParams }: { searchParams: Promise<{ matiere?: string }> }) {
+  const { matiere = "" } = await searchParams;
   const user = await getCurrentUser();
   // Tri fait côté serveur : un compte ne reçoit que les enseignants qui lui correspondent.
   const teachers = await listTeachers(user?.gender ?? null);
@@ -25,11 +25,10 @@ export default async function TeachersPage({ searchParams }: { searchParams: Pro
       </section>
       <div className="container-page py-8">
         <TeacherSearch
-          key={`${matiere}|${pub}`}
+          key={matiere}
           teachers={teachers}
           gender={user?.gender ?? null}
           initialSubject={matiere}
-          initialPublic={pub}
         />
       </div>
     </>

@@ -82,13 +82,16 @@ export function toTeacher(r: TeacherRow): Teacher {
 
 const teachesKids = (t: Teacher) => t.accepts.includes("garcon") || t.accepts.includes("fille");
 
-/** Enseignants validés visibles : tous pour un visiteur, uniquement ceux du même genre pour un compte. */
+/**
+ * Enseignants validés visibles : ceux du même genre pour un compte.
+ * Le site de base (visiteur non connecté) est celui des hommes : uniquement des enseignants hommes.
+ * Les enseignantes ne se voient que dans l'espace Femmes (et l'espace Enfants).
+ */
 export async function listTeachers(viewerGender: Gender | null): Promise<Teacher[]> {
-  if (!hasDb()) return viewerGender ? TEACHERS.filter((t) => t.gender === viewerGender) : TEACHERS;
+  const g: Gender = viewerGender ?? "homme";
+  if (!hasDb()) return TEACHERS.filter((t) => t.gender === g);
   await migrate();
-  const rows = viewerGender
-    ? await query<TeacherRow>("SELECT * FROM teacher_profiles WHERE status = 'approved' AND gender = ?", [viewerGender])
-    : await query<TeacherRow>("SELECT * FROM teacher_profiles WHERE status = 'approved'");
+  const rows = await query<TeacherRow>("SELECT * FROM teacher_profiles WHERE status = 'approved' AND gender = ?", [g]);
   return withOpenSlots(rows);
 }
 

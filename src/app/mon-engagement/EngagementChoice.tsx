@@ -30,10 +30,10 @@ export default function EngagementChoice({
 
   return (
     <div className="mt-5 space-y-5">
-      {current !== "sponsor" && (
+      {(
         <div className="grid gap-3 sm:grid-cols-2">
           {([
-            ["sponsor", "Je parraine", "J'offre l'étude à un autre élève", HandHeart, "from-brand-500 to-indigo-700"],
+            ["sponsor", current === "sponsor" ? "Je reste parrain" : "Je parraine", current === "sponsor" ? "Changer mon niveau de parrainage" : "J'offre l'étude à un autre élève", HandHeart, "from-brand-500 to-indigo-700"],
             ["request", "Je me fais parrainer", "Étudiant ou sans moyens", HeartHandshake, "from-pink-500 to-rose-500"],
           ] as const).map(([value, label, desc, Icon, tone]) => (
             <button

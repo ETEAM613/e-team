@@ -10,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let teachers: { slug: string }[] = [];
   try {
     await migrate();
-    teachers = await query<{ slug: string }>("SELECT slug FROM teacher_profiles WHERE status = 'approved' AND is_demo = 0");
+    teachers = await query<{ slug: string }>("SELECT slug FROM teacher_profiles WHERE status = 'approved' AND is_demo = 0 AND gender = 'homme'");
   } catch {
     // base indisponible pendant la construction : on publie au moins les pages fixes
   }

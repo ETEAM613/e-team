@@ -36,44 +36,27 @@ function openOn(t: Teacher, day: string, moment: string) {
   });
 }
 
-// Filtre « Cours pour » : visible seulement avant l'inscription.
-// Une fois inscrit, le genre du compte filtre automatiquement tout le site.
-const PUBLICS = [
-  { value: "", label: "Tous" },
-  { value: "hommes", label: "Hommes" },
-  { value: "femmes", label: "Femmes" },
-  { value: "enfants", label: "Enfants" },
-];
-
 export default function TeacherSearch({
   teachers,
   gender,
   initialSubject,
-  initialPublic,
 }: {
   teachers: Teacher[];
   gender: Gender | null;
   initialSubject: string;
-  initialPublic: string;
 }) {
   const [subject, setSubject] = useState<SubjectFilter | null>(getSubject(initialSubject) ? { subject: initialSubject, sel: {} } : null);
   const [level, setLevel] = useState("");
   const [moment, setMoment] = useState("");
   const [day, setDay] = useState("");
   const [language, setLanguage] = useState("");
-  const [pub, setPub] = useState(PUBLICS.some((p) => p.value === initialPublic) ? initialPublic : "");
   const [nowOnly, setNowOnly] = useState(false);
   const [sort, setSort] = useState("pertinence");
 
   const results = useMemo(() => {
-    // La liste reçue est déjà triée par le serveur selon le compte connecté.
+    // La liste reçue est déjà triée par le serveur (hommes par défaut, sinon le genre du compte).
     const list = teachers.filter(
       (t) =>
-        (gender ||
-          !pub ||
-          (pub === "hommes" && t.gender === "homme" && t.accepts.includes("homme")) ||
-          (pub === "femmes" && t.gender === "femme" && t.accepts.includes("femme")) ||
-          (pub === "enfants" && (t.accepts.includes("garcon") || t.accepts.includes("fille")))) &&
         matchesFilter(t.subjects, subject) &&
         (!level || t.levels.includes(level)) &&
         openOn(t, day, moment) &&
@@ -85,7 +68,7 @@ export default function TeacherSearch({
     if (sort === "nom") sorted.sort((a, b) => bare(a.name).localeCompare(bare(b.name), "fr"));
     else sorted.sort((a, b) => (b.openSlots?.length ?? 0) - (a.openSlots?.length ?? 0));
     return sorted;
-  }, [teachers, gender, pub, subject, level, moment, day, language, nowOnly, sort]);
+  }, [teachers, subject, level, moment, day, language, nowOnly, sort]);
 
   const reset = () => {
     setSubject(null);
@@ -93,42 +76,18 @@ export default function TeacherSearch({
     setMoment("");
     setDay("");
     setLanguage("");
-    setPub("");
     setNowOnly(false);
   };
 
   const selectCls = `${input} !py-2.5 font-semibold`;
-  // Liste de matières selon le compte (ou le filtre « Cours pour » avant l'inscription)
-  const catalogs: SubjectAudience[] = gender
-    ? [gender, "enfant"]
-    : pub === "hommes"
-      ? ["homme"]
-      : pub === "femmes"
-        ? ["femme"]
-        : pub === "enfants"
-          ? ["enfant"]
-          : ["homme", "femme", "enfant"];
+  // Liste de matières selon le compte (site de base = hommes)
+  const catalogs: SubjectAudience[] = [gender ?? "homme", "enfant"];
 
   return (
     <>
       {/* Filtres */}
       <div className="z-30 rounded-3xl border border-line bg-white/90 p-4 backdrop-blur-xl sm:px-5 lg:sticky lg:top-[72px]">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {!gender && (
-            <label className="block">
-              <span className="mb-1 block text-xs font-bold text-muted">Cours pour</span>
-              <select
-                className={selectCls}
-                value={pub}
-                onChange={(e) => {
-                  setPub(e.target.value);
-                  setSubject(null);
-                }}
-              >
-                {PUBLICS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-              </select>
-            </label>
-          )}
           <SubjectFilterSelect catalogs={catalogs} value={subject} onChange={setSubject} />
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-muted">Niveau</span>
