@@ -44,8 +44,6 @@ export const metadata: Metadata = {
     template: "%s · e-team",
   },
   description: DESCRIPTION,
-  // Version d'aperçu : ne pas apparaître dans Google tant que le site n'est pas lancé
-  robots: { index: false, follow: false },
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -72,9 +70,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             }),
           }}
         />
-        <div className="bg-amber-300 px-4 py-2 text-center text-xs font-bold text-ink sm:text-sm">
-          🚧 Version d&apos;aperçu — site en construction. Les enseignants, avis et chiffres affichés sont des exemples.
-        </div>
         <Header user={user ? { firstName: user.firstName, gender: user.gender, role: user.role, unread, sos } : null} />
         {eng?.block === "choice_required" && (
           <div className="bg-gradient-to-r from-brand-600 to-indigo-700 px-4 py-3 text-center text-sm font-semibold text-white">

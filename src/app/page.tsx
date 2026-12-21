@@ -19,7 +19,8 @@ import {
   Video,
   Zap,
 } from "lucide-react";
-import { FAQ, TESTIMONIALS, TRANSPARENCY } from "@/lib/data";
+import { FAQ } from "@/lib/data";
+import { transparencyFigures } from "@/lib/server/transparency";
 import ModulesGrid from "@/components/ModulesGrid";
 import { getCurrentUser } from "@/lib/server/auth";
 import { btn, eyebrow } from "@/components/ui";
@@ -28,6 +29,7 @@ const eur = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR",
 
 export default async function Home() {
   const user = await getCurrentUser();
+  const TRANSPARENCY = await transparencyFigures();
   return (
     <>
       {/* HERO */}
@@ -106,7 +108,7 @@ export default async function Home() {
               </span>
               <div className="text-sm">
                 <p className="font-bold">Cours en direct · gratuit</p>
-                <p className="text-muted">Ce soir 20:30 · 38 inscrits</p>
+                <p className="text-muted">Ouvert à tous, sans inscription</p>
               </div>
             </div>
           </div>
@@ -265,25 +267,6 @@ export default async function Home() {
               ))}
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* TÉMOIGNAGES */}
-      <section className="container-page py-24">
-        <p className={eyebrow}>Témoignages</p>
-        <h2 className="mt-3 text-4xl font-extrabold sm:text-5xl">Ils étudient avec e-team</h2>
-        <div className="mt-12 grid gap-5 md:grid-cols-3">
-          {TESTIMONIALS.map((t, i) => (
-            <figure key={t.name} className={`flex flex-col rounded-3xl p-7 ${i === 1 ? "bg-brand-500 text-white" : "border border-line bg-white"}`}>
-              <div className="flex gap-0.5">
-                {Array.from({ length: 5 }).map((_, k) => (
-                  <Star key={k} className="h-4 w-4 fill-amber-400 text-amber-400" />
-                ))}
-              </div>
-              <blockquote className="mt-5 flex-1 text-lg leading-relaxed">« {t.text} »</blockquote>
-              <figcaption className={`mt-6 text-sm font-bold ${i === 1 ? "text-white/80" : "text-muted"}`}>{t.name}</figcaption>
-            </figure>
-          ))}
         </div>
       </section>
 

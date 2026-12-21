@@ -2,17 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BarChart3, GraduationCap, Heart, PiggyBank, Users } from "lucide-react";
 import PageHero from "@/components/PageHero";
-import { TRANSPARENCY } from "@/lib/data";
-import { eyebrow } from "@/components/ui";
+import { transparencyFigures } from "@/lib/server/transparency";
 
 export const metadata: Metadata = { title: "Transparence" };
 
 const eur = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
-export default function TransparencyPage() {
-  const T = TRANSPARENCY;
-  const max = Math.max(...T.months.map((m) => m.collected));
-  const balance = T.collected - T.distributed;
+export default async function TransparencyPage() {
+  const T = await transparencyFigures();
+  const max = Math.max(1, ...T.months.map((m) => Math.max(m.collected, m.distributed)));
+  const balance = Math.max(0, T.collected - T.distributed);
 
   return (
     <>
@@ -90,8 +89,8 @@ export default function TransparencyPage() {
           </section>
         </div>
 
-        <p className={`${eyebrow} mt-10 text-center !normal-case !tracking-normal !text-muted`}>
-          Données d&apos;exemple — le tableau sera alimenté automatiquement par les vrais dons et cours.
+        <p className="mt-10 text-center text-sm text-muted">
+          Chiffres réels, mis à jour automatiquement à chaque don et à chaque cours financé. Les dons en dollars ou en shekels sont comptés en équivalent euros.
         </p>
       </div>
     </>

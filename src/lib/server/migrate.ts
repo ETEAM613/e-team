@@ -412,6 +412,11 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
       `ALTER TABLE donations ADD COLUMN no_receipt TINYINT(1) NOT NULL DEFAULT 0`,
     ],
   },
+  {
+    // Lancement : on retire les enseignants de démonstration (et leurs avis d'exemple)
+    id: "017_lancement_sans_demo",
+    sql: [`DELETE FROM teacher_profiles WHERE is_demo = 1`, `INSERT IGNORE INTO schema_migrations (id) VALUES ('seed_demo_teachers')`],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */
