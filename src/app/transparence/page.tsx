@@ -26,15 +26,15 @@ export default async function TransparencyPage() {
       <div className="container-page py-12">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { icon: PiggyBank, v: eur.format(T.collected), l: "Dons collectés", c: "from-brand-500 to-indigo-700" },
-            { icon: GraduationCap, v: eur.format(T.distributed), l: "Redistribués", c: "from-teal-400 to-sky-600" },
-            { icon: Users, v: String(T.sponsoredStudents), l: "Élèves parrainés", c: "from-pink-500 to-rose-500" },
-            { icon: Heart, v: T.fundedLessons.toLocaleString("fr-FR"), l: "Cours financés", c: "from-amber-400 to-orange-500" },
-          ].map(({ icon: Icon, v, l, c }) => (
-            <div key={l} className={`rounded-[2rem] bg-gradient-to-br p-6 text-white ${c}`}>
-              <Icon className="h-6 w-6 text-white/80" />
+            { icon: PiggyBank, v: eur.format(T.collected), l: "Dons collectés", c: "from-brand-500 to-indigo-700 text-white", sub: "text-white/85", ic: "text-white/80" },
+            { icon: GraduationCap, v: eur.format(T.distributed), l: "Redistribués", c: "from-teal-500 to-sky-700 text-white", sub: "text-white/85", ic: "text-white/80" },
+            { icon: Users, v: String(T.sponsoredStudents), l: "Élèves parrainés", c: "from-pink-500 to-rose-500 text-white", sub: "text-white/85", ic: "text-white/80" },
+            { icon: Heart, v: T.fundedLessons.toLocaleString("fr-FR"), l: "Cours financés", c: "from-amber-200 to-orange-300 text-ink", sub: "text-ink/80", ic: "text-ink/75" },
+          ].map(({ icon: Icon, v, l, c, sub, ic }) => (
+            <div key={l} className={`rounded-[2rem] bg-gradient-to-br p-6 shadow-md ${c}`}>
+              <Icon className={`h-6 w-6 ${ic}`} />
               <p className="mt-6 font-display text-3xl font-extrabold">{v}</p>
-              <p className="mt-1 text-sm text-white/85">{l}</p>
+              <p className={`mt-1 text-sm font-medium ${sub}`}>{l}</p>
             </div>
           ))}
         </div>

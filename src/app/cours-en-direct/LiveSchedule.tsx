@@ -98,10 +98,24 @@ export default function LiveSchedule({ lives }: { lives: LiveItem[] }) {
         })}
         {sessions.length === 0 && (
           <div className="rounded-[2rem] border-2 border-dashed border-line bg-white p-12 text-center md:col-span-2">
-            <p className="text-lg font-bold">{lives.length ? "Aucun cours en direct ce jour-là." : "Le programme des cours en direct arrive bientôt."}</p>
-            {lives.length > 0 && (
-              <button onClick={() => setDay("all")} className="mt-3 font-bold text-teal-700 hover:underline">Voir tout le programme</button>
-            )}
+            <p className="font-display text-xl font-extrabold text-ink">
+              {lives.length ? "Aucun cours en direct ce jour-là." : "Le programme des cours en direct arrive bientôt."}
+            </p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-muted">
+              {lives.length
+                ? "Consultez les autres jours de la semaine ou réservez un cours particulier."
+                : "En attendant les prochains cours de groupe, vous pouvez déjà réserver un cours particulier ou lancer un SOS."}
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              {lives.length > 0 ? (
+                <button onClick={() => setDay("all")} className={btn.dark}>Voir tout le programme</button>
+              ) : (
+                <>
+                  <Link href="/enseignants" className={btn.primary}>Trouver un enseignant</Link>
+                  <Link href="/sos" className={btn.outline}>Cours immédiat (SOS)</Link>
+                </>
+              )}
+            </div>
           </div>
         )}
       </div>

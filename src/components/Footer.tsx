@@ -2,17 +2,16 @@ import Link from "next/link";
 import { Heart } from "lucide-react";
 import Logo from "./Logo";
 
-const COLUMNS = [
-  {
-    title: "Étudier",
-    links: [
-      { href: "/enseignants", label: "Trouver un enseignant" },
-      { href: "/cours-en-direct", label: "Cours en direct" },
-      { href: "/sos", label: "SOS — tout de suite" },
-      { href: "/binome", label: "Binôme" },
-      { href: "/enfants", label: "Enfants" },
-    ],
-  },
+const STUDY_LINKS = [
+  { href: "/enseignants", label: "Trouver un enseignant" },
+  { href: "/cours-en-direct", label: "Cours en direct" },
+  { href: "/sos", label: "SOS — tout de suite" },
+  { href: "/enfants", label: "Enfants" },
+  { href: "/femmes", label: "Femmes", womenOnly: true },
+  { href: "/binome", label: "Binôme" },
+];
+
+const OTHER_COLUMNS = [
   {
     title: "Soutenir",
     links: [
@@ -32,7 +31,15 @@ const COLUMNS = [
   },
 ];
 
-export default function Footer() {
+export default function Footer({ hideWomen = false }: { hideWomen?: boolean }) {
+  const columns = [
+    {
+      title: "Étudier",
+      links: STUDY_LINKS.filter((l) => !(l.womenOnly && hideWomen)),
+    },
+    ...OTHER_COLUMNS,
+  ];
+
   return (
     <footer className="mesh-dark mt-24 text-white">
       <div className="container-page grid gap-10 py-16 md:grid-cols-[1.5fr_repeat(3,1fr)]">
@@ -48,7 +55,7 @@ export default function Footer() {
             <Heart className="h-4 w-4 fill-pink-400 text-pink-400" /> Soutenir un élève
           </Link>
         </div>
-        {COLUMNS.map((col) => (
+        {columns.map((col) => (
           <div key={col.title}>
             <h3 className="text-sm font-bold uppercase tracking-[0.14em] text-brand-300">{col.title}</h3>
             <ul className="mt-4 space-y-3">
@@ -64,9 +71,9 @@ export default function Footer() {
         ))}
       </div>
       <div className="border-t border-white/10">
-        <div className="container-page flex flex-col gap-2 py-6 text-xs text-white/55 sm:flex-row sm:justify-between">
-          <p>© 2026 e-team — La Torah Connectée</p>
-          <div className="flex gap-4">
+        <div className="container-page flex flex-col gap-2 pb-24 pt-6 text-xs text-white/55 sm:flex-row sm:justify-between">
+          <p>© 2026 e-team — Association Résonance Éternelle</p>
+          <div className="flex flex-wrap gap-4">
             <Link href="/mentions-legales" className="hover:text-white">Mentions légales</Link>
             <Link href="/confidentialite" className="hover:text-white">Confidentialité</Link>
             <Link href="/conditions" className="hover:text-white">Conditions générales</Link>

@@ -65,13 +65,13 @@ export default function BinomeBoard({ gender }: { gender: Gender | null }) {
         </DemoForm>
       )}
 
-      <div className="mt-6 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none]">
+      <div className="mt-6 flex flex-wrap gap-2">
         {["", ...labels.filter((l) => l !== "Autre sujet")].map((s) => (
           <button
             key={s || "all"}
             onClick={() => setSubject(s)}
-            className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold transition ${
-              subject === s ? "bg-emerald-500 text-white" : "bg-white ring-1 ring-line hover:ring-ink"
+            className={`rounded-full px-4 py-2 text-sm font-bold transition ${
+              subject === s ? "bg-emerald-500 text-white shadow-sm" : "bg-white ring-1 ring-line hover:ring-ink"
             }`}
           >
             {s || "Toutes les matières"}

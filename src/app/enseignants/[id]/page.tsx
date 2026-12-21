@@ -71,8 +71,8 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
                 </div>
               </div>
 
-              <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                <div className="rounded-3xl border border-line bg-white p-5 sm:col-span-3">
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-3xl border border-line bg-white p-5 sm:col-span-2">
                   <p className="text-xs font-bold uppercase tracking-wider text-muted">Enseigne</p>
                   <ul className="mt-2 space-y-1.5">
                     {describe(t.subjects).map((s) => (

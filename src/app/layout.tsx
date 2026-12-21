@@ -79,7 +79,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         )}
         <main className="flex-1">{children}</main>
-        <Footer />
+        <Footer hideWomen={user?.gender === "homme"} />
         <WhatsAppButton />
         <Tracker skip={user?.role === "admin"} userId={user?.id ?? null} role={user?.role ?? null} />
       </body>

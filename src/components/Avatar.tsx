@@ -22,11 +22,13 @@ export default function Avatar({
     .join("")
     .toUpperCase();
 
+  const validPhoto = photo && photo.trim().length > 0 ? photo.trim() : null;
+
   return (
     <div className={`relative shrink-0 ${className}`} style={{ width: size, height: size }} aria-hidden>
-      {photo ? (
+      {validPhoto ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={photo} alt="" className="h-full w-full rounded-[28%] object-cover" />
+        <img src={validPhoto} alt="" className="h-full w-full rounded-[28%] object-cover" />
       ) : (
         <div
           className={`grid h-full w-full place-items-center rounded-[28%] bg-gradient-to-br font-extrabold text-white ${gradient}`}

@@ -34,14 +34,14 @@ export default function Header({ user }: { user: HeaderUser }) {
       <div className="container-page flex h-[72px] items-center justify-between gap-4">
         <Logo />
 
-        <nav className="hidden items-center gap-1 whitespace-nowrap xl:flex" aria-label="Navigation principale">
+        <nav className="hidden items-center gap-0.5 whitespace-nowrap xl:flex" aria-label="Navigation principale">
           {items.map((item) => {
             const active = pathname.startsWith(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[15px] font-semibold transition ${
+                className={`flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold transition ${
                   active ? "bg-brand-50 text-brand-700" : "text-ink hover:bg-surface"
                 }`}
               >
@@ -53,10 +53,10 @@ export default function Header({ user }: { user: HeaderUser }) {
           })}
         </nav>
 
-        <div className="hidden items-center gap-2 whitespace-nowrap xl:flex">
+        <div className="hidden items-center gap-1.5 whitespace-nowrap xl:flex">
           <Link
             href="/don"
-            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 px-4 py-2 text-sm font-bold text-white shadow-md shadow-pink-500/25 transition hover:brightness-110"
+            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 px-3.5 py-2 text-sm font-bold text-white shadow-md shadow-pink-500/20 transition hover:brightness-110"
           >
             <Heart className="h-4 w-4 fill-white" /> Faire un don
           </Link>
@@ -67,7 +67,7 @@ export default function Header({ user }: { user: HeaderUser }) {
                   🚨 {user.sos} SOS
                 </Link>
               )}
-              <Link href="/messages" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-surface" aria-label="Messagerie">
+              <Link href="/messages" className="relative grid h-9 w-9 place-items-center rounded-full hover:bg-surface" aria-label="Messagerie">
                 <MessageCircle className="h-5 w-5" />
                 {user.unread > 0 && (
                   <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">
@@ -76,27 +76,24 @@ export default function Header({ user }: { user: HeaderUser }) {
                 )}
               </Link>
               {user.role === "admin" && (
-                <Link href="/admin" className="rounded-full px-4 py-2 text-sm font-bold text-ink hover:bg-surface">Admin</Link>
+                <Link href="/admin" className="rounded-full px-3 py-2 text-sm font-bold text-ink hover:bg-surface">Admin</Link>
               )}
               <Link
                 href={user.role === "enseignant" ? "/espace-enseignant" : "/mon-compte"}
-                className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-4 py-2 text-sm font-bold text-brand-700 hover:bg-brand-100"
+                className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3.5 py-2 text-sm font-bold text-brand-700 hover:bg-brand-100"
               >
-                <UserRound className="h-4 w-4" /> {user.role === "enseignant" ? "Mon espace enseignant" : "Mon espace élève"}
+                <UserRound className="h-4 w-4" /> Mon espace
               </Link>
               <form action={logout}>
-                <button className="rounded-full px-4 py-2 text-sm font-semibold text-muted hover:bg-surface">Déconnexion</button>
+                <button className="rounded-full px-3 py-2 text-sm font-semibold text-muted hover:bg-surface">Déconnexion</button>
               </form>
             </>
           ) : (
             <>
-              <Link href="/devenir-enseignant" className="rounded-full px-3 py-2 text-sm font-semibold text-muted hover:bg-surface hover:text-ink">
-                Devenir enseignant
-              </Link>
-              <Link href="/connexion" className="rounded-full px-4 py-2 text-sm font-semibold text-ink hover:bg-surface">
+              <Link href="/connexion" className="rounded-full px-3.5 py-2 text-sm font-semibold text-ink hover:bg-surface">
                 Connexion
               </Link>
-              <Link href="/inscription" className={`${btn.dark} !px-5 !py-2 text-sm`}>
+              <Link href="/inscription" className={`${btn.dark} !px-4 !py-2 text-sm`}>
                 S&apos;inscrire
               </Link>
             </>

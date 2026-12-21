@@ -36,7 +36,7 @@ export default async function SosPage() {
             <div className="rounded-[2rem] border border-line bg-white p-7 text-center">
               <h2 className="text-2xl font-extrabold">Connectez-vous pour demander un cours immédiat</h2>
               <p className="mt-2 text-muted">Le cours se déroule en vidéo sur e-team, dès qu&apos;un enseignant accepte.</p>
-              <div className="mt-6 flex justify-center gap-3">
+              <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
                 <Link href="/connexion?suite=/sos" className={btn.dark}>Connexion</Link>
                 <Link href="/inscription" className={btn.primary}>Créer mon compte</Link>
               </div>
@@ -92,8 +92,13 @@ export default async function SosPage() {
             <p className="text-sm text-muted">Ils sont prévenus à chaque demande.</p>
             <div className="mt-4 flex flex-wrap gap-2">
               {teachers.slice(0, 12).map((t) => (
-                <Link key={t.id} href={`/enseignants/${t.id}`} title={t.name}>
-                  <Avatar name={t.name} gradient={t.gradient} size={44} photo={t.photo} />
+                <Link
+                  key={t.id}
+                  href={`/enseignants/${t.id}`}
+                  className="inline-flex items-center gap-2.5 rounded-full border border-line bg-surface/60 py-1.5 pl-1.5 pr-4 text-sm font-bold text-ink transition hover:border-brand-300 hover:bg-brand-50"
+                >
+                  <Avatar name={t.name} gradient={t.gradient} size={36} photo={t.photo} />
+                  <span>{t.name}</span>
                 </Link>
               ))}
             </div>

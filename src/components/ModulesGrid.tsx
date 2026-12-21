@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Baby, HeartHandshake, Lock, Radio, Search, Users, Zap } from "lucide-react";
+import { ArrowUpRight, Baby, Compass, HeartHandshake, Lock } from "lucide-react";
 
 function Tag({ children, dark = false }: { children: React.ReactNode; dark?: boolean }) {
   return (
@@ -15,133 +15,97 @@ function Tag({ children, dark = false }: { children: React.ReactNode; dark?: boo
 
 function Arrow() {
   return (
-    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-ink transition group-hover:rotate-45">
+    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-ink shadow-sm transition duration-300 group-hover:rotate-45">
       <ArrowUpRight className="h-5 w-5" />
     </span>
   );
 }
 
-/** Les 5 modules de la page d'accueil (cahier des charges §1). */
+/** Les 2 espaces dédiés mis en avant juste sous le Hero (Enfants & Femmes). */
 export default function ModulesGrid({ hideWomen = false }: { hideWomen?: boolean }) {
-
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-      {/* 1. Recherche principale */}
+    <div className="grid gap-5 md:grid-cols-2">
+      {/* Espace Enfants */}
       <Link
-        href="/enseignants"
-        className="group relative flex min-h-[320px] flex-col overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-500 via-brand-600 to-indigo-700 p-7 text-white md:col-span-2 sm:p-9"
+        href="/enfants"
+        className="group relative flex min-h-[290px] flex-col overflow-hidden rounded-[2rem] bg-gradient-to-br from-amber-200 via-amber-300 to-orange-300 p-7 text-ink shadow-xl shadow-amber-900/10 ring-1 ring-amber-400/40 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-amber-500/20 sm:p-9"
       >
-        <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-pink-400/30 blur-3xl" aria-hidden />
+        <div className="absolute -right-14 -bottom-14 h-56 w-56 rounded-full bg-white/45 blur-3xl transition duration-500 group-hover:scale-110" aria-hidden />
         <div className="relative flex items-start justify-between gap-4">
-          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25">
-            <Search className="h-7 w-7" />
+          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/60 ring-1 ring-white/75 backdrop-blur-sm">
+            <Baby className="h-7 w-7" />
           </span>
           <Arrow />
         </div>
-        <div className="relative mt-auto">
-          <div className="flex flex-wrap gap-2">
-            <Tag>Navigation libre</Tag>
-            <Tag>Financé par l&apos;association</Tag>
-          </div>
-          <h3 className="mt-4 text-3xl font-extrabold sm:text-4xl">Trouver mon enseignant</h3>
-          <p className="mt-2 max-w-lg text-white/80">
-            Filtrez par matière, disponibilités, public et langue. Des Rabbanim et des enseignantes vérifiés.
+        <div className="relative mt-auto pt-8">
+          <Tag dark>Comptes gérés par les parents</Tag>
+          <h2 className="mt-4 text-3xl font-extrabold sm:text-4xl">Espace Enfants</h2>
+          <p className="mt-2 max-w-md text-ink/80">
+            Kodech, lecture de l&apos;hébreu, Paracha, préparation Bar et Bat-Mitsva : des bases solides avec des enseignants pédagogues.
           </p>
-          <div className="mt-5 hidden flex-wrap gap-2 sm:flex" aria-hidden>
-            {["Guemara", "Halakha", "Paracha", "Le soir", "Français"].map((f) => (
-              <span key={f} className="rounded-full bg-white px-3.5 py-1.5 text-sm font-bold text-brand-700">{f}</span>
+          <div className="mt-5 flex flex-wrap gap-2" aria-hidden>
+            {["Kodech", "Lecture", "Paracha", "Bar & Bat-Mitsva"].map((f) => (
+              <span key={f} className="rounded-full bg-white/75 px-3 py-1 text-xs font-bold text-ink shadow-xs">
+                {f}
+              </span>
             ))}
           </div>
         </div>
       </Link>
 
-      {/* 5. SOS */}
-      <Link
-        href="/sos"
-        className="group relative flex min-h-[320px] flex-col overflow-hidden rounded-[2rem] bg-gradient-to-br from-rose-500 via-red-500 to-orange-500 p-7 text-white"
-      >
-        <div className="flex items-start justify-between">
-          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25">
-            <Zap className="h-7 w-7 fill-white" />
-          </span>
-          <Arrow />
-        </div>
-        <div className="mt-auto">
-          <Tag><span className="live-dot !h-1.5 !w-1.5" /> Sans rendez-vous</Tag>
-          <h3 className="mt-4 text-3xl font-extrabold">SOS</h3>
-          <p className="mt-2 text-white/85">Un cours de 30 min ou 1 h, maintenant, avec le premier enseignant disponible.</p>
-        </div>
-      </Link>
-
-      {/* 4. Cours en direct */}
-      <Link
-        href="/cours-en-direct"
-        className="group relative flex min-h-[300px] flex-col overflow-hidden rounded-[2rem] bg-gradient-to-br from-teal-400 via-cyan-500 to-sky-600 p-7 text-white"
-      >
-        <div className="flex items-start justify-between">
-          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25">
-            <Radio className="h-7 w-7" />
-          </span>
-          <Arrow />
-        </div>
-        <div className="mt-auto">
-          <Tag>100 % gratuit</Tag>
-          <h3 className="mt-4 text-3xl font-extrabold">Cours en direct</h3>
-          <p className="mt-2 text-white/85">Des cours de groupe programmés chaque jour de la semaine.</p>
-        </div>
-      </Link>
-
-      {/* 2. Enfants */}
-      <Link
-        href="/enfants"
-        className="group relative flex min-h-[300px] flex-col overflow-hidden rounded-[2rem] bg-gradient-to-br from-amber-300 via-amber-400 to-orange-400 p-7 text-ink"
-      >
-        <div className="flex items-start justify-between">
-          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/40 ring-1 ring-white/50">
-            <Baby className="h-7 w-7" />
-          </span>
-          <Arrow />
-        </div>
-        <div className="mt-auto">
-          <Tag dark>Comptes gérés par les parents</Tag>
-          <h3 className="mt-4 text-3xl font-extrabold">Enfants</h3>
-          <p className="mt-2 text-ink/75">Kodech, lecture, Paracha, Bar et Bat-Mitsva : des bases solides.</p>
-        </div>
-      </Link>
-
-      {/* 3. Femmes (cachée aux hommes) — sinon Binôme */}
+      {/* Espace Femmes (masqué pour un compte homme connecté) */}
       {hideWomen ? (
         <Link
-          href="/binome"
-          className="group relative flex min-h-[300px] flex-col overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 p-7 text-white"
+          href="/enseignants"
+          className="group relative flex min-h-[290px] flex-col overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-500 via-brand-600 to-indigo-800 p-7 text-white shadow-xl shadow-brand-900/15 ring-1 ring-white/15 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-brand-600/25 sm:p-9"
         >
-          <div className="flex items-start justify-between">
-            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25">
-              <Users className="h-7 w-7" />
+          <div className="absolute -right-14 -top-14 h-56 w-56 rounded-full bg-pink-400/25 blur-3xl transition duration-500 group-hover:scale-110" aria-hidden />
+          <div className="relative flex items-start justify-between gap-4">
+            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur-sm">
+              <Compass className="h-7 w-7" />
             </span>
             <Arrow />
           </div>
-          <div className="mt-auto">
-            <Tag>Gratuit · entre pairs</Tag>
-            <h3 className="mt-4 text-3xl font-extrabold">Binôme</h3>
-            <p className="mt-2 text-white/85">Trouvez votre partenaire d&apos;étude régulier.</p>
+          <div className="relative mt-auto pt-8">
+            <Tag>Filtres avancés</Tag>
+            <h2 className="mt-4 text-3xl font-extrabold sm:text-4xl">Tous nos Rabbanim</h2>
+            <p className="mt-2 max-w-md text-white/85">
+              Affinez par traité de Guemara, partie de Halakha, niveau, langue et créneaux disponibles.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2" aria-hidden>
+              {["Guemara", "Halakha", "Paracha", "Moussar"].map((f) => (
+                <span key={f} className="rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-brand-700">
+                  {f}
+                </span>
+              ))}
+            </div>
           </div>
         </Link>
       ) : (
         <Link
           href="/femmes"
-          className="group relative flex min-h-[300px] flex-col overflow-hidden rounded-[2rem] bg-gradient-to-br from-pink-400 via-pink-500 to-fuchsia-600 p-7 text-white"
+          className="group relative flex min-h-[290px] flex-col overflow-hidden rounded-[2rem] bg-gradient-to-br from-pink-500 via-rose-500 to-fuchsia-700 p-7 text-white shadow-xl shadow-pink-900/15 ring-1 ring-white/15 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-pink-500/25 sm:p-9"
         >
-          <div className="flex items-start justify-between">
-            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25">
+          <div className="absolute -right-14 -top-14 h-56 w-56 rounded-full bg-amber-200/25 blur-3xl transition duration-500 group-hover:scale-110" aria-hidden />
+          <div className="relative flex items-start justify-between gap-4">
+            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur-sm">
               <HeartHandshake className="h-7 w-7" />
             </span>
             <Arrow />
           </div>
-          <div className="mt-auto">
+          <div className="relative mt-auto pt-8">
             <Tag><Lock className="h-3 w-3" /> Réservé aux femmes</Tag>
-            <h3 className="mt-4 text-3xl font-extrabold">Femmes</h3>
-            <p className="mt-2 text-white/85">Apprendre entre femmes, avec des enseignantes qualifiées.</p>
+            <h2 className="mt-4 text-3xl font-extrabold sm:text-4xl">Espace Femmes</h2>
+            <p className="mt-2 max-w-md text-white/90">
+              Apprendre entre femmes en toute simplicité, avec des enseignantes qualifiées, y compris en journée.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2" aria-hidden>
+              {["Halakha", "Vie juive", "Paracha", "Émouna"].map((f) => (
+                <span key={f} className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold text-white ring-1 ring-white/25">
+                  {f}
+                </span>
+              ))}
+            </div>
           </div>
         </Link>
       )}

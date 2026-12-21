@@ -230,7 +230,7 @@ export default function BookingWidget(p: Props) {
       </Link>
       <ul className="mt-4 space-y-1.5 text-xs text-muted">
         <li className="flex gap-2"><Video className="h-4 w-4 shrink-0 text-brand-500" /> Cours par : {p.callModes.map((m) => (m === "video" ? "vidéo sur e-team" : m === "whatsapp" ? "appel WhatsApp" : "téléphone")).join(", ")}</li>
-        <li className="flex gap-2"><Mail className="h-4 w-4 shrink-0 text-brand-500" /> Confirmation par e-mail à vous et à {p.teacherName.split(" ")[0]}</li>
+        <li className="flex gap-2"><Mail className="h-4 w-4 shrink-0 text-brand-500" /> Confirmation par e-mail à vous et à {p.teacherName}</li>
       </ul>
     </Shell>
   );

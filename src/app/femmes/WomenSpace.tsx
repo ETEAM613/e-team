@@ -44,9 +44,23 @@ export default function WomenSpace({ teachers, loggedIn, lives }: { teachers: Te
       <h2 className="mt-12 text-3xl font-extrabold">Nos enseignantes</h2>
       <div className="mt-5 space-y-4">
         {teachers.map((t) => <TeacherCard key={t.id} teacher={t} />)}
+        {teachers.length === 0 && (
+          <div className="rounded-[2rem] border border-dashed border-pink-200 bg-white p-8 text-center">
+            <p className="font-display text-xl font-extrabold text-ink">Nos premières enseignantes arrivent très bientôt</p>
+            <p className="mx-auto mt-2 max-w-lg text-sm text-muted">
+              Nous vérifions actuellement les premiers profils d&apos;enseignantes pour garantir la qualité de l&apos;étude. Créez votre compte pour être prévenue dès leur ouverture, ou rejoignez l&apos;équipe si vous enseignez.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              {!loggedIn && (
+                <Link href="/inscription?genre=femme" className={btn.primary}>Créer mon compte</Link>
+              )}
+              <Link href="/devenir-enseignant" className={btn.outline}>Devenir enseignante</Link>
+            </div>
+          </div>
+        )}
       </div>
 
-      {!loggedIn && (
+      {!loggedIn && teachers.length > 0 && (
         <div className="mt-12 text-center">
           <Link href="/inscription?genre=femme" className={btn.primary}>Créer mon compte</Link>
         </div>
