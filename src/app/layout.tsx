@@ -22,13 +22,28 @@ const bricolage = Bricolage_Grotesque({
   weight: ["500", "600", "700", "800"],
 });
 
+const SITE = (process.env.SITE_URL ?? "https://e-team.fr").replace(/\/$/, "");
+const DESCRIPTION =
+  "Étudiez la Torah en direct avec un Rav ou une enseignante qualifiée. Association : l'étude offerte à tous, cours en direct gratuits, cours immédiats (SOS) et binômes d'étude.";
+
 export const metadata: Metadata = {
+  // Adresse du site : sert à fabriquer les liens complets de l'image d'aperçu (WhatsApp, Google…)
+  metadataBase: new URL(SITE),
+  applicationName: "e-team",
+  openGraph: {
+    type: "website",
+    locale: "fr_FR",
+    siteName: "e-team",
+    title: "e-team — La Torah Connectée",
+    description: DESCRIPTION,
+    url: "/",
+  },
+  twitter: { card: "summary_large_image", title: "e-team — La Torah Connectée", description: DESCRIPTION },
   title: {
     default: "e-team — La Torah Connectée",
     template: "%s · e-team",
   },
-  description:
-    "Étudiez la Torah en direct avec un Rav ou une enseignante qualifiée. Association : l'étude offerte à tous, cours en direct gratuits, cours immédiats (SOS) et binômes d'étude.",
+  description: DESCRIPTION,
   // Version d'aperçu : ne pas apparaître dans Google tant que le site n'est pas lancé
   robots: { index: false, follow: false },
 };
@@ -43,6 +58,20 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="fr" className={`${jakarta.variable} ${bricolage.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
+        {/* Pour Google : nom et logo de l'organisation (affichés dans les résultats de recherche) */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              name: "e-team",
+              alternateName: "e-team — La Torah Connectée",
+              url: SITE,
+              logo: `${SITE}/icon-512.png`,
+            }),
+          }}
+        />
         <div className="bg-amber-300 px-4 py-2 text-center text-xs font-bold text-ink sm:text-sm">
           🚧 Version d&apos;aperçu — site en construction. Les enseignants, avis et chiffres affichés sont des exemples.
         </div>
