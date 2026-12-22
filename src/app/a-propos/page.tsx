@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Baby, HeartHandshake, MessageCircle, Search, Sparkles, TrendingUp } from "lucide-react";
 import PageHero from "@/components/PageHero";
 import { btn, eyebrow } from "@/components/ui";
+import { ASSOCIATION } from "@/lib/cerfa";
 
 export const metadata: Metadata = { title: "Qui sommes-nous ?" };
 
@@ -61,6 +62,26 @@ export default function AboutPage() {
           </div>
         </section>
       </div>
+
+      <section className="container-page pb-16">
+        <div className="rounded-[2rem] border border-line bg-white p-7 sm:p-9">
+          <p className={eyebrow}>L&apos;association</p>
+          <h2 className="mt-3 text-3xl font-extrabold">{ASSOCIATION.name}</h2>
+          <p className="mt-3 max-w-3xl text-lg leading-relaxed text-ink/85">
+            e-team.fr est le site officiel de l&apos;association {ASSOCIATION.name}, association loi 1901 déclarée à la préfecture de police de
+            Paris le 4 juin 2025. C&apos;est elle qui a créé la plateforme e-team et qui la gère.
+          </p>
+          <ul className="mt-4 space-y-1 text-ink/85">
+            <li>Siège : {ASSOCIATION.address}, {ASSOCIATION.postal_code} {ASSOCIATION.city}, France</li>
+            <li>RNA : {ASSOCIATION.rna} — SIREN : {ASSOCIATION.siren}</li>
+            <li>Contact : <a href="mailto:contact@e-team.fr" className="font-bold text-brand-600">contact@e-team.fr</a></li>
+          </ul>
+          <p lang="en" className="mt-5 border-t border-line pt-5 text-sm leading-relaxed text-muted">
+            e-team.fr is the official website of {ASSOCIATION.name}, a French nonprofit association that created and runs the e-team
+            learning platform.
+          </p>
+        </div>
+      </section>
 
       <section className="container-page">
         <div className="mesh-dark rounded-[2.5rem] p-8 text-white sm:p-12">

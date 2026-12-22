@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Heart } from "lucide-react";
+import { ASSOCIATION } from "@/lib/cerfa";
 import Logo from "./Logo";
 
 const STUDY_LINKS = [
@@ -48,6 +49,13 @@ export default function Footer({ hideWomen = false }: { hideWomen?: boolean }) {
           <p className="mt-5 max-w-xs text-sm leading-relaxed text-white/70">
             Son Rav, son moment, son étude. Des rendez-vous d&apos;étude de Torah personnalisés, en ligne, à votre rythme.
           </p>
+          <p className="mt-5 max-w-xs text-sm leading-relaxed text-white/85">
+            e-team est le site officiel de l&apos;association <b className="text-white">{ASSOCIATION.name}</b> (loi 1901).
+            <br />
+            {ASSOCIATION.address}, {ASSOCIATION.postal_code} {ASSOCIATION.city}, France
+            <br />
+            RNA {ASSOCIATION.rna} · SIREN {ASSOCIATION.siren}
+          </p>
           <Link
             href="/don"
             className="mt-6 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-bold ring-1 ring-white/20 transition hover:bg-white/20"
@@ -72,7 +80,7 @@ export default function Footer({ hideWomen = false }: { hideWomen?: boolean }) {
       </div>
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col gap-2 pb-24 pt-6 text-xs text-white/55 sm:flex-row sm:justify-between">
-          <p>© 2026 e-team — Association Résonance Éternelle</p>
+          <p>© 2026 {ASSOCIATION.name} — association loi 1901, éditrice de e-team.fr</p>
           <div className="flex flex-wrap gap-4">
             <Link href="/mentions-legales" className="hover:text-white">Mentions légales</Link>
             <Link href="/confidentialite" className="hover:text-white">Confidentialité</Link>

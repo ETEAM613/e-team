@@ -63,7 +63,7 @@ export default async function Home() {
         <div className="container-page relative grid items-center gap-12 pb-28 pt-14 lg:grid-cols-[1.12fr_1fr] lg:pb-36 lg:pt-20">
           <div className="animate-hero">
             <p className="glass inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold">
-              <Gift className="h-4 w-4 text-amber-300" /> Association · l&apos;étude offerte à tous
+              <Gift className="h-4 w-4 text-amber-300" /> Association RESONANCE ETERNELLE · l&apos;étude offerte à tous
             </p>
             <h1 className="mt-6 text-5xl font-extrabold leading-[0.98] sm:text-7xl">
               Son Rav, son moment, <span className="text-gradient">son étude.</span>

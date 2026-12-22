@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
+import { ASSOCIATION } from "@/lib/cerfa";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -65,7 +66,16 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               "@context": "https://schema.org",
               "@type": "Organization",
               name: "e-team",
+              legalName: ASSOCIATION.name,
               alternateName: "e-team — La Torah Connectée",
+              email: "contact@e-team.fr",
+              address: {
+                "@type": "PostalAddress",
+                streetAddress: ASSOCIATION.address,
+                postalCode: ASSOCIATION.postal_code,
+                addressLocality: ASSOCIATION.city,
+                addressCountry: "FR",
+              },
               url: SITE,
               logo: `${SITE}/icon-512.png`,
             }),
