@@ -1,0 +1,23 @@
+import { useEffect } from "react";
+import * as Notifications from "expo-notifications";
+import { router, type Href } from "expo-router";
+import { keepRegistered } from "@/lib/push";
+
+// Seuls ces écrans peuvent être ouverts par une notification
+const ALLOWED = /^\/(sos|(messages|cours)\/[\w-]{1,60})$/;
+
+/** Toucher une notification ouvre le bon écran. */
+export default function NotificationTaps({ token }: { token: string }) {
+  useEffect(() => {
+    keepRegistered(token).catch(() => {});
+  }, [token]);
+
+  const response = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+    const path = response.notification.request.content.data?.path;
+    Notifications.clearLastNotificationResponseAsync().catch(() => {});
+    if (typeof path === "string" && ALLOWED.test(path)) router.navigate(path as Href);
+  }, [response]);
+  return null;
+}

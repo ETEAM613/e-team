@@ -13,7 +13,7 @@ export function Card({ children, style }: PropsWithChildren<{ style?: StyleProp<
   return <View style={[s.card, style]}>{children}</View>;
 }
 
-export function Button({ label, onPress, busy, disabled, kind = "main", small, icon }: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean; kind?: "main" | "soft" | "white"; small?: boolean; icon?: ReactNode }) {
+export function Button({ label, onPress, busy, disabled, kind = "main", color: back, small, icon }: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean; kind?: "main" | "soft" | "white"; /** Autre couleur de fond (SOS). */ color?: string; small?: boolean; icon?: ReactNode }) {
   const color = kind === "main" ? C.white : kind === "white" ? C.sosDark : C.ink;
   return (
     <Pressable
@@ -21,7 +21,7 @@ export function Button({ label, onPress, busy, disabled, kind = "main", small, i
       accessibilityState={{ disabled: !!busy || !!disabled, busy: !!busy }}
       disabled={busy || disabled}
       onPress={onPress}
-      style={({ pressed }) => [s.btn, small && s.btnSmall, { backgroundColor: kind === "main" ? C.brand600 : kind === "white" ? C.white : "#ebe6fb" }, (pressed || busy) && { opacity: 0.75 }, disabled && { opacity: 0.45 }]}
+      style={({ pressed }) => [s.btn, small && s.btnSmall, { backgroundColor: kind === "main" ? (back ?? C.brand600) : kind === "white" ? C.white : "#ebe6fb" }, (pressed || busy) && { opacity: 0.75 }, disabled && { opacity: 0.45 }]}
     >
       {busy ? <ActivityIndicator color={color} /> : icon}
       <RNText maxFontSizeMultiplier={1.4} style={{ color, fontFamily: F.bold, fontSize: small ? 14 : 16 }}>

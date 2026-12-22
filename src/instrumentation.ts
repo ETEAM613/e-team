@@ -17,6 +17,9 @@ export async function register() {
     const remind = () => sendProfileReminders().catch((err) => console.error("[e-team] relances :", err));
     setTimeout(remind, 90_000);
     setInterval(remind, 60 * 60_000);
+    // Application mobile : rappel un quart d'heure avant chaque cours
+    const { sendLessonReminders } = await import("./lib/server/push");
+    setInterval(() => sendLessonReminders().catch((err) => console.error("[e-team] rappels de cours :", err)), 60_000);
     // Statistiques : effacement automatique des données de plus de 13 mois (une fois par jour)
     const { purgeOldAnalytics } = await import("./lib/server/analytics");
     const purge = () => purgeOldAnalytics().catch((err) => console.error("[e-team] statistiques :", err));

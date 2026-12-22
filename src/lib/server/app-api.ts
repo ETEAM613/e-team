@@ -64,3 +64,6 @@ export function tooMany(key: string, max: number) {
 }
 export const forget = (key: string) => void tries.delete(key);
 export const SLOW_DOWN = "Trop d'essais. Nouvel essai possible dans 15 minutes, ou avec « Mot de passe oublié ».";
+
+/** Texte envoyé par l'application (vide si absent ou d'un autre type). */
+export const str = (v: unknown) => (typeof v === "string" ? v : "");

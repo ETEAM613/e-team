@@ -13,6 +13,12 @@ export function when(iso: string, now = new Date()) {
   return `${d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} ${hour(iso)}`;
 }
 
+/** Pour une liste : « 20:30 » aujourd'hui, « hier », sinon « 24 déc. » */
+export function shortWhen(iso: string, now = new Date()) {
+  const diff = dayNumber(now) - dayNumber(new Date(iso));
+  return diff <= 0 ? hour(iso) : diff === 1 ? "hier" : new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+}
+
 export const isToday = (iso: string, now = new Date()) => dayNumber(new Date(iso)) <= dayNumber(now);
 /** « 2026-12-24 » dans l'heure du téléphone. */
 export const dayKey = (iso: string) => {

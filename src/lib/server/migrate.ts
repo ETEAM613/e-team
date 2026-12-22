@@ -513,6 +513,23 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
       ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
     ],
   },
+  {
+    // Notifications de l'application mobile (un appareil est lié à une session : la déconnexion l'efface)
+    id: "020_notifications_appli",
+    sql: [
+      `CREATE TABLE IF NOT EXISTS push_devices (
+        token VARCHAR(120) PRIMARY KEY,
+        user_id CHAR(36) NOT NULL,
+        session_hash CHAR(64) NOT NULL,
+        timezone VARCHAR(60) NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX (user_id),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (session_hash) REFERENCES sessions(token_hash) ON DELETE CASCADE
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+      `ALTER TABLE lessons ADD COLUMN push_reminded TINYINT(1) NOT NULL DEFAULT 0`,
+    ],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

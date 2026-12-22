@@ -32,3 +32,20 @@ const BOOKING: Record<Exclude<BookingCode, Block>, string> = {
 };
 
 export const bookingText = (code: BookingCode) => (code in BLOCKS ? BLOCKS[code as Block] : BOOKING[code as Exclude<BookingCode, Block>]);
+
+// Autres messages que le site écrit avec « vous » ; ceux qui ne sont pas ici se lisent bien dans les deux cas.
+const TU: Record<string, string> = {
+  empty: "Écris un message.",
+  denied: "Tu ne peux pas écrire à cet enseignant.",
+  blocked: "Tu ne peux plus écrire dans cette conversation.",
+  reason: "Choisis une raison.",
+  many_reports: "Tu as déjà envoyé plusieurs signalements aujourd'hui. L'équipe les examine.",
+  already: "Tu as déjà une demande en attente.",
+  not_approved: "Ton profil n'est pas encore validé.",
+  outcome: "Indique comment s'est passé le cours.",
+  minutes: "Indique la durée réelle du cours, en minutes.",
+  review_early: "Tu pourras donner ton avis après le cours.",
+  stars: "Choisis une note de 1 à 5 étoiles.",
+};
+
+export const failText = (f: { code: string; error: string }) => (f.code in BLOCKS ? BLOCKS[f.code as Block] : (TU[f.code] ?? f.error));

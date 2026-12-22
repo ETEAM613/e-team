@@ -55,6 +55,7 @@ export default function PrivacyPage() {
         <li>Hostinger (hébergement du site et des e-mails, Union européenne)</li>
         <li>Stripe (paiements)</li>
         <li>Daily (salle de cours vidéo)</li>
+        <li>Expo, Apple et Google (notifications de l&apos;application mobile, seulement si vous les acceptez)</li>
         <li>Microsoft Clarity (statistiques d&apos;utilisation)</li>
         <li>ipwho.is et ip-api.com (pays et ville à partir de l&apos;adresse IP, sans conservation par e-team)</li>
       </ul>

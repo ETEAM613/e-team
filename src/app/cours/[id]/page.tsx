@@ -2,16 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, CheckCircle2, Clock, MessageCircle, Phone, Video, XCircle } from "lucide-react";
 import { requireUser } from "@/lib/server/auth";
-import { execute, query } from "@/lib/server/db";
+import { execute } from "@/lib/server/db";
 import { lessonForUser, lessonState, type Outcome } from "@/lib/server/lessons";
-import { dailyEnabled, ensureRoom, meetingToken, videoMinutes } from "@/lib/server/daily";
+import { enterRoom, hasReview, isOpen, modesFor } from "@/lib/server/classroom";
+import { dailyEnabled, videoMinutes } from "@/lib/server/daily";
 import { cancelLesson } from "@/app/actions/lessons";
 import Avatar from "@/components/Avatar";
 import LocalTime from "@/components/LocalTime";
 import Unavailable from "@/components/Unavailable";
 import { nowMs } from "@/lib/server/clock";
 import { btn } from "@/components/ui";
-import type { CallMode } from "@/lib/data";
 import StartPanel from "./StartPanel";
 import ReportForm from "./ReportForm";
 import FeedbackForm from "./FeedbackForm";
@@ -42,7 +42,7 @@ export default async function LessonPage({
   const start = l.startsAt.getTime();
   const end = start + l.durationMin * 60000;
   const cancelled = l.status === "cancelled";
-  const open = !cancelled && now >= start - 10 * 60000 && now <= end + 30 * 60000;
+  const open = isOpen(l, now);
   const participant = l.iAmTeacher || l.iAmStudent;
   const otherName = l.iAmTeacher ? (l.childName ? `${l.childName} (enfant de ${l.studentName})` : l.studentName) : l.teacherName;
 
@@ -62,20 +62,13 @@ export default async function LessonPage({
   // Salle vidéo intégrée
   let room: { url: string; token: string } | null = null;
   if (salle && open && participant && dailyEnabled()) {
-    const r = await ensureRoom(l.id, l.startsAt, l.durationMin);
-    if (!l.dailyRoom) await execute("UPDATE lessons SET daily_room = ?, mode = 'video', started_at = COALESCE(started_at, UTC_TIMESTAMP()) WHERE id = ?", [r.name, l.id]);
-    const token = await meetingToken(r.name, `${user.firstName} ${user.lastName}`, l.iAmTeacher, new Date(end + 30 * 60000));
-    room = { url: r.url, token };
+    room = await enterRoom(l, user);
   }
 
   const state = lessonState(l, now);
-  const hasFeedback = l.iAmStudent
-    ? (await query<{ n: number }>("SELECT COUNT(*) AS n FROM lesson_feedback WHERE lesson_id = ?", [l.id]))[0]?.n > 0
-    : true;
+  const hasFeedback = l.iAmStudent ? await hasReview(l.id) : true;
   const myOutcome = l.iAmTeacher ? l.teacherOutcome : l.studentOutcome;
-  const modes = (l.callModes.length ? l.callModes : (["video"] as CallMode[])).filter((m) => m !== "video" || dailyEnabled());
-  const studentModes = modes;
-  const teacherModes = modes.filter((m) => m === "video");
+  const modes = modesFor(l);
   const defaultMinutes = l.startedAt ? Math.max(1, Math.min(l.durationMin, Math.round((now - l.startedAt.getTime()) / 60000))) : l.durationMin;
 
   return (
@@ -137,8 +130,8 @@ export default async function LessonPage({
                     <p className="font-bold text-brand-700">
                       L&apos;élève a choisi : {l.mode === "whatsapp" ? "appel WhatsApp" : "appel téléphonique"}. Il va vous appeler.
                     </p>
-                  ) : (l.iAmTeacher ? teacherModes : studentModes).length > 0 ? (
-                    <StartPanel lessonId={l.id} modes={l.iAmTeacher ? teacherModes : studentModes} />
+                  ) : modes.length > 0 ? (
+                    <StartPanel lessonId={l.id} modes={modes} />
                   ) : (
                     <p className="font-bold text-brand-700">L&apos;élève va lancer le cours (WhatsApp ou téléphone).</p>
                   )}

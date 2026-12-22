@@ -1,4 +1,5 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from "react";
+import { AppState } from "react-native";
 import { api, ApiError } from "./api";
 import { readToken, writeToken } from "./storage";
 
@@ -8,6 +9,9 @@ export type Home = {
   lessons: { id: string; startsAt: string; durationMin: number; subject: string | null; with: string; teacherSlug: string | null; childName: string | null }[];
   live: { id: string; title: string; teacherName: string; startsAt: string } | null;
   subjects: { id: string; label: string }[];
+  /** Messages non lus, et demandes SOS en attente (enseignant). */
+  unread: number;
+  sos: number;
   teacherStatus: "draft" | "pending" | "approved" | "rejected" | null;
 };
 
@@ -93,6 +97,8 @@ export function SessionProvider({ children }: PropsWithChildren) {
   // Dès la connexion (ou l'ouverture de l'application avec un compte déjà connecté)
   useEffect(() => {
     refresh();
+    const sub = AppState.addEventListener("change", (s) => s === "active" && refresh());
+    return () => sub.remove();
   }, [refresh]);
 
   const value = useMemo(() => ({ ready, token, home, homeError, signIn, signOut, refresh }), [ready, token, home, homeError, signIn, signOut, refresh]);

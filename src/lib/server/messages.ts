@@ -15,6 +15,7 @@ export type ConversationSummary = {
   lastBody: string | null;
   lastAt: Date;
   unread: number;
+  iAmStudent: boolean;
 };
 
 export type ThreadMessage = { id: string; mine: boolean; body: string; createdAt: Date };
@@ -75,6 +76,7 @@ export async function listConversations(user: CurrentUser): Promise<Conversation
       lastBody: r.last_body,
       lastAt: new Date(r.last_message_at),
       unread: Number(r.unread),
+      iAmStudent,
     };
   });
 }

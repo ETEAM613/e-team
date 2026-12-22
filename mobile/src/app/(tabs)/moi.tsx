@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Switch, View } from "react-native";
 import * as Linking from "expo-linking";
-import { CalendarDays, ChevronRight, HandHeart, LogOut, MessageCircle, ShieldCheck, Trash, User } from "lucide-react-native";
+import { Bell, CalendarDays, ChevronRight, HandHeart, LogOut, MessageCircle, ShieldCheck, Trash, User } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Card, T } from "@/components/ui";
+import { Alert, Card, T } from "@/components/ui";
 import { SITE } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { C, F } from "@/lib/theme";
+import { usePush } from "@/lib/usePush";
 
 const ROLE = { eleve: "Élève", parent: "Parent", enseignant: "Enseignant", admin: "Équipe e-team" };
 
@@ -30,6 +31,7 @@ export default function Me() {
         <Row icon={<User color={C.brand600} size={21} />} label="Mon profil" onPress={site(teacher ? "/espace-enseignant" : "/mon-compte#profil")} />
         <Row icon={<HandHeart color={C.brand600} size={21} />} label="Faire un don" note="e-team.fr" onPress={site("/don")} />
       </Card>
+      <Notifications />
       <Card style={{ paddingVertical: 2 }}>
         <Row first icon={<MessageCircle color={C.brand600} size={21} />} label="Nous contacter" onPress={site("/contact")} />
         <Row icon={<ShieldCheck color={C.brand600} size={21} />} label="Confidentialité" onPress={site("/confidentialite")} />
@@ -48,6 +50,23 @@ export default function Me() {
         <Row icon={<Trash color={C.sosDark} size={21} />} label="Supprimer mon compte" color={C.sosDark} onPress={site("/supprimer-mon-compte")} />
       </Card>
     </ScrollView>
+  );
+}
+
+function Notifications() {
+  const { state, busy, error, toggle } = usePush();
+  if (!state || state === "unavailable") return null;
+  return (
+    <Card style={{ gap: 6 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 }}>
+        <Bell color={C.brand600} size={21} />
+        <T style={{ flex: 1, fontFamily: F.semi }}>Notifications</T>
+        <Switch accessibilityLabel="Notifications" value={state === "on"} disabled={busy} trackColor={{ true: C.brand600, false: "#c9c3e0" }} thumbColor={C.white} onValueChange={toggle} />
+      </View>
+      <T v="small">Rappels de cours, messages et SOS. Jamais pendant Chabbat et les fêtes.</T>
+      {state === "refused" ? <T v="small">Elles sont bloquées dans les réglages de ton téléphone.</T> : null}
+      {error ? <Alert>{error}</Alert> : null}
+    </Card>
   );
 }
 

@@ -6,6 +6,7 @@ import { PlusJakartaSans_700Bold } from "@expo-google-fonts/plus-jakarta-sans/70
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import NotificationTaps from "@/components/NotificationTaps";
 import { SessionProvider, useSession } from "@/lib/session";
 import { C } from "@/lib/theme";
 
@@ -29,12 +30,17 @@ function Screens() {
   if (!show) return null;
 
   return (
+    <>
+    {token ? <NotificationTaps token={token} /> : null}
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.surface } }}>
       <Stack.Protected guard={!!token}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="enseignant/[slug]" />
         <Stack.Screen name="reserver/[slug]" />
         <Stack.Screen name="cours/[id]" />
+        <Stack.Screen name="salle/[id]" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="messages/[id]" />
+        <Stack.Screen name="ecrire/[slug]" />
       </Stack.Protected>
       <Stack.Protected guard={!token}>
         <Stack.Screen name="bienvenue" />
@@ -43,5 +49,6 @@ function Screens() {
         <Stack.Screen name="mot-de-passe" />
       </Stack.Protected>
     </Stack>
+    </>
   );
 }

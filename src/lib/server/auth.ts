@@ -65,7 +65,7 @@ export async function issueSession(userId: string) {
 }
 
 /** Jeton de la requête : cookie du site, ou en-tête « Authorization: Bearer » envoyé par l'application mobile. */
-async function requestToken() {
+export async function requestToken() {
   const cookie = (await cookies()).get(COOKIE)?.value;
   if (cookie) return cookie;
   const auth = (await headers()).get("authorization") ?? "";

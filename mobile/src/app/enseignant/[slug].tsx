@@ -52,6 +52,7 @@ export default function TeacherScreen() {
             <T>{t.bio}</T>
           </Card>
         ) : null}
+        {data.bookable && (data.who.length > 0) ? <Button label="Envoyer un message" kind="soft" onPress={() => router.push(`/ecrire/${t.slug}`)} /> : null}
       </ScrollView>
       <View style={[s.foot, { paddingBottom: inset.bottom + 12 }]}><Foot page={data} /></View>
     </View>

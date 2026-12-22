@@ -3,7 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronLeft, MessageCircle } from "lucide-react";
 import { requireUser } from "@/lib/server/auth";
-import { execute, query } from "@/lib/server/db";
+import { markRead } from "@/lib/server/chat";
+import { query } from "@/lib/server/db";
 import {
   canMessageTeacher,
   getConversationForUser,
@@ -51,7 +52,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
     if (!conv) selected = { kind: "blocked", reason: "Conversation introuvable." };
     else {
       // Les messages reçus deviennent « lus » à l'ouverture
-      await execute("UPDATE messages SET read_at = UTC_TIMESTAMP() WHERE conversation_id = ? AND sender_id <> ? AND read_at IS NULL", [c, user.id]);
+      await markRead(user, c);
       const list = await listConversations(user);
       const summary = list.find((x) => x.id === c);
       selected = {

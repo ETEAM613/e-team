@@ -8,6 +8,7 @@ import { engagementOf } from "./engagement";
 import { freeSlots } from "./lessons";
 import { notify, siteUrl } from "./mail";
 import { getTeacherRowBySlug } from "./messages";
+import { push } from "./push";
 import { blockState } from "./safety";
 import { toTeacher } from "./teachers";
 import { BLOCK_MESSAGE, type BookingBlock } from "@/lib/engagement";
@@ -85,6 +86,7 @@ export async function book(user: CurrentUser, input: BookingInput): Promise<Book
   );
   const [teacherUser] = await query<{ email: string; first_name: string }>("SELECT email, first_name FROM users WHERE id = ?", [row.user_id]);
   if (teacherUser) {
+    push([row.user_id], { title: `Nouveau cours réservé : ${childName ?? user.firstName}`, body: fmt(start, row.timezone), path: `/cours/${lessonId}` });
     await notify(
       teacherUser.email,
       `Nouveau cours réservé : ${who}`,
@@ -123,6 +125,7 @@ export async function cancel(user: CurrentUser, lessonId: string): Promise<"ok" 
     const [o] = await query<{ email: string; first_name: string }>("SELECT email, first_name FROM users WHERE id = ?", [otherId]);
     const tz = otherId === l.student_id ? l.student_timezone : l.timezone;
     if (o) {
+      push([otherId], { title: "Cours annulé", body: `Le cours du ${fmt(new Date(l.starts_at), tz)} n'aura pas lieu.`, path: `/cours/${lessonId}` });
       await notify(
         o.email,
         "Cours annulé",
