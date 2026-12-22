@@ -1,0 +1,44 @@
+import { useEffect } from "react";
+import { BricolageGrotesque_800ExtraBold } from "@expo-google-fonts/bricolage-grotesque/800ExtraBold";
+import { PlusJakartaSans_500Medium } from "@expo-google-fonts/plus-jakarta-sans/500Medium";
+import { PlusJakartaSans_600SemiBold } from "@expo-google-fonts/plus-jakarta-sans/600SemiBold";
+import { PlusJakartaSans_700Bold } from "@expo-google-fonts/plus-jakarta-sans/700Bold";
+import { useFonts } from "expo-font";
+import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { SessionProvider, useSession } from "@/lib/session";
+import { C } from "@/lib/theme";
+
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  return (
+    <SessionProvider>
+      <Screens />
+    </SessionProvider>
+  );
+}
+
+function Screens() {
+  const { ready, token } = useSession();
+  const [loaded, fontError] = useFonts({ BricolageGrotesque_800ExtraBold, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold });
+  const show = ready && (loaded || !!fontError);
+  useEffect(() => {
+    if (show) SplashScreen.hideAsync();
+  }, [show]);
+  if (!show) return null;
+
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.surface } }}>
+      <Stack.Protected guard={!!token}>
+        <Stack.Screen name="(tabs)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!token}>
+        <Stack.Screen name="bienvenue" />
+        <Stack.Screen name="connexion" />
+        <Stack.Screen name="inscription" />
+        <Stack.Screen name="mot-de-passe" />
+      </Stack.Protected>
+    </Stack>
+  );
+}

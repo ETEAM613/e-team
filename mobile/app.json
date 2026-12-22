@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "e-team",
+    "slug": "e-team",
+    "version": "1.0.0",
+    "scheme": "eteam",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": { "supportsTablet": false, "bundleIdentifier": "fr.eteam.app" },
+    "android": {
+      "package": "fr.eteam.app",
+      "adaptiveIcon": { "backgroundColor": "#ffffff", "foregroundImage": "./assets/android-icon-foreground.png" }
+    },
+    "web": { "favicon": "./assets/favicon.png", "bundler": "metro" },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      "expo-localization",
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 180, "backgroundColor": "#ffffff" }]
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}

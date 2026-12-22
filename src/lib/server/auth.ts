@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
@@ -56,10 +56,24 @@ export function isAdminEmail(email: string) {
     .includes(email.toLowerCase());
 }
 
-export async function createSession(userId: string) {
+/** Ouvre une session et renvoie son jeton (cookie sur le site, coffre du téléphone dans l'application). */
+export async function issueSession(userId: string) {
   const token = randomBytes(32).toString("base64url");
   const expires = new Date(Date.now() + SESSION_DAYS * 24 * 3600 * 1000);
   await execute("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)", [sha256(token), userId, expires]);
+  return { token, expires };
+}
+
+/** Jeton de la requête : cookie du site, ou en-tête « Authorization: Bearer » envoyé par l'application mobile. */
+async function requestToken() {
+  const cookie = (await cookies()).get(COOKIE)?.value;
+  if (cookie) return cookie;
+  const auth = (await headers()).get("authorization") ?? "";
+  return auth.startsWith("Bearer ") ? auth.slice(7).trim() || undefined : undefined;
+}
+
+export async function createSession(userId: string) {
+  const { token, expires } = await issueSession(userId);
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -70,15 +84,14 @@ export async function createSession(userId: string) {
 }
 
 export async function destroySession() {
-  const jar = await cookies();
-  const token = jar.get(COOKIE)?.value;
+  const token = await requestToken();
   if (token) await execute("DELETE FROM sessions WHERE token_hash = ?", [sha256(token)]);
-  jar.delete(COOKIE);
+  (await cookies()).delete(COOKIE);
 }
 
 /** Utilisateur connecté (ou null). Un compte suspendu est traité comme déconnecté. */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  const token = (await cookies()).get(COOKIE)?.value;
+  const token = await requestToken();
   if (!token || !process.env.DATABASE_URL) return null;
   await migrate();
   const rows = await query<{

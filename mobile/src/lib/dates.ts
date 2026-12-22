@@ -1,0 +1,17 @@
+const DAY = 24 * 3600_000;
+const dayNumber = (d: Date) => Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / DAY);
+
+export const hour = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
+/** « maintenant », « ce soir 20:30 », « demain 18:00 », « jeudi 24 décembre 20:30 » (heure du téléphone). */
+export function when(iso: string, now = new Date()) {
+  const d = new Date(iso);
+  if (d <= now) return "maintenant";
+  const diff = dayNumber(d) - dayNumber(now);
+  if (diff === 0) return `${d.getHours() >= 18 ? "ce soir" : "aujourd'hui"} ${hour(iso)}`;
+  if (diff === 1) return `demain ${hour(iso)}`;
+  return `${d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} ${hour(iso)}`;
+}
+
+export const isToday = (iso: string, now = new Date()) => dayNumber(new Date(iso)) <= dayNumber(now);
+export const duration = (min: number) => (min === 60 ? "1 heure" : min === 90 ? "1 h 30" : `${min} min`);

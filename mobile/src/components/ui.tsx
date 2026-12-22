@@ -1,0 +1,105 @@
+import { type PropsWithChildren, type ReactNode, type ComponentRef, type Ref } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text as RNText, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type ViewStyle } from "react-native";
+import { C, F } from "@/lib/theme";
+
+type Variant = "title" | "h2" | "name" | "body" | "small" | "label";
+
+/** Texte aux polices du site. */
+export function T({ v = "body", color, center, style, ...p }: TextProps & { v?: Variant; color?: string; center?: boolean }) {
+  return <RNText maxFontSizeMultiplier={1.6} {...p} style={[s[v], color ? { color } : null, center ? { textAlign: "center" } : null, style]} />;
+}
+
+export function Card({ children, style }: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
+  return <View style={[s.card, style]}>{children}</View>;
+}
+
+export function Button({ label, onPress, busy, kind = "main", small, icon }: { label: string; onPress: () => void; busy?: boolean; kind?: "main" | "soft" | "white"; small?: boolean; icon?: ReactNode }) {
+  const color = kind === "main" ? C.white : kind === "white" ? C.sosDark : C.ink;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!busy, busy: !!busy }}
+      disabled={busy}
+      onPress={onPress}
+      style={({ pressed }) => [s.btn, small && s.btnSmall, { backgroundColor: kind === "main" ? C.brand600 : kind === "white" ? C.white : "#ebe6fb" }, (pressed || busy) && { opacity: 0.75 }]}
+    >
+      {busy ? <ActivityIndicator color={color} /> : icon}
+      <RNText maxFontSizeMultiplier={1.4} style={{ color, fontFamily: F.bold, fontSize: small ? 14 : 16 }}>
+        {label}
+      </RNText>
+    </Pressable>
+  );
+}
+
+export function LinkText({ label, onPress, color = C.brand700 }: { label: string; onPress: () => void; color?: string }) {
+  return (
+    <Pressable accessibilityRole="link" onPress={onPress} hitSlop={10} style={s.link}>
+      <T style={{ fontFamily: F.bold }} color={color}>
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+
+export function Field({ label, error, hint, ...p }: TextInputProps & { label: string; error?: string; hint?: string; ref?: Ref<ComponentRef<typeof TextInput>> }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <T v="label">{label}</T>
+      <TextInput accessibilityLabel={label} placeholderTextColor="#8d88a8" maxFontSizeMultiplier={1.4} {...p} style={[s.input, error ? { borderColor: C.sos, borderWidth: 2 } : null]} />
+      {error ? <T v="small" color={C.sosDark}>{error}</T> : hint ? <T v="small">{hint}</T> : null}
+    </View>
+  );
+}
+
+/** Choix entre plusieurs réponses (une seule possible). */
+export function Choice<V extends string>({ label, value, options, onChange, error }: { label: string; value: V | null; options: { value: V; label: string }[]; onChange: (v: V) => void; error?: string }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <T v="label">{label}</T>
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: "row", gap: 8 }}>
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <Pressable
+              key={o.value}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              onPress={() => onChange(o.value)}
+              style={[s.choice, on && { borderColor: C.brand600, backgroundColor: C.brand50 }, !!error && !on && { borderColor: C.sos }]}
+            >
+              <T center style={{ fontFamily: F.bold }} color={on ? C.brand700 : C.ink}>
+                {o.label}
+              </T>
+            </Pressable>
+          );
+        })}
+      </View>
+      {error ? <T v="small" color={C.sosDark}>{error}</T> : null}
+    </View>
+  );
+}
+
+/** Message d'erreur général, lu tout de suite par les lecteurs d'écran. */
+export function Alert({ children }: PropsWithChildren) {
+  return (
+    <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.alert}>
+      <T color={C.sosDark} style={{ fontFamily: F.semi }}>{children}</T>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  title: { fontFamily: F.title, fontSize: 28, lineHeight: 33, color: C.ink, letterSpacing: -0.5 },
+  h2: { fontFamily: F.title, fontSize: 19, lineHeight: 24, color: C.ink, letterSpacing: -0.3 },
+  name: { fontFamily: F.bold, fontSize: 16, lineHeight: 21, color: C.ink },
+  body: { fontFamily: F.medium, fontSize: 15, lineHeight: 22, color: C.ink },
+  small: { fontFamily: F.medium, fontSize: 13.5, lineHeight: 19, color: C.muted },
+  label: { fontFamily: F.bold, fontSize: 14, lineHeight: 19, color: C.ink },
+  card: { backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 22, padding: 16 },
+  btn: { minHeight: 52, borderRadius: 26, paddingHorizontal: 22, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
+  btnSmall: { minHeight: 44, paddingHorizontal: 18 },
+  link: { minHeight: 44, justifyContent: "center", alignSelf: "center" },
+  input: { minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: "#d8d2ee", backgroundColor: C.white, paddingHorizontal: 16, fontFamily: F.medium, fontSize: 16, color: C.ink },
+  choice: { flex: 1, minHeight: 52, borderRadius: 16, borderWidth: 2, borderColor: C.line, backgroundColor: C.white, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, paddingVertical: 8 },
+  alert: { backgroundColor: "#fff1f2", borderRadius: 16, padding: 14 },
+});
