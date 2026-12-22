@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Baby, GraduationCap, Search, Shield, Trash2 } from "lucide-react";
 import { requireUser } from "@/lib/server/auth";
-import { myChildren, myProfile, removeChild } from "@/app/actions/account";
+import { removeChild } from "@/app/actions/account";
+import { childrenOf, profileOf } from "@/lib/server/my-account";
 import ProfileForm from "./ProfileForm";
 import { logout } from "@/app/actions/auth";
 import { btn } from "@/components/ui";
@@ -16,9 +17,9 @@ const ROLE_LABEL = { eleve: "Élève", parent: "Parent", enseignant: "Enseignant
 
 export default async function AccountPage() {
   const user = await requireUser();
-  const children = await myChildren();
+  const children = await childrenOf(user.id);
   const lessons = await studentLessons(user.id);
-  const profile = await myProfile();
+  const profile = await profileOf(user.id);
   const isStudent = user.role === "eleve" || user.role === "parent";
 
   return (

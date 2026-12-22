@@ -15,7 +15,7 @@ import { C } from "@/lib/theme";
 const MODES = { video: "vidéo", whatsapp: "WhatsApp", phone: "téléphone" };
 
 export default function TeacherScreen() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { slug, enfant } = useLocalSearchParams<{ slug: string; enfant?: string }>();
   const inset = useSafeAreaInsets();
   const { data, error, reload } = useTeacher(slug);
   if (!data) return <View style={s.page}><Header title="Enseignant" /><Loading error={error} retry={reload} /></View>;
@@ -54,13 +54,13 @@ export default function TeacherScreen() {
         ) : null}
         {data.bookable && (data.who.length > 0) ? <Button label="Envoyer un message" kind="soft" onPress={() => router.push(`/ecrire/${t.slug}`)} /> : null}
       </ScrollView>
-      <View style={[s.foot, { paddingBottom: inset.bottom + 12 }]}><Foot page={data} /></View>
+      <View style={[s.foot, { paddingBottom: inset.bottom + 12 }]}><Foot page={data} child={enfant} /></View>
     </View>
   );
 }
 
 /** Bas de la fiche : réserver, ou pourquoi ce n'est pas possible maintenant. */
-function Foot({ page }: { page: TeacherPage }) {
+function Foot({ page, child }: { page: TeacherPage; child?: string }) {
   const { block, bookable, who, slots, teacher } = page;
   if (!bookable) return <T center color={C.muted}>La réservation n&apos;est pas ouverte pour cette fiche.</T>;
   if (block) {
@@ -74,8 +74,8 @@ function Foot({ page }: { page: TeacherPage }) {
   if (!who.length) {
     return (
       <>
-        <T center>Ici, tu peux réserver pour ton enfant seulement. Ajoute-le d&apos;abord dans ton compte.</T>
-        <Button label="Ajouter un enfant" onPress={() => Linking.openURL(`${SITE}/mon-compte#enfants`)} />
+        <T center>Ici, tu peux réserver pour ton enfant seulement. Ajoute-le d&apos;abord.</T>
+        <Button label="Ajouter un enfant" onPress={() => router.push("/enfants")} />
       </>
     );
   }
@@ -84,7 +84,7 @@ function Foot({ page }: { page: TeacherPage }) {
   return (
     <>
       <T v="small" center>Première heure libre : {when(first)}</T>
-      <Button label="Réserver un cours" onPress={() => router.push(`/reserver/${teacher.slug}`)} />
+      <Button label="Réserver un cours" onPress={() => router.push({ pathname: "/reserver/[slug]", params: child ? { slug: teacher.slug, enfant: child } : { slug: teacher.slug } })} />
     </>
   );
 }

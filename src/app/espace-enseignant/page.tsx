@@ -10,16 +10,15 @@ import { btn } from "@/components/ui";
 import TeacherProfileForm from "./TeacherProfileForm";
 import AvailabilityEditor from "./AvailabilityEditor";
 import LessonList from "@/components/LessonList";
-import { getAvailability, getDayOverrides, teacherLessons } from "@/lib/server/lessons";
+import { teacherLessons } from "@/lib/server/lessons";
 import CalendarEditor from "./CalendarEditor";
 import LiveProposalForm from "./LiveProposalForm";
 import LocalTime from "@/components/LocalTime";
 import { teacherLives } from "@/lib/server/live";
 import { cancelLive } from "@/app/actions/live";
 import { TIMEZONES } from "@/lib/time";
-import { addDaysKey, dateKey, normalizeTz, zonedParts } from "@/lib/time";
-import { nowMs } from "@/lib/server/clock";
-import { holyWindows } from "@/lib/server/shabbat";
+import { addDaysKey, normalizeTz, weekdayOfKey } from "@/lib/time";
+import { calendarOf } from "@/lib/server/agenda";
 
 export const metadata: Metadata = { title: "Espace enseignant" };
 
@@ -54,32 +53,13 @@ export default async function TeacherSpacePage({ searchParams }: { searchParams:
   const sosOn = !!sos_opt_in;
   const openSos = await openSosForTeacher(user);
   const myLives = row?.status === "approved" ? await teacherLives(row.id) : [];
-  const availability = row ? [...(await getAvailability(row.id))] : [];
   const lessons = await teacherLessons(user.id);
 
   // Calendrier daté : 5 semaines à partir du dimanche de la semaine en cours (fuseau de l'enseignant)
-  const tz = row?.timezone ?? "Europe/Paris";
-  const todayParts = zonedParts(new Date(nowMs()), tz);
-  const today = dateKey(todayParts);
-  const firstSunday = addDaysKey(today, -todayParts.weekday);
-  const weeks = Array.from({ length: 5 }, (_, w) => Array.from({ length: 7 }, (_, d) => addDaysKey(firstSunday, w * 7 + d)));
-  const overrides = row ? Object.fromEntries([...(await getDayOverrides(row.id))].map(([k, v]) => [k, [...v]])) : {};
-  const holy: Record<string, string> = {};
-  const rangeStart = new Date(nowMs() - 7 * 86400000);
-  for (const w of holyWindows(tz, rangeStart, new Date(nowMs() + 40 * 86400000))) {
-    for (let t = Math.floor(w.start / 3600000) * 3600000; t < w.end; t += 3600000) {
-      const p = zonedParts(new Date(t), tz);
-      holy[`${dateKey(p)}-${p.hour}`] = w.label;
-    }
-  }
-  const booked: Record<string, string> = {};
-  for (const l of lessons) {
-    if (l.status !== "booked") continue;
-    for (let t = l.startsAt.getTime(); t < l.startsAt.getTime() + l.durationMin * 60000; t += 30 * 60000) {
-      const p = zonedParts(new Date(t), tz);
-      booked[`${dateKey(p)}-${p.hour}`] = l.childName ?? l.studentName.split(" ")[0];
-    }
-  }
+  const calendar = row ? await calendarOf(row, lessons) : null;
+  const availability = calendar?.week ?? [];
+  const firstSunday = calendar ? addDaysKey(calendar.today, -weekdayOfKey(calendar.today)) : "";
+  const weeks = calendar ? Array.from({ length: 5 }, (_, w) => Array.from({ length: 7 }, (_, d) => addDaysKey(firstSunday, w * 7 + d))) : [];
   const status = STATUS[row?.status ?? "draft"];
   const teacher = row ? toTeacher(row) : null;
 
@@ -190,7 +170,7 @@ export default async function TeacherSpacePage({ searchParams }: { searchParams:
         )}
       </section>
 
-      {row && (
+      {row && calendar && (
         <>
           <section id="cours" className="mt-8 scroll-mt-24">
             <h2 className="text-2xl font-extrabold">Mes cours à venir</h2>
@@ -215,7 +195,7 @@ export default async function TeacherSpacePage({ searchParams }: { searchParams:
               Changez un jour précis sans toucher à la semaine type : ajoutez ou enlevez des heures, ou bloquez la journée (vacances, fête…).
             </p>
             <div className="mt-4">
-              <CalendarEditor weeks={weeks} today={today} template={availability} overrides={overrides} booked={booked} holy={holy} />
+              <CalendarEditor weeks={weeks} today={calendar.today} template={availability} overrides={calendar.overrides} booked={calendar.booked} holy={calendar.holy} />
             </div>
           </section>
           {row.status === "approved" && (

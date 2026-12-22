@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { randomBytes, randomUUID } from "node:crypto";
-import { z } from "zod";
 import { requireAdmin, requireUser } from "@/lib/server/auth";
 import { execute, query } from "@/lib/server/db";
+import { addChildTo, PHOTO_MAX, PHOTO_RE, removeChildFrom, saveProfile } from "@/lib/server/my-account";
 import { getTeacherRowByUser } from "@/lib/server/teachers";
 import { LANGUAGES } from "@/lib/data";
 import { normalizeTz, TIMEZONES } from "@/lib/time";
@@ -14,33 +14,15 @@ import type { FormState } from "./auth";
 
 /* ---------- Enfants d'un élève (ajoutés depuis « Mon compte ») ---------- */
 
-const childSchema = z.object({
-  firstName: z.string().trim().min(1, "Indiquez le prénom de l'enfant.").max(80),
-  age: z.coerce.number().int().min(3, "Âge entre 3 et 17 ans.").max(17, "Âge entre 3 et 17 ans."),
-  gender: z.enum(["garcon", "fille"], { message: "Indiquez s'il s'agit d'un garçon ou d'une fille." }),
-  level: z.enum(["Débutant", "Intermédiaire", "Avancé"]).default("Débutant"),
-});
-
 export async function addChild(_: FormState, formData: FormData): Promise<FormState> {
-  const user = await requireUser();
-  const parsed = childSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
-  const c = parsed.data;
-  await execute("INSERT INTO children (id, parent_id, first_name, age, gender, level) VALUES (?, ?, ?, ?, ?, ?)", [
-    randomUUID(),
-    user.id,
-    c.firstName,
-    c.age,
-    c.gender,
-    c.level,
-  ]);
+  const r = await addChildTo(await requireUser(), Object.fromEntries(formData));
+  if ("code" in r) return { error: r.error };
   revalidatePath("/mon-compte");
-  return { ok: `${c.firstName} a bien été ajouté(e).` };
+  return { ok: `${r.firstName} a bien été ajouté(e).` };
 }
 
 export async function removeChild(childId: string) {
-  const user = await requireUser();
-  await execute("DELETE FROM children WHERE id = ? AND parent_id = ?", [childId, user.id]);
+  await removeChildFrom(await requireUser(), childId);
   revalidatePath("/mon-compte");
 }
 
@@ -53,7 +35,6 @@ const pick = (formData: FormData, name: string, allowed: readonly string[]) =>
 const bareName = (name: string) => name.trim().replace(/^(ha)?rav\.?\s+/i, "").replace(/\s+/g, " ");
 const shownName = (name: string, gender: "homme" | "femme") => (gender === "homme" ? `Rav ${bareName(name)}` : bareName(name));
 
-const PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 const MIN_BIO = 150;
 
 export async function saveTeacherProfile(_: FormState, formData: FormData): Promise<FormState> {
@@ -70,7 +51,7 @@ export async function saveTeacherProfile(_: FormState, formData: FormData): Prom
   const tz = TIMEZONES.some((t) => t.value === tzRaw) ? tzRaw : normalizeTz(user.timezone);
   const country = (TIMEZONES.find((t) => t.value === tz)?.label ?? "").split(" (")[0];
   const rawPhoto = String(formData.get("photo") ?? "");
-  const photo = rawPhoto && PHOTO_RE.test(rawPhoto) && rawPhoto.length < 600_000 ? rawPhoto : "";
+  const photo = rawPhoto && PHOTO_RE.test(rawPhoto) && rawPhoto.length < PHOTO_MAX ? rawPhoto : "";
 
   const teachesKids = formData.get("kids") === "oui";
   const allowedAudiences = teacherCatalogs(user.gender, teachesKids);
@@ -209,15 +190,6 @@ export async function removeDemoTeachers() {
   revalidatePath("/enseignants");
 }
 
-/** Liste des enfants du parent connecté. */
-export async function myChildren() {
-  const user = await requireUser();
-  return query<{ id: string; first_name: string; age: number; gender: "garcon" | "fille"; level: string }>(
-    "SELECT id, first_name, age, gender, level FROM children WHERE parent_id = ? ORDER BY created_at",
-    [user.id],
-  );
-}
-
 /** Lieu de vie de l'utilisateur (horaires de Chabbat et des fêtes appliqués à ses réservations). */
 export async function setMyTimezone(formData: FormData) {
   const user = await requireUser();
@@ -228,38 +200,11 @@ export async function setMyTimezone(formData: FormData) {
 
 /* ---------- Profil facultatif de l'élève (complété quand il veut, jamais obligatoire) ---------- */
 
-export type MyProfile = { photo: string; timezone: string; city: string; phone: string; languages: string[]; saved: boolean };
-
-export async function myProfile(): Promise<MyProfile> {
-  const user = await requireUser();
-  const [r] = await query<{ photo: string | null; timezone: string; city: string | null; phone: string | null; languages: string | null; profile_saved_at: Date | null }>(
-    "SELECT photo, timezone, city, phone, languages, profile_saved_at FROM users WHERE id = ?",
-    [user.id],
-  );
-  return {
-    photo: r?.photo ?? "",
-    timezone: r?.timezone ?? "Europe/Paris",
-    city: r?.city ?? "",
-    phone: r?.phone ?? "",
-    languages: (r?.languages ?? "").split(",").filter(Boolean),
-    saved: !!r?.profile_saved_at,
-  };
-}
-
 export async function updateMyProfile(_: FormState, formData: FormData): Promise<FormState> {
-  const user = await requireUser();
-  const { STUDENT_LANGUAGES } = await import("@/lib/data");
-  const city = String(formData.get("city") ?? "").trim().slice(0, 80);
-  const phone = String(formData.get("phone") ?? "").trim();
-  const fields = { city, phone };
-  if (phone && !/^\+?[0-9 ().-]{6,25}$/.test(phone)) return { error: "Ce numéro de téléphone ne semble pas valide.", field: "phone", fields };
-  const languages = formData.getAll("languages").map(String).filter((l) => (STUDENT_LANGUAGES as readonly string[]).includes(l));
-  const rawPhoto = String(formData.get("photo") ?? "");
-  const photo = rawPhoto && PHOTO_RE.test(rawPhoto) && rawPhoto.length < 600_000 ? rawPhoto : null;
-  await execute(
-    "UPDATE users SET timezone = ?, city = ?, phone = ?, languages = ?, photo = COALESCE(?, photo), profile_saved_at = UTC_TIMESTAMP() WHERE id = ?",
-    [normalizeTz(String(formData.get("timezone") ?? "")), city || null, phone || null, languages.join(",") || null, photo, user.id],
-  );
+  const text = (k: string) => String(formData.get(k) ?? "");
+  const p = { timezone: text("timezone"), city: text("city"), phone: text("phone"), languages: formData.getAll("languages").map(String), photo: text("photo") };
+  const r = await saveProfile(await requireUser(), p);
+  if ("code" in r) return { error: r.error, field: r.field, fields: { city: p.city, phone: p.phone } };
   revalidatePath("/mon-compte");
   return { ok: "Votre profil est enregistré. Merci !" };
 }

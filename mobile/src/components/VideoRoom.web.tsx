@@ -2,7 +2,7 @@ import { View } from "react-native";
 import { C } from "@/lib/theme";
 import { Button, T } from "./ui";
 
-export type VideoRoomProps = { room: { url: string; token: string }; title: string; onLeave: () => void };
+export type VideoRoomProps = { room: { url: string; token: string }; title: string; /** Cours en groupe : on entre micro et caméra coupés. */ quiet?: boolean; onLeave: () => void };
 
 /** La vidéo ne marche que dans l'application installée. */
 export default function VideoRoom({ onLeave }: VideoRoomProps) {

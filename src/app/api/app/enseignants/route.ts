@@ -1,11 +1,9 @@
 import { json, options, withUser } from "@/lib/server/app-api";
+import { teacherCard } from "@/lib/server/app-cards";
 import { listTeachers } from "@/lib/server/teachers";
-import { subjectLabels } from "@/lib/subjects";
 import { byAvailability, filterTeachers, matchesText } from "@/lib/teacher-filters";
 
 export const OPTIONS = options;
-
-const EXCERPT = 140;
 
 /** Recherche d'enseignants. Le tri hommes / femmes est fait par listTeachers. */
 export const GET = withUser(async (user, request) => {
@@ -25,16 +23,5 @@ export const GET = withUser(async (user, request) => {
   })
     .filter((t) => matchesText(t, text("q")))
     .sort(byAvailability);
-  return json({
-    teachers: teachers.map((t) => ({
-      slug: t.id,
-      name: t.name,
-      hasPhoto: !!t.photo,
-      verified: t.verified,
-      sos: t.availableNow,
-      subjects: subjectLabels(t.subjects),
-      languages: t.languages,
-      excerpt: t.bio.length > EXCERPT ? `${t.bio.slice(0, EXCERPT).replace(/[\s,;:.]+\S*$/, "")}…` : t.bio,
-    })),
-  });
+  return json({ teachers: teachers.map(teacherCard) });
 });

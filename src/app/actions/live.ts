@@ -7,6 +7,7 @@ import { requireAdmin, requireUser } from "@/lib/server/auth";
 import { execute, query } from "@/lib/server/db";
 import { getTeacherRowByUser } from "@/lib/server/teachers";
 import { getLive, LIVE_DURATIONS } from "@/lib/server/live";
+import { joinLive, leaveLive } from "@/lib/server/live-room";
 import { adminEmails, notify, siteUrl } from "@/lib/server/mail";
 import { zonedToUtc } from "@/lib/time";
 import type { FormState } from "./auth";
@@ -116,16 +117,7 @@ export async function adminCancelLive(liveId: string) {
 /** L'élève s'inscrit (gratuit) : il reçoit le lien par e-mail. */
 export async function registerLive(liveId: string) {
   const user = await requireUser(`/direct/${liveId}`);
-  const live = await getLive(liveId, user.id);
-  if (!live || live.status !== "approved" || live.audience !== user.gender || user.isTest) redirect("/cours-en-direct");
-  if (!live.iAmRegistered) {
-    await execute("INSERT IGNORE INTO live_registrations (live_id, user_id) VALUES (?, ?)", [liveId, user.id]);
-    await notify(
-      user.email,
-      `Inscription confirmée : ${live.title}`,
-      `Bonjour ${user.firstName},\n\nVous êtes inscrit(e) au cours en direct « ${live.title} » avec ${live.teacherName}.\n${fmt(live.startsAt, user.timezone)}\n\nLe jour J, rejoignez le cours ici (ouverture 10 minutes avant) :\n${siteUrl()}/direct/${live.id}\n\nL'équipe e-team`,
-    );
-  }
+  if ("code" in (await joinLive(user, liveId))) redirect("/cours-en-direct");
   refresh();
   revalidatePath(`/direct/${liveId}`);
   redirect(`/direct/${liveId}?inscrit=1`);
@@ -133,7 +125,7 @@ export async function registerLive(liveId: string) {
 
 export async function unregisterLive(liveId: string) {
   const user = await requireUser(`/direct/${liveId}`);
-  await execute("DELETE FROM live_registrations WHERE live_id = ? AND user_id = ?", [liveId, user.id]);
+  await leaveLive(user, liveId);
   refresh();
   revalidatePath(`/direct/${liveId}`);
 }

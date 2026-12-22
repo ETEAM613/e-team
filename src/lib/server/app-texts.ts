@@ -45,6 +45,9 @@ const TU: Record<string, string> = {
   outcome: "Indique comment s'est passé le cours.",
   minutes: "Indique la durée réelle du cours, en minutes.",
   review_early: "Tu pourras donner ton avis après le cours.",
+  no_profile: "Remplis d'abord ton profil enseignant sur e-team.fr.",
+  unreadable: "Ces changements n'ont pas pu être lus. Réessaie.",
+  delete_failed: "La suppression n'a pas pu se faire et ton compte existe toujours. Réessaie, ou écris-nous à contact@e-team.fr : nous le ferons pour toi.",
   stars: "Choisis une note de 1 à 5 étoiles.",
 };
 

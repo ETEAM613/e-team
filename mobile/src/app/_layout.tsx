@@ -41,6 +41,14 @@ function Screens() {
         <Stack.Screen name="salle/[id]" options={{ gestureEnabled: false }} />
         <Stack.Screen name="messages/[id]" />
         <Stack.Screen name="ecrire/[slug]" />
+        <Stack.Screen name="femmes" />
+        <Stack.Screen name="enfants" />
+        <Stack.Screen name="direct/index" />
+        <Stack.Screen name="direct/[id]" />
+        <Stack.Screen name="mes-cours" />
+        <Stack.Screen name="profil" />
+        <Stack.Screen name="supprimer" />
+        <Stack.Screen name="horaires" />
       </Stack.Protected>
       <Stack.Protected guard={!token}>
         <Stack.Screen name="bienvenue" />

@@ -9,7 +9,10 @@ import { C, F } from "@/lib/theme";
 import { useAwake } from "@/lib/useAwake";
 import { Button, T } from "./ui";
 
-export type VideoRoomProps = { room: { url: string; token: string }; title: string; onLeave: () => void };
+export type VideoRoomProps = { room: { url: string; token: string }; title: string; /** Cours en groupe : on entre micro et caméra coupés. */ quiet?: boolean; onLeave: () => void };
+
+// Cours en groupe : on n'affiche que quelques personnes, pour ne pas ralentir le téléphone
+const MAX_SMALL = 6;
 
 /** Image et son d'une personne, seulement quand ils arrivent vraiment. */
 const track = (p: DailyParticipant, kind: "video" | "audio" | "screenVideo" | "screenAudio") => {
@@ -18,14 +21,14 @@ const track = (p: DailyParticipant, kind: "video" | "audio" | "screenVideo" | "s
 };
 
 /** Salle de cours : la même que sur le site (l'un peut être sur le site, l'autre dans l'application). */
-export default function VideoRoom({ room, title, onLeave }: VideoRoomProps) {
+export default function VideoRoom({ room, title, quiet, onLeave }: VideoRoomProps) {
   useAwake("cours");
   const inset = useSafeAreaInsets();
   const call = useRef<DailyCall | null>(null);
   const [people, setPeople] = useState<DailyParticipant[]>([]);
   const [phase, setPhase] = useState<"joining" | "joined" | "error">("joining");
-  const [mic, setMic] = useState(true);
-  const [cam, setCam] = useState(true);
+  const [mic, setMic] = useState(!quiet);
+  const [cam, setCam] = useState(!quiet);
   const [denied, setDenied] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const leave = useRef(onLeave);
@@ -42,7 +45,7 @@ export default function VideoRoom({ room, title, onLeave }: VideoRoomProps) {
       const old = Daily.getCallInstance();
       if (old && !old.isDestroyed()) await old.destroy();
       if (!on) return;
-      const c = Daily.createCallObject();
+      const c = Daily.createCallObject({ startVideoOff: !!quiet, startAudioOff: !!quiet });
       mine = c;
       call.current = c;
       const sync = () => {
@@ -70,13 +73,13 @@ export default function VideoRoom({ room, title, onLeave }: VideoRoomProps) {
       call.current = null;
       if (mine && !mine.isDestroyed()) mine.destroy().catch(() => {});
     };
-  }, [url, token, attempt]);
+  }, [url, token, attempt, quiet]);
 
   const me = people.find((p) => p.local);
   const others = people.filter((p) => !p.local);
   const sharing = others.find((p) => track(p, "screenVideo"));
-  const main = sharing ?? others[0];
-  const rest = others.filter((p) => p !== main);
+  const main = sharing ?? others.find((p) => p.owner) ?? others[0];
+  const rest = others.filter((p) => p !== main).slice(0, MAX_SMALL);
 
   if (phase === "error")
     return (

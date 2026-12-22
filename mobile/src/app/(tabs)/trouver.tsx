@@ -1,22 +1,20 @@
 import { useEffect, useState } from "react";
 import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
-import { BadgeCheck, CalendarDays, Search, SlidersHorizontal, X } from "lucide-react-native";
+import { useLocalSearchParams } from "expo-router";
+import { Search, SlidersHorizontal, X } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Avatar from "@/components/Avatar";
+import AgendaTab from "@/components/AgendaTab";
 import Filters, { countFilters, NO_FILTERS, type FilterChoices, type FilterValues } from "@/components/Filters";
 import Loading from "@/components/Loading";
-import Soon from "@/components/Soon";
-import { Alert, Button, Card, Chip, T, wrap } from "@/components/ui";
+import TeacherCard, { type TeacherSummary } from "@/components/TeacherCard";
+import { Alert, Button, Card, T } from "@/components/ui";
 import { useSession } from "@/lib/session";
 import { C, F } from "@/lib/theme";
 import { useApi } from "@/lib/useApi";
 
-type TeacherCard = { slug: string; name: string; verified: boolean; sos: boolean; subjects: string[]; languages: string[]; excerpt: string };
-
 export default function FindTab() {
   const teacher = useSession().home?.user.role === "enseignant";
-  return teacher ? <Soon title="Agenda" path="/espace-enseignant" icon={<CalendarDays color={C.brand600} size={44} />} /> : <Find />;
+  return teacher ? <AgendaTab /> : <Find />;
 }
 
 const toQuery = (f: FilterValues, q: string) => {
@@ -60,7 +58,7 @@ function Find() {
 
   const choices = useApi<FilterChoices>("filtres");
   const query = toQuery(filters, q);
-  const { data, error, loading, reload } = useApi<{ teachers: TeacherCard[] }>(query ? `enseignants?${query}` : "enseignants");
+  const { data, error, loading, reload } = useApi<{ teachers: TeacherSummary[] }>(query ? `enseignants?${query}` : "enseignants");
   const count = countFilters(filters);
   const subject = choices.data?.catalogs.flatMap((c) => c.subjects).find((x) => x.id === filters.subject);
   const n = data?.teachers.length ?? 0;
@@ -120,24 +118,7 @@ function Find() {
             </View>
           ) : undefined
         }
-        renderItem={({ item: t }) => (
-          <Pressable accessibilityRole="button" accessibilityLabel={`${t.name}, ${t.subjects.join(", ")}. Voir la fiche`} onPress={() => router.push(`/enseignant/${t.slug}`)} style={({ pressed }) => pressed && { opacity: 0.8 }}>
-            <Card style={{ gap: 12 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                <Avatar name={t.name} slug={t.slug} size={56} />
-                <View style={{ flex: 1 }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <T v="name" style={{ flexShrink: 1 }}>{t.name}</T>
-                    {t.verified ? <BadgeCheck color={C.brand600} size={17} /> : null}
-                  </View>
-                  <T v="small">{t.languages.join(", ")}{t.sos ? " · Répond aux SOS" : ""}</T>
-                </View>
-              </View>
-              <View style={wrap}>{t.subjects.slice(0, 4).map((x) => <Chip key={x} label={x} small />)}{t.subjects.length > 4 ? <Chip label={`+ ${t.subjects.length - 4}`} small /> : null}</View>
-              {t.excerpt ? <T color={C.muted}>{t.excerpt}</T> : null}
-            </Card>
-          </Pressable>
-        )}
+        renderItem={({ item }) => <TeacherCard t={item} />}
         ListEmptyComponent={
           !data ? (
             <Loading error={error} retry={reload} />

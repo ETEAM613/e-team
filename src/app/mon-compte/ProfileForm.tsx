@@ -3,7 +3,8 @@
 import { useActionState, useState } from "react";
 import KeepForm from "@/components/KeepForm";
 import PhotoInput from "@/app/espace-enseignant/PhotoInput";
-import { updateMyProfile, type MyProfile } from "@/app/actions/account";
+import { updateMyProfile } from "@/app/actions/account";
+import type { MyProfile } from "@/lib/server/my-account";
 import { STUDENT_LANGUAGES } from "@/lib/data";
 import { TIMEZONES } from "@/lib/time";
 import { btn } from "@/components/ui";

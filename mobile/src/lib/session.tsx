@@ -1,4 +1,5 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from "react";
+import type { LessonSummary, LiveSummary } from "@/components/Lists";
 import { AppState } from "react-native";
 import { api, ApiError } from "./api";
 import { readToken, writeToken } from "./storage";
@@ -6,8 +7,8 @@ import { readToken, writeToken } from "./storage";
 export type User = { firstName: string; lastName: string; email: string; gender: "homme" | "femme"; role: "eleve" | "parent" | "enseignant" | "admin" };
 export type Home = {
   user: User;
-  lessons: { id: string; startsAt: string; durationMin: number; subject: string | null; with: string; teacherSlug: string | null; childName: string | null }[];
-  live: { id: string; title: string; teacherName: string; startsAt: string } | null;
+  lessons: LessonSummary[];
+  live: LiveSummary | null;
   subjects: { id: string; label: string }[];
   /** Messages non lus, et demandes SOS en attente (enseignant). */
   unread: number;

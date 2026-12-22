@@ -1,13 +1,14 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Linking from "expo-linking";
 import { router, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ChevronRight, Radio, Search, Zap } from "lucide-react-native";
+import { Baby, ChevronRight, HeartHandshake, Search, Zap } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Avatar from "@/components/Avatar";
-import { Alert, Button, Card, Chip, T } from "@/components/ui";
+import { LiveCard } from "@/components/Lists";
+import { Alert, Button, Card, Chip, LinkText, T } from "@/components/ui";
 import { SITE } from "@/lib/api";
 import { duration, hour, isToday, when } from "@/lib/dates";
 import { useSession, type Home } from "@/lib/session";
@@ -105,6 +106,11 @@ function StudentHome({ home }: { home: Home }) {
         <Button label="SOS" small kind="white" icon={<Zap color={C.sosDark} fill={C.sosDark} size={16} />} onPress={() => router.navigate("/sos")} />
       </LinearGradient>
 
+      <View style={{ flexDirection: "row", gap: 12 }}>
+        <Space label="Enfants" text="Leurs cours" color="#fde68a" icon={<Baby color={C.ink} size={24} />} onPress={() => router.push("/enfants")} />
+        {home.user.gender === "femme" ? <Space label="Femmes" text="Entre femmes" color="#fbcfe8" icon={<HeartHandshake color={C.ink} size={24} />} onPress={() => router.push("/femmes")} /> : null}
+      </View>
+
       <T v="h2" accessibilityRole="header" style={{ marginTop: 8 }}>Matières</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {home.subjects.map((x) => (
@@ -114,6 +120,18 @@ function StudentHome({ home }: { home: Home }) {
 
       <Live home={home} />
     </>
+  );
+}
+
+function Space({ label, text, color, icon, onPress }: { label: string; text: string; color: string; icon: ReactNode; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [{ flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10, borderRadius: 22, padding: 16, backgroundColor: color }, pressed && { opacity: 0.8 }]}>
+      {icon}
+      <View style={{ flexShrink: 1 }}>
+        <T v="name">Espace {label}</T>
+        <T v="small" color={C.ink}>{text}</T>
+      </View>
+    </Pressable>
   );
 }
 
@@ -163,16 +181,8 @@ function Live({ home }: { home: Home }) {
   return (
     <>
       <T v="h2" accessibilityRole="header" style={{ marginTop: 8 }}>En direct</T>
-      <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`${SITE}/cours-en-direct`)}>
-        <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <View style={[s.avatar, { backgroundColor: C.brand50 }]}><Radio color={C.brand700} size={22} /></View>
-          <View style={{ flex: 1 }}>
-            <T v="name">{home.live.title}</T>
-            <T v="small">{home.live.teacherName} · {when(home.live.startsAt)} · gratuit</T>
-          </View>
-          <ChevronRight color={C.muted} size={20} />
-        </Card>
-      </Pressable>
+      <LiveCard l={home.live} />
+      <LinkText label="Tous les cours en direct" onPress={() => router.push("/direct")} />
     </>
   );
 }
@@ -181,6 +191,5 @@ const s = StyleSheet.create({
   wrap: { width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: 18, gap: 14 },
   search: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, borderRadius: 18, paddingHorizontal: 16, backgroundColor: C.white },
   sos: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 22, padding: 16 },
-  avatar: { width: 48, height: 48, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 60, borderTopWidth: 1, borderTopColor: C.line },
 });

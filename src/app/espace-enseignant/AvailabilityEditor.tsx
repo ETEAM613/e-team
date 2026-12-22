@@ -52,7 +52,6 @@ export default function AvailabilityEditor({ initial, timezone }: { initial: str
       ))}
 
       <div className="flex flex-wrap items-end gap-3">
-        <input type="hidden" name="timezone" value={timezone} />
         <p className="rounded-full bg-surface px-4 py-2 text-xs font-bold">
           Heures de : {TIMEZONES.find((t) => t.value === timezone)?.label ?? timezone} <span className="font-normal text-muted">(modifiable dans « Mon profil »)</span>
         </p>

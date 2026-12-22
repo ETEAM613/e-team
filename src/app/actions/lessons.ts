@@ -1,39 +1,19 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { saveDays, saveWeek } from "@/lib/server/agenda";
 import { requireUser } from "@/lib/server/auth";
 import { book, cancel } from "@/lib/server/booking";
 import { finish, start } from "@/lib/server/classroom";
-import { execute } from "@/lib/server/db";
-import { getTeacherRowByUser } from "@/lib/server/teachers";
-import { isTimezone } from "@/lib/time";
 import type { FormState } from "./auth";
 
 /* ---------- Disponibilités de l'enseignant ---------- */
 
 export async function saveAvailability(_: FormState, formData: FormData): Promise<FormState> {
-  const user = await requireUser("/espace-enseignant");
-  const row = await getTeacherRowByUser(user.id);
-  if (!row) return { error: "Complétez d'abord votre profil enseignant." };
-
-  const tz = String(formData.get("timezone") ?? "Europe/Paris");
-  if (!isTimezone(tz)) return { error: "Fuseau horaire invalide." };
-
-  const cells = new Set(
-    formData
-      .getAll("slot")
-      .map(String)
-      .filter((v) => /^[0-6]-(1?\d|2[0-3])$/.test(v)),
-  );
-
-  await execute("UPDATE teacher_profiles SET timezone = ? WHERE id = ?", [tz, row.id]);
-  await execute("DELETE FROM teacher_availability WHERE teacher_profile_id = ?", [row.id]);
-  for (const c of cells) {
-    const [w, h] = c.split("-").map(Number);
-    await execute("INSERT INTO teacher_availability (teacher_profile_id, weekday, hour) VALUES (?, ?, ?)", [row.id, w, h]);
-  }
+  const r = await saveWeek(await requireUser("/espace-enseignant"), formData.getAll("slot").map(String));
+  if ("code" in r) return { error: r.error };
   revalidatePath("/espace-enseignant");
-  return { ok: `Disponibilités enregistrées : ${cells.size} heure${cells.size > 1 ? "s" : ""} par semaine.` };
+  return { ok: `Disponibilités enregistrées : ${r.count} heure${r.count > 1 ? "s" : ""} par semaine.` };
 }
 
 /* ---------- Réservation ---------- */
@@ -76,39 +56,14 @@ export async function reportLesson(_: FormState, formData: FormData): Promise<Fo
 
 /* ---------- Calendrier daté : modifications jour par jour ---------- */
 
-/**
- * Enregistre les jours modifiés : { "2026-12-07": [18, 19] } remplace la semaine type ce jour-là,
- * [] bloque la journée, null revient à la semaine type.
- */
 export async function saveDayOverrides(_: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser("/espace-enseignant");
-  const row = await getTeacherRowByUser(user.id);
-  if (!row) return { error: "Complétez d'abord votre profil enseignant." };
-
-  let changes: Record<string, number[] | null> = {};
+  let changes: unknown = null;
   try {
     changes = JSON.parse(String(formData.get("days") ?? "{}"));
-  } catch {
-    return { error: "Modifications illisibles, rechargez la page." };
-  }
-
-  const today = new Date();
-  const min = new Date(today.getTime() - 2 * 86400000).toISOString().slice(0, 10);
-  const max = new Date(today.getTime() + 45 * 86400000).toISOString().slice(0, 10);
-  let count = 0;
-  for (const [day, hours] of Object.entries(changes)) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < min || day > max) continue;
-    if (hours === null) {
-      await execute("DELETE FROM availability_days WHERE teacher_profile_id = ? AND day = ?", [row.id, day]);
-    } else {
-      const clean = [...new Set(hours.map(Number).filter((h) => Number.isInteger(h) && h >= 0 && h <= 23))].sort((a, b) => a - b);
-      await execute(
-        "INSERT INTO availability_days (teacher_profile_id, day, hours) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE hours = VALUES(hours)",
-        [row.id, day, JSON.stringify(clean)],
-      );
-    }
-    count++;
-  }
+  } catch {}
+  const r = await saveDays(user, changes);
+  if ("code" in r) return { error: r.error };
   revalidatePath("/espace-enseignant");
-  return { ok: count ? `Calendrier enregistré (${count} jour${count > 1 ? "s" : ""} modifié${count > 1 ? "s" : ""}).` : "Aucun changement." };
+  return { ok: r.count ? `Calendrier enregistré (${r.count} jour${r.count > 1 ? "s" : ""} modifié${r.count > 1 ? "s" : ""}).` : "Aucun changement." };
 }

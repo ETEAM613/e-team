@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, CheckCircle2, ChevronLeft, Clock, Radio, Users, Video } from "lucide-react";
 import { getCurrentUser } from "@/lib/server/auth";
-import { execute } from "@/lib/server/db";
 import { getLive, LIVE_OPEN_BEFORE_MIN } from "@/lib/server/live";
-import { dailyEnabled, ensureRoom, meetingToken } from "@/lib/server/daily";
-import { nowMs } from "@/lib/server/clock";
+import { enterLive, liveFor } from "@/lib/server/live-room";
+import { dailyEnabled } from "@/lib/server/daily";
 import { registerLive, unregisterLive } from "@/app/actions/live";
 import Avatar from "@/components/Avatar";
 import LocalTime from "@/components/LocalTime";
@@ -26,31 +25,15 @@ export default async function LivePage({
   const user = await getCurrentUser();
   const live = await getLive(id, user?.id ?? null);
 
-  const isTeacher = !!user && !!live && live.teacherUserId === user.id;
-  const isAdmin = user?.role === "admin";
-  // Séparation hommes / femmes : un cours n'est visible que par son public (et par l'enseignant et l'administration).
-  const visible = !!live && (live.status === "approved" || isTeacher || isAdmin) && (!user || isTeacher || isAdmin || live.audience === user.gender);
-  if (!live || !visible)
+  if (!live || !liveFor(live, user).visible)
     return (
       <div className="container-page py-12">
         <Unavailable />
       </div>
     );
 
-  const now = nowMs();
-  const start = live.startsAt.getTime();
-  const end = start + live.durationMin * 60000;
-  const open = live.status === "approved" && now >= start - LIVE_OPEN_BEFORE_MIN * 60000 && now <= end + 30 * 60000;
-  const finished = now > end + 30 * 60000;
-  const canJoin = isTeacher || isAdmin || live.iAmRegistered;
-
-  let room: { url: string; token: string } | null = null;
-  if (salle && open && canJoin && user && dailyEnabled()) {
-    const r = await ensureRoom(live.id, live.startsAt, live.durationMin, { prefix: "eteam-live", maxParticipants: 200 });
-    if (!live.dailyRoom) await execute("UPDATE live_courses SET daily_room = ? WHERE id = ?", [r.name, live.id]);
-    const token = await meetingToken(r.name, `${user.firstName} ${user.lastName}`, isTeacher, new Date(end + 30 * 60000));
-    room = { url: r.url, token };
-  }
+  const { isTeacher, canJoin, open, finished } = liveFor(live, user);
+  const room = salle && user ? await enterLive(user, live) : null;
 
   return (
     <div className={`container-page py-10 ${room ? "max-w-6xl" : "max-w-3xl"}`}>

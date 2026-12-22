@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Switch, View } from "react-native";
 import * as Linking from "expo-linking";
-import { Bell, CalendarDays, ChevronRight, HandHeart, LogOut, MessageCircle, ShieldCheck, Trash, User } from "lucide-react-native";
+import { router } from "expo-router";
+import { Baby, Bell, CalendarDays, ChevronRight, Clock, HandHeart, LogOut, MessageCircle, ShieldCheck, Trash, User } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Alert, Card, T } from "@/components/ui";
 import { SITE } from "@/lib/api";
@@ -27,8 +28,18 @@ export default function Me() {
         </Card>
       ) : null}
       <Card style={{ paddingVertical: 2 }}>
-        <Row first icon={<CalendarDays color={C.brand600} size={21} />} label={teacher ? "Mon espace enseignant" : "Mes cours et mes enfants"} onPress={site(teacher ? "/espace-enseignant" : "/mon-compte")} />
-        <Row icon={<User color={C.brand600} size={21} />} label="Mon profil" onPress={site(teacher ? "/espace-enseignant" : "/mon-compte#profil")} />
+        <Row first icon={<CalendarDays color={C.brand600} size={21} />} label="Mes cours" onPress={() => router.push("/mes-cours")} />
+        {teacher ? (
+          <>
+            <Row icon={<Clock color={C.brand600} size={21} />} label="Mes horaires" onPress={() => router.navigate("/trouver")} />
+            <Row icon={<User color={C.brand600} size={21} />} label="Ma fiche enseignant" note="e-team.fr" onPress={site("/espace-enseignant")} />
+          </>
+        ) : (
+          <>
+            <Row icon={<Baby color={C.brand600} size={21} />} label="Mes enfants" onPress={() => router.push("/enfants")} />
+            <Row icon={<User color={C.brand600} size={21} />} label="Mon profil" onPress={() => router.push("/profil")} />
+          </>
+        )}
         <Row icon={<HandHeart color={C.brand600} size={21} />} label="Faire un don" note="e-team.fr" onPress={site("/don")} />
       </Card>
       <Notifications />
@@ -47,7 +58,7 @@ export default function Me() {
             signOut();
           }}
         />
-        <Row icon={<Trash color={C.sosDark} size={21} />} label="Supprimer mon compte" color={C.sosDark} onPress={site("/supprimer-mon-compte")} />
+        <Row icon={<Trash color={C.sosDark} size={21} />} label="Supprimer mon compte" color={C.sosDark} onPress={() => router.push("/supprimer")} />
       </Card>
     </ScrollView>
   );

@@ -109,6 +109,7 @@ export type LessonItem = {
   teacherSlug: string;
   teacherGradient: string;
   studentName: string;
+  childId: string | null;
   childName: string | null;
   mode: "video" | "whatsapp" | "phone" | null;
   startedAt: Date | null;
@@ -138,7 +139,7 @@ export function lessonState(l: LessonItem, now: number) {
 
 const LESSON_SELECT = `SELECT l.id, l.starts_at, l.duration_min, l.subject, l.status, l.is_trial,
        t.display_name AS teacher_name, t.slug AS teacher_slug, t.gradient AS teacher_gradient,
-       CONCAT(u.first_name, ' ', u.last_name) AS student_name, c.first_name AS child_name,
+       CONCAT(u.first_name, ' ', u.last_name) AS student_name, l.child_id, c.first_name AS child_name,
        l.mode, l.started_at, l.video_minutes, l.teacher_outcome, l.teacher_minutes, l.student_outcome, l.student_minutes
   FROM lessons l
   JOIN teacher_profiles t ON t.id = l.teacher_profile_id
@@ -156,6 +157,7 @@ type LessonRow = {
   teacher_slug: string;
   teacher_gradient: string;
   student_name: string;
+  child_id: string | null;
   child_name: string | null;
   mode: LessonItem["mode"];
   started_at: Date | null;
@@ -177,6 +179,7 @@ const toItem = (r: LessonRow): LessonItem => ({
   teacherSlug: r.teacher_slug,
   teacherGradient: r.teacher_gradient,
   studentName: r.student_name,
+  childId: r.child_id,
   childName: r.child_name,
   mode: r.mode,
   startedAt: r.started_at ? new Date(r.started_at) : null,

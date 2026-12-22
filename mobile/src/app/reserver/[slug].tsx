@@ -22,7 +22,7 @@ const BANDS = [
 const short = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleDateString("fr-FR", o).replace(".", "");
 
 export default function BookScreen() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { slug, enfant } = useLocalSearchParams<{ slug: string; enfant?: string }>();
   const inset = useSafeAreaInsets();
   const { token, refresh } = useSession();
   const { data, error: loadError, reload } = useTeacher(slug);
@@ -30,7 +30,7 @@ export default function BookScreen() {
   const [day, setDay] = useState<string | null>(null);
   const [start, setStart] = useState<string | null>(null);
   const [subject, setSubject] = useState("");
-  const [child, setChild] = useState<string | null>(null);
+  const [child, setChild] = useState<string | null>(enfant ?? null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -51,7 +51,7 @@ export default function BookScreen() {
   const selected = day && days.has(day) ? day : [...days.keys()][0];
   const times = selected ? days.get(selected)! : [];
   const chosen = start && times.includes(start) ? start : null;
-  const forWho = child ?? who[0]?.id ?? "";
+  const forWho = (who.find((w) => w.id === child) ?? who[0])?.id ?? "";
 
   async function submit() {
     if (!chosen || busy) return;
