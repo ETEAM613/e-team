@@ -3,6 +3,7 @@ import { query } from "./db";
 import { migrate } from "./migrate";
 import { toTeacher, type TeacherRow } from "./teachers";
 import type { CurrentUser } from "./auth";
+import { blockState } from "./safety";
 
 // Messagerie élève/parent ↔ enseignant. Toutes les vérifications d'accès sont faites ici.
 
@@ -24,6 +25,7 @@ export type ThreadMessage = { id: string; mine: boolean; body: string; createdAt
  */
 export async function canMessageTeacher(user: CurrentUser, row: TeacherRow): Promise<boolean> {
   if (row.status !== "approved" || !row.user_id || row.user_id === user.id) return false;
+  if (!!row.is_test !== user.isTest || (await blockState(user.id, row.user_id))) return false;
   const t = toTeacher(row);
   if (t.gender === user.gender && t.accepts.includes(user.gender)) return true;
   const kids = await query<{ gender: "garcon" | "fille" }>("SELECT gender FROM children WHERE parent_id = ?", [user.id]);

@@ -21,7 +21,11 @@ function toHtml(text: string) {
 
 export type Attachment = { filename: string; content: Buffer | Uint8Array; contentType?: string };
 
+/** Adresses des comptes de démonstration : elles n'existent pas, on n'y envoie jamais d'e-mail. */
+export const TEST_DOMAIN = "@demo.e-team.fr";
+
 export async function sendMail(to: string, subject: string, text: string, attachments: Attachment[] = []) {
+  if (to.endsWith(TEST_DOMAIN) || to.endsWith(".invalid")) return;
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM } = process.env;
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
     console.log(`[e-team] (e-mail non envoyé, SMTP non configuré)\nÀ : ${to}\nObjet : ${subject}\n${text}${attachments.length ? `\nPièces jointes : ${attachments.map((a) => a.filename).join(", ")}` : ""}`);

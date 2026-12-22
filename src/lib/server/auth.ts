@@ -27,6 +27,8 @@ export type CurrentUser = {
   role: Role;
   /** Lieu de vie (fuseau) : sert aux horaires de Chabbat et des fêtes. */
   timezone: string;
+  /** Compte de démonstration (vérification Apple / Google). */
+  isTest: boolean;
 };
 
 export async function hashPassword(password: string) {
@@ -87,15 +89,16 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     gender: Gender;
     role: Role;
     timezone: string;
+    is_test: number;
   }>(
-    `SELECT u.id, u.email, u.first_name, u.last_name, u.gender, u.role, u.timezone
+    `SELECT u.id, u.email, u.first_name, u.last_name, u.gender, u.role, u.timezone, u.is_test
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ? AND s.expires_at > UTC_TIMESTAMP() AND u.status = 'active'`,
     [sha256(token)],
   );
   const u = rows[0];
   if (!u) return null;
-  return { id: u.id, email: u.email, firstName: u.first_name, lastName: u.last_name, gender: u.gender, role: u.role, timezone: u.timezone };
+  return { id: u.id, email: u.email, firstName: u.first_name, lastName: u.last_name, gender: u.gender, role: u.role, timezone: u.timezone, isTest: !!u.is_test };
 });
 
 export async function requireUser(next = "/mon-compte") {

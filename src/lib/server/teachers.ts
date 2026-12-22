@@ -1,6 +1,7 @@
 import "server-only";
 import { query } from "./db";
 import { migrate } from "./migrate";
+import { getCurrentUser } from "./auth";
 import { TEACHERS, type Audience, type CallMode, type Gender, type Moment, type Teacher } from "@/lib/data";
 import { bandOf, weekdayOfKey } from "@/lib/time";
 
@@ -41,6 +42,7 @@ export type TeacherRow = {
   call_modes: string;
   phone: string | null;
   photo: string | null;
+  is_test: number;
 };
 
 const list = <T,>(json: string): T[] => {
@@ -80,6 +82,9 @@ export function toTeacher(r: TeacherRow): Teacher {
   };
 }
 
+/** Les comptes de démonstration ne voient que l'enseignant de démonstration, et inversement. */
+const testFlag = async () => ((await getCurrentUser())?.isTest ? 1 : 0);
+
 const teachesKids = (t: Teacher) => t.accepts.includes("garcon") || t.accepts.includes("fille");
 
 /**
@@ -91,7 +96,7 @@ export async function listTeachers(viewerGender: Gender | null): Promise<Teacher
   const g: Gender = viewerGender ?? "homme";
   if (!hasDb()) return TEACHERS.filter((t) => t.gender === g);
   await migrate();
-  const rows = await query<TeacherRow>("SELECT * FROM teacher_profiles WHERE status = 'approved' AND gender = ?", [g]);
+  const rows = await query<TeacherRow>("SELECT * FROM teacher_profiles WHERE status = 'approved' AND gender = ? AND is_test = ?", [g, await testFlag()]);
   return withOpenSlots(rows);
 }
 
@@ -134,7 +139,7 @@ async function withOpenSlots(rows: TeacherRow[]): Promise<Teacher[]> {
 export async function listKidsTeachers(): Promise<Teacher[]> {
   if (!hasDb()) return TEACHERS.filter(teachesKids);
   await migrate();
-  const rows = await query<TeacherRow>("SELECT * FROM teacher_profiles WHERE status = 'approved'");
+  const rows = await query<TeacherRow>("SELECT * FROM teacher_profiles WHERE status = 'approved' AND is_test = ?", [await testFlag()]);
   return (await withOpenSlots(rows)).filter(teachesKids);
 }
 
@@ -147,7 +152,7 @@ export async function getTeacherForViewer(slug: string, viewerGender: Gender | n
   if (!hasDb()) t = TEACHERS.find((x) => x.id === slug);
   else {
     await migrate();
-    const rows = await query<TeacherRow>("SELECT * FROM teacher_profiles WHERE slug = ? AND status = 'approved'", [slug]);
+    const rows = await query<TeacherRow>("SELECT * FROM teacher_profiles WHERE slug = ? AND status = 'approved' AND is_test = ?", [slug, await testFlag()]);
     t = rows[0] ? toTeacher(rows[0]) : undefined;
   }
   if (!t) return null;

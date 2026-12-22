@@ -21,7 +21,7 @@ export async function transparencyFigures() {
   const [paid, donors, sponsored, funded, monthsPaid, monthsFunded] = await Promise.all([
     query<{ currency: Currency; cents: number }>("SELECT currency, SUM(amount_cents) AS cents FROM donations WHERE status = 'paid' GROUP BY currency"),
     query<{ n: number }>("SELECT COUNT(DISTINCT email) AS n FROM donations WHERE status = 'paid'"),
-    query<{ n: number }>("SELECT COUNT(*) AS n FROM users WHERE engagement = 'sponsored'"),
+    query<{ n: number }>("SELECT COUNT(*) AS n FROM users WHERE engagement = 'sponsored' AND is_test = 0"),
     query<{ n: number; m: number }>(`SELECT COUNT(*) AS n, COALESCE(SUM(${MINUTES}), 0) AS m ${FUNDED}`),
     query<{ ym: string; currency: Currency; cents: number }>(
       `SELECT DATE_FORMAT(paid_at, '%Y-%m') AS ym, currency, SUM(amount_cents) AS cents FROM donations

@@ -56,10 +56,11 @@ export default async function AdminPage() {
       `SELECT t.*, u.email FROM teacher_profiles t LEFT JOIN users u ON u.id = t.user_id WHERE t.status = 'pending' ORDER BY t.updated_at`,
     ),
     query<TeacherRow>("SELECT * FROM teacher_profiles WHERE status = 'approved' ORDER BY is_demo, display_name"),
-    query<UserRow>("SELECT id, email, first_name, last_name, gender, role, status, created_at FROM users ORDER BY created_at DESC LIMIT 200"),
+    query<UserRow>("SELECT id, email, first_name, last_name, gender, role, status, created_at FROM users WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 200"),
     query<{ demo: number }>("SELECT COUNT(*) AS demo FROM teacher_profiles WHERE is_demo = 1"),
   ]);
   const lives = await adminLives();
+  const [{ reports }] = await query<{ reports: number }>("SELECT COUNT(*) AS reports FROM message_reports WHERE handled = 0");
   const contacts = await query<{ id: string; name: string; email: string; phone: string | null; subject: string; message: string; handled: number; created_at: Date }>(
     "SELECT * FROM contact_messages ORDER BY handled, created_at DESC LIMIT 50",
   );
@@ -91,6 +92,8 @@ export default async function AdminPage() {
       <Link href="/admin/paiements" className="mr-2 mt-4 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-100">💳 Paiements et dons</Link>
       <Link href="/admin/recus" className="mr-2 mt-4 inline-flex items-center gap-2 rounded-full bg-pink-50 px-4 py-2 text-sm font-bold text-pink-700 hover:bg-pink-100">🧾 Reçus fiscaux</Link>
       <Link href="/admin/test-video" className="mt-4 inline-flex items-center gap-2 rounded-full bg-brand-50 px-4 py-2 text-sm font-bold text-brand-700 hover:bg-brand-100">🎥 Tester la vidéo</Link>
+      <Link href="/admin/signalements" className={`ml-2 mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold ${Number(reports) ? "bg-rose-600 text-white hover:bg-rose-700" : "bg-rose-50 text-rose-700 hover:bg-rose-100"}`}>🚩 Signalements{Number(reports) ? ` (${reports})` : ""}</Link>
+      <Link href="/admin/comptes-test" className="ml-2 mt-4 inline-flex items-center gap-2 rounded-full bg-brand-50 px-4 py-2 text-sm font-bold text-brand-700 hover:bg-brand-100">📱 Comptes pour Apple et Google</Link>
 
       <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {stats.map((s) => (

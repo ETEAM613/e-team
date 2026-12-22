@@ -74,10 +74,11 @@ export async function openSosForTeacher(user: CurrentUser): Promise<SosRequest[]
   const rows = await query<{ id: string; question: string; created_at: Date; first_name: string; duration_min: number }>(
     `SELECT s.id, s.question, s.created_at, s.duration_min, u.first_name
        FROM sos_requests s JOIN users u ON u.id = s.student_id
-      WHERE s.status = 'open' AND s.gender = ? AND s.student_id <> ?
+      WHERE s.status = 'open' AND s.gender = ? AND s.student_id <> ? AND u.is_test = ?
+        AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = s.student_id AND b.blocked_id = ?) OR (b.blocker_id = ? AND b.blocked_id = s.student_id))
         AND s.created_at > UTC_TIMESTAMP() - INTERVAL ${SOS_EXPIRE_MINUTES} MINUTE
       ORDER BY s.created_at`,
-    [user.gender, user.id],
+    [user.gender, user.id, user.isTest ? 1 : 0, user.id, user.id],
   );
   return rows.map((r) => ({
     id: r.id,
@@ -93,17 +94,18 @@ export async function openSosForTeacher(user: CurrentUser): Promise<SosRequest[]
 }
 
 /** E-mails des enseignants à prévenir : participants au SOS, de ce genre, sans cours en ce moment. */
-export async function sosRecipients(gender: string, excludeUserId: string) {
+export async function sosRecipients(gender: string, student: CurrentUser) {
   return query<{ email: string; first_name: string }>(
     `SELECT u.email, u.first_name
        FROM teacher_profiles t JOIN users u ON u.id = t.user_id
       WHERE t.status = 'approved' AND t.available_now = 1 AND t.gender = ?
-        AND u.status = 'active' AND u.id <> ?
+        AND u.status = 'active' AND u.id <> ? AND u.is_test = ?
+        AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = u.id AND b.blocked_id = ?) OR (b.blocker_id = ? AND b.blocked_id = u.id))
         AND NOT EXISTS (
           SELECT 1 FROM lessons l WHERE l.teacher_profile_id = t.id AND l.status = 'booked'
              AND l.starts_at < UTC_TIMESTAMP() + INTERVAL 60 MINUTE
              AND l.starts_at + INTERVAL l.duration_min MINUTE > UTC_TIMESTAMP()
         )`,
-    [gender, excludeUserId],
+    [gender, student.id, student.isTest ? 1 : 0, student.id, student.id],
   );
 }

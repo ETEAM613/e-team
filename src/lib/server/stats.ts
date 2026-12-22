@@ -28,7 +28,7 @@ export async function overview(days: number) {
     p,
   );
   const [nv] = await query<Row>("SELECT COUNT(*) AS n FROM analytics_visitors WHERE first_at >= ?", p);
-  const [su] = await query<Row>("SELECT COUNT(*) AS n FROM users WHERE created_at >= ? AND role <> 'admin'", p);
+  const [su] = await query<Row>("SELECT COUNT(*) AS n FROM users WHERE created_at >= ? AND role <> 'admin' AND is_test = 0", p);
   const [bk] = await query<Row>("SELECT COUNT(*) AS n FROM lessons WHERE created_at >= ?", p);
   const [dn] = await query<Row>("SELECT COUNT(*) AS n FROM donations WHERE status = 'paid' AND paid_at >= ?", p);
 
@@ -199,7 +199,7 @@ export async function members(limit = 100) {
             (SELECT MAX(last_at) FROM analytics_visitors v WHERE v.user_id = u.id) AS last_seen,
             (SELECT SUM(pageviews) FROM analytics_visitors v WHERE v.user_id = u.id) AS pages,
             (SELECT COUNT(*) FROM lessons l WHERE l.student_id = u.id) AS lessons
-     FROM users u WHERE u.role <> 'admin' ORDER BY u.created_at DESC LIMIT ?`,
+     FROM users u WHERE u.role <> 'admin' AND u.is_test = 0 AND u.deleted_at IS NULL ORDER BY u.created_at DESC LIMIT ?`,
     [limit],
   );
 }

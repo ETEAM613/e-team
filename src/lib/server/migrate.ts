@@ -482,6 +482,37 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
       ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
     ],
   },
+  {
+    // Exigences des magasins d'applications : suppression de compte, signalement, blocage, comptes de démonstration
+    id: "019_securite_comptes",
+    sql: [
+      `ALTER TABLE users ADD COLUMN deleted_at DATETIME NULL`,
+      `ALTER TABLE users ADD COLUMN is_test TINYINT(1) NOT NULL DEFAULT 0`,
+      `ALTER TABLE teacher_profiles ADD COLUMN is_test TINYINT(1) NOT NULL DEFAULT 0`,
+      `CREATE TABLE IF NOT EXISTS user_blocks (
+        blocker_id CHAR(36) NOT NULL,
+        blocked_id CHAR(36) NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (blocker_id, blocked_id),
+        INDEX (blocked_id)
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+      `CREATE TABLE IF NOT EXISTS message_reports (
+        id CHAR(36) PRIMARY KEY,
+        reporter_id CHAR(36) NOT NULL,
+        reported_id CHAR(36) NOT NULL,
+        reporter_name VARCHAR(170) NOT NULL,
+        reported_name VARCHAR(170) NOT NULL,
+        conversation_id CHAR(36) NOT NULL,
+        reason VARCHAR(80) NOT NULL,
+        details VARCHAR(1000) NOT NULL DEFAULT '',
+        excerpt TEXT NOT NULL,
+        handled TINYINT(1) NOT NULL DEFAULT 0,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX (handled, created_at),
+        INDEX (reporter_id, created_at)
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+    ],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

@@ -117,7 +117,7 @@ export async function adminCancelLive(liveId: string) {
 export async function registerLive(liveId: string) {
   const user = await requireUser(`/direct/${liveId}`);
   const live = await getLive(liveId, user.id);
-  if (!live || live.status !== "approved" || live.audience !== user.gender) redirect("/cours-en-direct");
+  if (!live || live.status !== "approved" || live.audience !== user.gender || user.isTest) redirect("/cours-en-direct");
   if (!live.iAmRegistered) {
     await execute("INSERT IGNORE INTO live_registrations (live_id, user_id) VALUES (?, ?)", [liveId, user.id]);
     await notify(

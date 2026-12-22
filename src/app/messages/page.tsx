@@ -15,6 +15,8 @@ import {
 import Avatar from "@/components/Avatar";
 import { btn } from "@/components/ui";
 import Composer from "./Composer";
+import ChatMenu from "./ChatMenu";
+import { blockState } from "@/lib/server/safety";
 import AutoRefresh from "./AutoRefresh";
 import ChatScreen from "./ChatScreen";
 
@@ -23,7 +25,7 @@ export const metadata: Metadata = { title: "Messagerie" };
 const timeFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
 type Selected =
-  | { kind: "thread"; id: string; name: string; gradient: string; slug: string; messages: ThreadMessage[] }
+  | { kind: "thread"; id: string; name: string; gradient: string; slug: string; messages: ThreadMessage[]; block: "me" | "them" | null }
   | { kind: "new"; name: string; gradient: string; slug: string }
   | { kind: "blocked"; reason: string }
   | null;
@@ -59,6 +61,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
         gradient: summary?.gradient ?? "from-slate-400 to-slate-600",
         slug: summary?.teacherSlug ?? "",
         messages: await getThread(user, c),
+        block: await blockState(user.id, conv.student_id === user.id ? conv.teacher_user : conv.student_id),
       };
     }
   }
@@ -157,6 +160,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                 {selected.slug && user.role !== "enseignant" && (
                   <Link href={`/enseignants/${selected.slug}`} className="text-sm font-bold text-brand-600 hover:underline">Voir la fiche</Link>
                 )}
+                {selected.kind === "thread" && <ChatMenu key={selected.id} conversationId={selected.id} name={selected.name} blocked={selected.block === "me"} />}
               </header>
 
               {/* Seule cette zone défile ; elle s'ouvre sur les derniers messages */}
@@ -183,7 +187,13 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                 </div>
               </div>
 
+              {selected.kind === "thread" && selected.block ? (
+                <p className="shrink-0 border-t border-line bg-white p-5 text-center text-sm font-semibold text-muted">
+                  {selected.block === "me" ? "Vous avez bloqué cette personne. Pour lui réécrire, débloquez-la avec le menu en haut à droite." : "Vous ne pouvez plus écrire dans cette conversation."}
+                </p>
+              ) : (
               <Composer key={selected.kind === "thread" ? selected.id : selected.slug} conversationId={selected.kind === "thread" ? selected.id : ""} teacher={selected.kind === "new" ? selected.slug : ""} />
+              )}
               {selected.kind === "thread" && <AutoRefresh />}
             </ChatScreen>
           )}

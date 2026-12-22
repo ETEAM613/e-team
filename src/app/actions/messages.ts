@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/server/auth";
 import { execute, query } from "@/lib/server/db";
 import { canMessageTeacher, getConversationForUser, getTeacherRowBySlug } from "@/lib/server/messages";
 import { notify, siteUrl } from "@/lib/server/mail";
+import { blockState, hasInsult, INSULT_MESSAGE } from "@/lib/server/safety";
 import type { FormState } from "./auth";
 
 const MAX = 2000;
@@ -16,6 +17,7 @@ export async function sendMessage(_: FormState, formData: FormData): Promise<For
   const body = String(formData.get("body") ?? "").trim();
   if (!body) return { error: "Écrivez un message." };
   if (body.length > MAX) return { error: `Message trop long (${MAX} caractères maximum).` };
+  if (hasInsult(body)) return { error: INSULT_MESSAGE };
 
   let conversationId = String(formData.get("conversationId") ?? "");
 
@@ -40,6 +42,7 @@ export async function sendMessage(_: FormState, formData: FormData): Promise<For
 
   // Destinataire : l'autre personne de la conversation
   const recipientId = conv.student_id === user.id ? conv.teacher_user : conv.student_id;
+  if (await blockState(user.id, recipientId)) return { error: "Vous ne pouvez plus écrire dans cette conversation." };
   const [{ pending }] = await query<{ pending: number }>(
     "SELECT COUNT(*) AS pending FROM messages WHERE conversation_id = ? AND sender_id = ? AND read_at IS NULL",
     [conversationId, user.id],

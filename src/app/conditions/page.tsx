@@ -31,7 +31,7 @@ export default function TermsPage() {
         <li>Les échanges doivent rester respectueux, dans l&apos;esprit de l&apos;étude de la Torah.</li>
         <li>Les cours respectent la séparation hommes / femmes prévue par le site.</li>
         <li>
-          Tout comportement inapproprié peut entraîner la suspension immédiate du compte. Vous pouvez signaler un problème depuis la page du
+          Tout comportement inapproprié peut entraîner la suspension immédiate du compte. Vous pouvez signaler ou bloquer une personne depuis la messagerie, ou signaler un problème depuis la page du
           cours ou par la page <Link href="/contact">Contact</Link>.
         </li>
       </ul>

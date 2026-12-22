@@ -1,5 +1,6 @@
 "use server";
 import { trackAction } from "@/lib/server/analytics";
+import { blockState } from "@/lib/server/safety";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -60,6 +61,7 @@ export async function bookLesson(_: FormState, formData: FormData): Promise<Form
   const row = await getTeacherRowBySlug(slug);
   if (!row || row.status !== "approved" || !row.user_id) return { error: "Cet enseignant ne prend pas de réservation pour le moment." };
   if (row.user_id === user.id) return { error: "Vous ne pouvez pas réserver un cours avec vous-même." };
+  if (!!row.is_test !== user.isTest || (await blockState(user.id, row.user_id))) return { error: "Vous ne pouvez pas réserver avec cet enseignant." };
   const t = toTeacher(row);
 
   // Modèle associatif : premier cours libre, puis choix « Je parraine » / « Je me fais parrainer »

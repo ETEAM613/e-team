@@ -1,5 +1,7 @@
 "use server";
 import { trackAction } from "@/lib/server/analytics";
+import { ensureDemoLesson } from "@/lib/server/test-accounts";
+import { TEST_DOMAIN } from "@/lib/server/mail";
 
 import { redirect } from "next/navigation";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -110,6 +112,7 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
   if (isAdminEmail(email) && u.role !== "admin") await execute("UPDATE users SET role = 'admin' WHERE id = ?", [u.id]);
 
   await createSession(u.id);
+  if (email.endsWith(TEST_DOMAIN)) await ensureDemoLesson();
   await trackAction("Connexion", u.id);
   redirect(safeNext(formData.get("suite"), "/mon-compte"));
 }

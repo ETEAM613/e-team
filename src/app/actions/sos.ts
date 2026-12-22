@@ -1,5 +1,6 @@
 "use server";
 import { trackAction } from "@/lib/server/analytics";
+import { hasInsult, INSULT_MESSAGE } from "@/lib/server/safety";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -21,6 +22,8 @@ export async function launchSos(_: FormState, formData: FormData): Promise<FormS
   const duration = Number(formData.get("duration")) === 60 ? 60 : 30;
   const subject = String(formData.get("subject") ?? "").trim().slice(0, 300);
 
+  if (hasInsult(subject)) return { error: INSULT_MESSAGE };
+
   const eng = await engagementOf(user, duration);
   if (eng.block) return { error: BLOCK_MESSAGE[eng.block] };
 
@@ -36,7 +39,7 @@ export async function launchSos(_: FormState, formData: FormData): Promise<FormS
     duration,
   ]);
 
-  const teachers = await sosRecipients(user.gender, user.id);
+  const teachers = await sosRecipients(user.gender, user);
   const what = `${duration === 30 ? "30 minutes" : "1 heure"}${subject ? ` · ${subject}` : ""}`;
   for (const t of teachers) {
     await notify(
@@ -70,8 +73,10 @@ export async function takeSos(requestId: string) {
   const res = await execute(
     `UPDATE sos_requests SET status = 'taken', teacher_user_id = ?, taken_at = UTC_TIMESTAMP()
       WHERE id = ? AND status = 'open' AND gender = ? AND student_id <> ?
-        AND created_at > UTC_TIMESTAMP() - INTERVAL ${SOS_EXPIRE_MINUTES} MINUTE`,
-    [user.id, requestId, user.gender, user.id],
+        AND created_at > UTC_TIMESTAMP() - INTERVAL ${SOS_EXPIRE_MINUTES} MINUTE
+        AND student_id IN (SELECT id FROM users WHERE is_test = ?)
+        AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = student_id AND b.blocked_id = ?) OR (b.blocker_id = ? AND b.blocked_id = student_id))`,
+    [user.id, requestId, user.gender, user.id, user.isTest ? 1 : 0, user.id, user.id],
   );
   if (res.affectedRows !== 1) redirect("/espace-enseignant?sos=deja-pris#sos");
 

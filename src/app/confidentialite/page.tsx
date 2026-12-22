@@ -62,7 +62,8 @@ export default function PrivacyPage() {
 
       <h2>4. Combien de temps</h2>
       <ul>
-        <li>Compte et cours : tant que votre compte existe, puis supprimés à votre demande.</li>
+        <li>Compte et messages : tant que votre compte existe. Vous pouvez le <Link href="/supprimer-mon-compte">supprimer vous-même</Link> à tout moment ; seul l&apos;historique des cours passés reste, sans votre nom.</li>
+        <li>Signalements : la copie des derniers messages est gardée par l&apos;équipe, pour la sécurité de tous.</li>
         <li>Dons et reçus fiscaux : 10 ans (obligation comptable).</li>
         <li>Statistiques de visite : 13 mois maximum, puis effacées automatiquement.</li>
       </ul>

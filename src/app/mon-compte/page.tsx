@@ -137,6 +137,9 @@ export default async function AccountPage() {
         <form action={logout} className="mt-8 border-t border-line pt-6">
           <button className={btn.outline}>Se déconnecter</button>
         </form>
+        {user.role !== "admin" && (
+          <Link href="/supprimer-mon-compte" className="mt-6 inline-block text-sm font-bold text-rose-600 hover:underline">Supprimer mon compte</Link>
+        )}
       </section>
     </div>
   );
