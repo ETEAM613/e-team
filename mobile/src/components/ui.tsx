@@ -13,15 +13,15 @@ export function Card({ children, style }: PropsWithChildren<{ style?: StyleProp<
   return <View style={[s.card, style]}>{children}</View>;
 }
 
-export function Button({ label, onPress, busy, kind = "main", small, icon }: { label: string; onPress: () => void; busy?: boolean; kind?: "main" | "soft" | "white"; small?: boolean; icon?: ReactNode }) {
+export function Button({ label, onPress, busy, disabled, kind = "main", small, icon }: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean; kind?: "main" | "soft" | "white"; small?: boolean; icon?: ReactNode }) {
   const color = kind === "main" ? C.white : kind === "white" ? C.sosDark : C.ink;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: !!busy, busy: !!busy }}
-      disabled={busy}
+      accessibilityState={{ disabled: !!busy || !!disabled, busy: !!busy }}
+      disabled={busy || disabled}
       onPress={onPress}
-      style={({ pressed }) => [s.btn, small && s.btnSmall, { backgroundColor: kind === "main" ? C.brand600 : kind === "white" ? C.white : "#ebe6fb" }, (pressed || busy) && { opacity: 0.75 }]}
+      style={({ pressed }) => [s.btn, small && s.btnSmall, { backgroundColor: kind === "main" ? C.brand600 : kind === "white" ? C.white : "#ebe6fb" }, (pressed || busy) && { opacity: 0.75 }, disabled && { opacity: 0.45 }]}
     >
       {busy ? <ActivityIndicator color={color} /> : icon}
       <RNText maxFontSizeMultiplier={1.4} style={{ color, fontFamily: F.bold, fontSize: small ? 14 : 16 }}>
@@ -79,6 +79,25 @@ export function Choice<V extends string>({ label, value, options, onChange, erro
   );
 }
 
+/** Petite étiquette. Avec `onPress`, c'est un bouton que l'on coche. */
+export function Chip({ label, on, onPress, small, role = "checkbox" }: { label: string; on?: boolean; onPress?: () => void; small?: boolean; role?: "checkbox" | "radio" | "button" }) {
+  const text = <T style={{ fontFamily: F.semi, fontSize: small ? 13 : 15, lineHeight: small ? 18 : 21 }} color={on ? C.white : C.brand700}>{label}</T>;
+  if (!onPress) return <View style={[s.tag, small && { paddingVertical: 3 }]}>{text}</View>;
+  return (
+    <Pressable
+      accessibilityRole={role}
+      accessibilityState={role === "button" ? undefined : { checked: !!on }}
+      aria-checked={role === "button" ? undefined : !!on}
+      onPress={onPress}
+      style={({ pressed }) => [s.chip, on && { backgroundColor: C.brand600, borderColor: C.brand600 }, pressed && { opacity: 0.75 }]}
+    >
+      {text}
+    </Pressable>
+  );
+}
+
+export const wrap = { flexDirection: "row", flexWrap: "wrap", gap: 8 } as const;
+
 /** Message d'erreur général, lu tout de suite par les lecteurs d'écran. */
 export function Alert({ children }: PropsWithChildren) {
   return (
@@ -101,5 +120,7 @@ const s = StyleSheet.create({
   link: { minHeight: 44, justifyContent: "center", alignSelf: "center" },
   input: { minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: "#d8d2ee", backgroundColor: C.white, paddingHorizontal: 16, fontFamily: F.medium, fontSize: 16, color: C.ink },
   choice: { flex: 1, minHeight: 52, borderRadius: 16, borderWidth: 2, borderColor: C.line, backgroundColor: C.white, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, paddingVertical: 8 },
+  tag: { borderRadius: 12, backgroundColor: C.brand50, paddingHorizontal: 10, paddingVertical: 5 },
+  chip: { minHeight: 44, justifyContent: "center", borderRadius: 22, borderWidth: 1, borderColor: "#dcd5f5", backgroundColor: C.white, paddingHorizontal: 16 },
   alert: { backgroundColor: "#fff1f2", borderRadius: 16, padding: 14 },
 });

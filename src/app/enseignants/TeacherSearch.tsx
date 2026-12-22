@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { SlidersHorizontal, Zap } from "lucide-react";
 import { LANGUAGES, MOMENTS, type Gender, type Teacher } from "@/lib/data";
-import { getSubject, matchesFilter, type SubjectAudience, type SubjectFilter } from "@/lib/subjects";
+import { getSubject, type SubjectAudience, type SubjectFilter } from "@/lib/subjects";
+import { byAvailability, DAYS, filterTeachers, LEVELS } from "@/lib/teacher-filters";
 import SubjectFilterSelect from "@/components/SubjectFilterSelect";
 import TeacherCard from "@/components/TeacherCard";
 import { input } from "@/components/ui";
@@ -12,34 +13,6 @@ const SORTS = [
   { value: "pertinence", label: "Les plus disponibles" },
   { value: "nom", label: "Ordre alphabétique" },
 ];
-
-const LEVELS = ["Débutant", "Intermédiaire", "Avancé"];
-
-const DAYS = [
-  { value: "0", label: "Dimanche" },
-  { value: "1", label: "Lundi" },
-  { value: "2", label: "Mardi" },
-  { value: "3", label: "Mercredi" },
-  { value: "4", label: "Jeudi" },
-  { value: "5", label: "Vendredi" },
-  { value: "6", label: "Samedi soir" },
-];
-
-/**
- * L'enseignant est-il ouvert sur au moins un des créneaux choisis ?
- * Plusieurs jours et plusieurs moments (matin, après-midi, soir) peuvent être cochés :
- * il suffit qu'un des jours cochés tombe sur un des moments cochés.
- */
-function openOn(t: Teacher, days: string[], moments: string[]) {
-  if (!days.length && !moments.length) return true;
-  // Profil sans calendrier : on se fie aux moments déclarés
-  if (!t.openSlots) return !moments.length || moments.some((m) => t.available.includes(m as never));
-  return t.openSlots.some((k) => {
-    const i = k.indexOf("-");
-    const d = k.slice(0, i), m = k.slice(i + 1);
-    return (!days.length || days.includes(d)) && (!moments.length || moments.includes(m));
-  });
-}
 
 const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
@@ -62,18 +35,11 @@ export default function TeacherSearch({
 
   const results = useMemo(() => {
     // La liste reçue est déjà triée par le serveur (hommes par défaut, sinon le genre du compte).
-    const list = teachers.filter(
-      (t) =>
-        matchesFilter(t.subjects, subject) &&
-        (!level || t.levels.includes(level)) &&
-        openOn(t, days, moments) &&
-        (!language || t.languages.includes(language)) &&
-        (!nowOnly || t.availableNow),
-    );
+    const list = filterTeachers(teachers, { subject, level, days, moments, language, sos: nowOnly });
     const sorted = [...list];
     const bare = (n: string) => n.replace(/^Rav\s+/i, "");
     if (sort === "nom") sorted.sort((a, b) => bare(a.name).localeCompare(bare(b.name), "fr"));
-    else sorted.sort((a, b) => (b.openSlots?.length ?? 0) - (a.openSlots?.length ?? 0));
+    else sorted.sort(byAvailability);
     return sorted;
   }, [teachers, subject, level, moments, days, language, nowOnly, sort]);
 

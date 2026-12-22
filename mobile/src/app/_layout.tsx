@@ -32,6 +32,9 @@ function Screens() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.surface } }}>
       <Stack.Protected guard={!!token}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="enseignant/[slug]" />
+        <Stack.Screen name="reserver/[slug]" />
+        <Stack.Screen name="cours/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!token}>
         <Stack.Screen name="bienvenue" />

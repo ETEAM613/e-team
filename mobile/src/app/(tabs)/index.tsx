@@ -6,11 +6,12 @@ import { router, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ChevronRight, Radio, Search, Zap } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Alert, Button, Card, T } from "@/components/ui";
+import Avatar from "@/components/Avatar";
+import { Alert, Button, Card, Chip, T } from "@/components/ui";
 import { SITE } from "@/lib/api";
 import { duration, hour, isToday, when } from "@/lib/dates";
 import { useSession, type Home } from "@/lib/session";
-import { C, F } from "@/lib/theme";
+import { C } from "@/lib/theme";
 
 export default function HomeScreen() {
   const { home, homeError: error, refresh } = useSession();
@@ -79,12 +80,12 @@ function StudentHome({ home }: { home: Home }) {
           <>
             <T v="label" color={C.brand700}>Prochain cours · {when(next.startsAt)}</T>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <Avatar name={next.with} />
+              <Avatar name={next.with} slug={next.teacherSlug} />
               <View style={{ flex: 1 }}>
                 <T v="name">{next.with}</T>
                 <T v="small">{[next.subject, duration(next.durationMin), next.childName ? `pour ${next.childName}` : null].filter(Boolean).join(" · ")}</T>
               </View>
-              <Button label="Entrer" small onPress={() => Linking.openURL(`${SITE}/cours/${next.id}`)} />
+              <Button label="Voir" small onPress={() => router.push(`/cours/${next.id}`)} />
             </View>
           </>
         ) : (
@@ -107,9 +108,7 @@ function StudentHome({ home }: { home: Home }) {
       <T v="h2" accessibilityRole="header" style={{ marginTop: 8 }}>Matières</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {home.subjects.map((x) => (
-          <Pressable key={x.id} accessibilityRole="button" onPress={() => router.navigate("/trouver")} style={({ pressed }) => [s.chip, pressed && { backgroundColor: C.brand50 }]}>
-            <T color={C.brand700} style={{ fontFamily: F.semi }}>{x.label}</T>
-          </Pressable>
+          <Chip key={x.id} label={x.label} role="button" onPress={() => router.navigate({ pathname: "/trouver", params: { matiere: x.id, t: Date.now() } })} />
         ))}
       </View>
 
@@ -141,7 +140,7 @@ function TeacherHome({ home }: { home: Home }) {
         <T v="h2" accessibilityRole="header">Aujourd&apos;hui</T>
         {today.length ? (
           today.map((l) => (
-            <Pressable key={l.id} accessibilityRole="button" onPress={() => Linking.openURL(`${SITE}/cours/${l.id}`)} style={s.row}>
+            <Pressable key={l.id} accessibilityRole="button" onPress={() => router.push(`/cours/${l.id}`)} style={s.row}>
               <T v="h2" color={C.brand700} style={{ width: 62 }}>{hour(l.startsAt)}</T>
               <View style={{ flex: 1 }}>
                 <T v="name">{l.with}</T>
@@ -178,20 +177,10 @@ function Live({ home }: { home: Home }) {
   );
 }
 
-function Avatar({ name }: { name: string }) {
-  const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-  return (
-    <View accessible={false} style={[s.avatar, { backgroundColor: C.brand600 }]}>
-      <T color={C.white} style={{ fontFamily: F.bold }}>{initials}</T>
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
   wrap: { width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: 18, gap: 14 },
   search: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, borderRadius: 18, paddingHorizontal: 16, backgroundColor: C.white },
   sos: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 22, padding: 16 },
-  chip: { minHeight: 44, justifyContent: "center", borderRadius: 22, borderWidth: 1, borderColor: "#dcd5f5", backgroundColor: C.white, paddingHorizontal: 16 },
   avatar: { width: 48, height: 48, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 60, borderTopWidth: 1, borderTopColor: C.line },
 });

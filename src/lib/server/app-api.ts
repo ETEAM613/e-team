@@ -25,11 +25,11 @@ export async function body(request: Request): Promise<Record<string, unknown>> {
 }
 
 /** Accès ouvert à tous : une erreur imprévue donne un message simple, le détail reste dans le journal. */
-export function open(fn: (request: Request) => Promise<Response>) {
-  return async (request: Request) => {
+export function open<P = object>(fn: (request: Request, params: P) => Promise<Response>) {
+  return async (request: Request, ctx: { params: Promise<P> }) => {
     if (!process.env.DATABASE_URL) return json({ error: "e-team est momentanément indisponible. Nouvel essai possible dans un instant." }, 503);
     try {
-      return await fn(request);
+      return await fn(request, await ctx.params);
     } catch (err) {
       console.error("[e-team] application :", err);
       return json({ error: "Un problème est survenu. Nouvel essai possible dans un instant." }, 500);
@@ -38,10 +38,10 @@ export function open(fn: (request: Request) => Promise<Response>) {
 }
 
 /** Accès réservé à un compte connecté. */
-export const withUser = (fn: (user: CurrentUser, request: Request) => Promise<Response>) =>
-  open(async (request) => {
+export const withUser = <P = object>(fn: (user: CurrentUser, request: Request, params: P) => Promise<Response>) =>
+  open<P>(async (request, params) => {
     const user = await getCurrentUser();
-    return user ? fn(user, request) : json({ error: "Session terminée, il faut se reconnecter." }, 401);
+    return user ? fn(user, request, params) : json({ error: "Session terminée, il faut se reconnecter." }, 401);
   });
 
 /** Ouvre la session et renvoie ce que l'application garde. */

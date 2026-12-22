@@ -15,6 +15,7 @@ const card = (l: LessonItem, asTeacher: boolean) => ({
   durationMin: l.durationMin,
   subject: l.subject,
   with: asTeacher ? (l.childName ? `${l.childName} (${l.studentName})` : l.studentName) : l.teacherName,
+  teacherSlug: asTeacher ? null : l.teacherSlug,
   childName: l.childName,
 });
 

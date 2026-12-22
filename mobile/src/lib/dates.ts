@@ -14,4 +14,12 @@ export function when(iso: string, now = new Date()) {
 }
 
 export const isToday = (iso: string, now = new Date()) => dayNumber(new Date(iso)) <= dayNumber(now);
+/** « 2026-12-24 » dans l'heure du téléphone. */
+export const dayKey = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+export const longDay = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 export const duration = (min: number) => (min === 60 ? "1 heure" : min === 90 ? "1 h 30" : `${min} min`);

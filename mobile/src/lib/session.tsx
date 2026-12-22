@@ -5,7 +5,7 @@ import { readToken, writeToken } from "./storage";
 export type User = { firstName: string; lastName: string; email: string; gender: "homme" | "femme"; role: "eleve" | "parent" | "enseignant" | "admin" };
 export type Home = {
   user: User;
-  lessons: { id: string; startsAt: string; durationMin: number; subject: string | null; with: string; childName: string | null }[];
+  lessons: { id: string; startsAt: string; durationMin: number; subject: string | null; with: string; teacherSlug: string | null; childName: string | null }[];
   live: { id: string; title: string; teacherName: string; startsAt: string } | null;
   subjects: { id: string; label: string }[];
   teacherStatus: "draft" | "pending" | "approved" | "rejected" | null;
