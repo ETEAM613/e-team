@@ -64,7 +64,8 @@
           "defaultChannel": "default",
           "icon": "./assets/notification-icon.png"
         }
-      ]
+      ],
+      "./plugins/video-android"
     ],
     "experiments": {
       "typedRoutes": true
