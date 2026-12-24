@@ -65,7 +65,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
     ...(student ? [{ id: "formule", label: "Cours offerts et paiement" }] : []),
     ...(teacher ? [{ id: "profil", label: "Profil enseignant" }] : []),
     { id: "cours", label: "Cours" },
-    { id: "infos", label: "Coordonnées et message" },
+    { id: "infos", label: "Coordonnées et e-mail" },
     { id: "historique", label: "Historique" },
   ];
   const asked = (await searchParams).onglet;
@@ -93,7 +93,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
         <div className="mt-5 flex flex-wrap items-center gap-2">
           {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className={`${smallBtn} bg-emerald-600 text-white hover:bg-emerald-700`}><MessageCircle className="h-4 w-4" /> WhatsApp</a>}
           {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className={`${smallBtn} border border-line hover:border-ink`}><Phone className="h-4 w-4" /> Appeler</a>}
-          <Link href={`/admin/personnes/${p.id}?onglet=infos#ecrire`} className={`${smallBtn} border border-line hover:border-ink`}><Mail className="h-4 w-4" /> Écrire</Link>
+          {p.role !== "admin" && <Link href={`/admin/messagerie/${p.id}`} className={`${smallBtn} bg-ink text-white`}><Mail className="h-4 w-4" /> Écrire dans sa messagerie</Link>}
           <Link href={`/admin/statistiques/fiche?u=${p.id}`} className={`${smallBtn} border border-line hover:border-ink`}><BarChart3 className="h-4 w-4" /> Ses visites</Link>
           <ConfirmButton action={sendResetLink.bind(null, p.id)} sure="Lui envoyer le lien par e-mail ?" className={`${smallBtn} border border-line hover:border-ink`}><KeyRound className="h-4 w-4" /> Nouveau mot de passe</ConfirmButton>
           {p.id !== admin.id && p.role !== "admin" && (p.status === "active" ? (
@@ -123,7 +123,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
               <Fact label="Langues">{p.languages?.split(",").join(", ") || "—"}</Fact>
             </div>
           </Panel>
-          <Panel id="ecrire" title="Écrire un e-mail" text="La réponse arrivera sur la boîte e-mail de e-team."><WriteForm userId={p.id} /></Panel>
+          <Panel id="ecrire" title="Envoyer un e-mail à la place" text="La réponse arrivera sur la boîte e-mail de e-team."><WriteForm userId={p.id} /></Panel>
           <Panel title="Note de l'équipe" text="Visible seulement ici, jamais par la personne."><NoteForm userId={p.id} note={p.plan_note ?? ""} /></Panel>
         </>
       )}

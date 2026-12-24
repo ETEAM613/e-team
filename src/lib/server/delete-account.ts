@@ -82,6 +82,7 @@ export async function deleteAccount(user: CurrentUser) {
     await run("UPDATE sos_requests SET status = IF(status = 'open', 'cancelled', status), question = '' WHERE student_id = ?", [id]);
     await run("UPDATE lesson_feedback SET comment = '' WHERE student_id = ?", [id]);
     await run("DELETE FROM messages WHERE sender_id = ?", [id]);
+    await run("DELETE FROM conversations WHERE team_for = ?", [id]);
     await run(
       `DELETE c FROM conversations c LEFT JOIN teacher_profiles t ON t.id = c.teacher_profile_id
         WHERE (c.student_id = ? OR t.user_id = ? OR c.peer_id = ?) AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id)`,

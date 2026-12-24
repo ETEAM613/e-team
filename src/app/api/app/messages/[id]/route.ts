@@ -21,6 +21,8 @@ export const GET = withUser<{ id: string }>(async (user, _request, { id }) => {
     name: c?.otherName ?? "",
     teacherSlug: (iAmStudent && c?.teacherSlug) || null,
     block,
+    /** Conversation avec l'équipe : ni blocage ni signalement. */
+    team: !!c?.team,
     messages: thread.slice(-SHOWN).map((m) => ({ id: m.id, mine: m.mine, body: m.body, at: m.createdAt.toISOString(), state: m.mine ? m.state : null })),
     reasons: REPORT_REASONS,
   });

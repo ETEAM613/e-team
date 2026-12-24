@@ -598,6 +598,11 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
     id: "025_accord_video",
     sql: [`ALTER TABLE users ADD COLUMN video_terms_at DATETIME NULL`],
   },
+  {
+    // Conversation entre l'équipe et une personne : ni enseignant ni binôme, une seule par personne
+    id: "026_messages_equipe",
+    sql: [`ALTER TABLE conversations ADD COLUMN team_for CHAR(36) NULL, ADD UNIQUE KEY uniq_team (team_for)`],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

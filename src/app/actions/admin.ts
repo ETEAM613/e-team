@@ -8,6 +8,7 @@ import { execute, query } from "@/lib/server/db";
 import { saveExtraFigures } from "@/lib/server/figures";
 import { freeSlots } from "@/lib/server/lessons";
 import { saveDays, saveWeek } from "@/lib/server/agenda";
+import { writeAsTeam } from "@/lib/server/team-chat";
 import { saveTeacher, teacherForm } from "@/lib/server/teacher-profile";
 import { sendMail } from "@/lib/server/mail";
 import { logAdmin, setPlan } from "@/lib/server/plan";
@@ -94,6 +95,16 @@ export async function writeToPerson(userId: string, _: FormState, f: FormData): 
   await logAdmin(admin.id, userId, `E-mail envoyé : ${subject}`);
   refresh();
   return { ok: "E-mail envoyé." };
+}
+
+/** Message de l'équipe, dans la messagerie de la personne. */
+export async function sendTeamMessage(userId: string, _: FormState, f: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const r = await writeAsTeam(admin, userId, text(f, "body"));
+  if ("code" in r) return { error: r.error };
+  await logOnce(admin.id, userId, "Message envoyé dans sa messagerie");
+  refresh();
+  return { ok: "sent" };
 }
 
 export async function sendResetLink(userId: string) {

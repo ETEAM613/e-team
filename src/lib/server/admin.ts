@@ -12,17 +12,18 @@ const count = async (sql: string) => Number((await query<{ n: number }>(sql))[0]
 /** Ce qui attend une réponse de l'équipe (pastilles du menu et page d'accueil). */
 export async function adminTodo() {
   await migrate();
-  const [waiting, teachers, lives, contacts, reports, failed, confirm] = await Promise.all([
+  const [waiting, teachers, lives, contacts, chats, reports, failed, confirm] = await Promise.all([
     count("SELECT COUNT(*) AS n FROM users WHERE engagement = 'waiting' AND deleted_at IS NULL"),
     count("SELECT COUNT(*) AS n FROM teacher_profiles WHERE status = 'pending'"),
     count("SELECT COUNT(*) AS n FROM live_courses WHERE status = 'pending' AND starts_at > UTC_TIMESTAMP()"),
     count("SELECT COUNT(*) AS n FROM contact_messages WHERE handled = 0"),
+    count("SELECT COUNT(DISTINCT c.id) AS n FROM conversations c JOIN messages m ON m.conversation_id = c.id AND m.sender_id = c.team_for WHERE m.read_at IS NULL"),
     count("SELECT COUNT(*) AS n FROM message_reports WHERE handled = 0"),
     count("SELECT COUNT(DISTINCT l.student_id) AS n FROM lessons l JOIN donations d ON d.id = l.sponsor_donation_id WHERE d.status = 'failed'"),
     count(`SELECT COUNT(*) AS n FROM lessons WHERE status = 'booked' AND teacher_outcome IS NULL AND student_outcome IS NULL
              AND starts_at + INTERVAL duration_min MINUTE < UTC_TIMESTAMP() AND starts_at > UTC_TIMESTAMP() - INTERVAL 30 DAY`),
   ]);
-  return { waiting, teachers, lives, contacts, reports, failed, confirm };
+  return { waiting, teachers, lives, contacts, chats, reports, failed, confirm };
 }
 
 export type Tone = "green" | "violet" | "amber" | "rose" | "grey" | "blue";

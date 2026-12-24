@@ -75,7 +75,7 @@ export async function sendChat(user: CurrentUser, input: { conversationId: strin
 // Qui regarde quelle conversation en ce moment (l'écran ouvert se recharge toutes les quelques secondes)
 const g = globalThis as unknown as { __eteamWatching?: Map<string, number> };
 const watching = (g.__eteamWatching ??= new Map());
-const isWatching = (userId: string, conversationId: string) => Date.now() - (watching.get(`${userId}:${conversationId}`) ?? 0) < 20_000;
+export const isWatching = (userId: string, conversationId: string) => Date.now() - (watching.get(`${userId}:${conversationId}`) ?? 0) < 20_000;
 
 export async function markRead(user: CurrentUser, conversationId: string) {
   if (watching.size > 10_000) watching.clear();

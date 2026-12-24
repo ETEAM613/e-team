@@ -13,7 +13,7 @@ import { useApi } from "@/lib/useApi";
 import { usePoll } from "@/lib/usePoll";
 import { useSend } from "@/lib/useSend";
 
-type Thread = { id: string; name: string; teacherSlug: string | null; block: "me" | "them" | null; messages: ChatMessage[]; reasons: string[] };
+type Thread = { id: string; name: string; teacherSlug: string | null; block: "me" | "them" | null; team?: boolean; messages: ChatMessage[]; reasons: string[] };
 
 export default function Conversation() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -50,11 +50,11 @@ export default function Conversation() {
         busy={busy}
         error={sendError}
         closed={data.block === "me" ? "Tu as bloqué cette personne. Pour lui réécrire, débloque-la avec le menu en haut." : data.block ? "Tu ne peux plus écrire dans cette conversation." : null}
-        action={
+        action={data.team ? undefined : (
           <Pressable accessibilityRole="button" accessibilityLabel="Signaler ou bloquer" onPress={() => { setError(""); setMenu(true); }} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
             <EllipsisVertical color={C.ink} size={22} />
           </Pressable>
-        }
+        )}
       />
       <Sheet open={menu} title={data.name} onClose={() => setMenu(false)}>
         {menu ? <Safety path={path} data={data} reload={reload} close={() => setMenu(false)} /> : null}

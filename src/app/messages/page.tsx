@@ -28,7 +28,7 @@ export const metadata: Metadata = { title: "Messagerie" };
 const timeFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
 type Selected =
-  | { kind: "thread"; id: string; name: string; gradient: string; slug: string; messages: ThreadMessage[]; block: "me" | "them" | null }
+  | { kind: "thread"; id: string; name: string; gradient: string; slug: string; team: boolean; messages: ThreadMessage[]; block: "me" | "them" | null }
   | { kind: "new"; name: string; gradient: string; slug: string; binome?: string }
   | { kind: "blocked"; reason: string }
   | null;
@@ -68,6 +68,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
         name: summary?.otherName ?? "",
         gradient: summary?.gradient ?? "from-slate-400 to-slate-600",
         slug: summary?.teacherSlug ?? "",
+        team: !!summary?.team,
         messages: await getThread(user, c),
         block: await blockState(user.id, conv.student_id === user.id ? conv.teacher_user : conv.student_id),
       };
@@ -172,7 +173,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                 {selected.slug && user.role !== "enseignant" && (
                   <Link href={`/enseignants/${selected.slug}`} className="text-sm font-bold text-brand-600 hover:underline">Voir la fiche</Link>
                 )}
-                {selected.kind === "thread" && <ChatMenu key={selected.id} conversationId={selected.id} name={selected.name} blocked={selected.block === "me"} />}
+                {selected.kind === "thread" && !selected.team && <ChatMenu key={selected.id} conversationId={selected.id} name={selected.name} blocked={selected.block === "me"} />}
               </header>
 
               {/* Seule cette zone défile ; elle s'ouvre sur les derniers messages */}

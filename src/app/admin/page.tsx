@@ -29,7 +29,8 @@ export default async function AdminPage() {
     { n: todo.teachers, href: "/admin/enseignants", label: `profil${s(todo.teachers)} d'enseignant à vérifier` },
     { n: todo.lives, href: "/admin/direct", label: `cours en direct à valider` },
     { n: todo.reports, href: "/admin/signalements", label: `signalement${s(todo.reports)} à traiter` },
-    { n: todo.contacts, href: "/admin/messages", label: `message${s(todo.contacts)} reçu${s(todo.contacts)} sans réponse` },
+    { n: todo.chats, href: "/admin/messagerie", label: `réponse${s(todo.chats)} dans la messagerie` },
+    { n: todo.contacts, href: "/admin/messages", label: `message${s(todo.contacts)} de la page Contact sans réponse` },
     { n: todo.failed, href: "/admin/paiements", label: `prélèvement${s(todo.failed)} échoué${s(todo.failed)}` },
     { n: todo.confirm, href: "/admin/cours?vue=confirmer", label: `cours passé${s(todo.confirm)} à confirmer` },
   ].filter((x) => x.n > 0);

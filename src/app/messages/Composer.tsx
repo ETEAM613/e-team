@@ -5,8 +5,8 @@ import KeepForm from "@/components/KeepForm";
 import { SendHorizontal } from "lucide-react";
 import { sendMessage } from "@/app/actions/messages";
 
-export default function Composer({ conversationId, teacher, binome = "" }: { conversationId: string; teacher: string; binome?: string }) {
-  const [state, action, pending] = useActionState(sendMessage, undefined);
+export default function Composer({ conversationId, teacher, binome = "", send = sendMessage }: { conversationId: string; teacher: string; binome?: string; send?: typeof sendMessage }) {
+  const [state, action, pending] = useActionState(send, undefined);
   const formRef = useRef<HTMLFormElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
 

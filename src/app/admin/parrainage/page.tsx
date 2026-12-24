@@ -10,7 +10,7 @@ import { engagementOf, monthBounds, planFigures } from "@/lib/server/engagement"
 import { migrate } from "@/lib/server/migrate";
 import { PLAN_COLUMNS, type PlanRow } from "@/lib/server/plan";
 import QuickPlan from "../QuickPlan";
-import { Badge, Empty, PageTitle, Panel, shortDay, Tabs } from "../ui";
+import { Badge, Empty, PageTitle, Panel, shortDay, smallBtn, Tabs } from "../ui";
 
 export const metadata: Metadata = { title: "Parrainage" };
 
@@ -51,6 +51,7 @@ function Waiting({ users }: { users: U[] }) {
       <Panel key={u.id} title={`${u.first_name} ${u.last_name}`} text={`${r?.situation ?? "Ajouté par l'équipe"}${r?.phone ? ` · ${r.phone}` : ""} · depuis le ${shortDay(u.engagement_at)}`}>
         {r && <p className="whitespace-pre-line rounded-2xl bg-surface p-4">« {r.message} »</p>}
         <Link href={`/admin/personnes/${u.id}`} className="mt-4 inline-flex min-h-11 items-center gap-1 rounded-full bg-ink px-5 font-bold text-white">Régler ses cours <ChevronRight className="h-4 w-4" /></Link>
+        <Link href={`/admin/messagerie/${u.id}`} className={`${smallBtn} ml-2 border border-line hover:border-ink`}>Lui écrire</Link>
         <div className="mt-3"><QuickPlan userId={u.id} name={u.first_name} /></div>
       </Panel>
     );

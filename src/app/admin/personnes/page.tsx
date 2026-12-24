@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/server/auth";
 import { nowMs } from "@/lib/server/clock";
 import { btn, input } from "@/components/ui";
 import QuickPlan from "../QuickPlan";
-import { ago, Badge, Empty, PageTitle, shortDay, Tabs } from "../ui";
+import { ago, Badge, Empty, PageTitle, shortDay, smallBtn, Tabs } from "../ui";
 
 export const metadata: Metadata = { title: "Personnes" };
 
@@ -62,7 +62,12 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                   </span>
                   <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
                 </Link>
-                {u.role === "eleve" && <div className="px-4 pb-4 sm:pl-[5.25rem]"><QuickPlan userId={u.id} name={u.first_name} /></div>}
+                {u.role !== "admin" && (
+                  <div className="flex flex-wrap items-center gap-2 px-4 pb-4 sm:pl-[5.25rem]">
+                    {u.role === "eleve" && <QuickPlan userId={u.id} name={u.first_name} />}
+                    <Link href={`/admin/messagerie/${u.id}`} className={`${smallBtn} border border-line hover:border-ink`}>Écrire</Link>
+                  </div>
+                )}
               </li>
             );
           })}

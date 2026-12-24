@@ -17,7 +17,7 @@ export default async function ContactAdminPage() {
   );
   return (
     <>
-      <PageTitle title="Messages reçus" text="Envoyés depuis la page Contact. Chacun arrive aussi par e-mail." />
+      <PageTitle title="Page Contact" text="Messages envoyés depuis la page Contact du site. Chacun arrive aussi par e-mail." />
       <div className="mt-6 space-y-4">
         {rows.length === 0 && <Empty>Aucun message pour le moment.</Empty>}
         {rows.map((c) => (
@@ -26,7 +26,8 @@ export default async function ContactAdminPage() {
             <p className="break-words text-sm text-muted">{c.name} · {c.email}{c.phone ? ` · ${c.phone}` : ""} · <LocalTime iso={new Date(c.created_at).toISOString()} /></p>
             <p className="mt-3 whitespace-pre-line">{c.message}</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <a href={`mailto:${c.email}?subject=${encodeURIComponent(`Re : ${c.subject}`)}`} className={`${smallBtn} bg-ink text-white`}>Répondre</a>
+              {c.user_id && <Link href={`/admin/messagerie/${c.user_id}`} className={`${smallBtn} bg-ink text-white`}>Répondre dans sa messagerie</Link>}
+              <a href={`mailto:${c.email}?subject=${encodeURIComponent(`Re : ${c.subject}`)}`} className={`${smallBtn} ${c.user_id ? "border border-line bg-white hover:border-ink" : "bg-ink text-white"}`}>Répondre par e-mail</a>
               {c.user_id && <Link href={`/admin/personnes/${c.user_id}`} className={`${smallBtn} border border-line bg-white hover:border-ink`}>Voir sa fiche</Link>}
               <form action={setContactHandled.bind(null, c.id, !c.handled)}><button className={`${smallBtn} border border-line bg-white hover:border-ink`}>{c.handled ? "À traiter de nouveau" : "C'est traité"}</button></form>
             </div>

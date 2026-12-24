@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/server/auth";
 import { dailyEnabled } from "@/lib/server/daily";
 import { lessonsNow } from "@/lib/server/watch";
 import { Badge, Empty, PageTitle, Panel, smallBtn } from "../ui";
-import Refresh from "./Refresh";
+import Refresh from "../Refresh";
 
 export const metadata: Metadata = { title: "Cours en ce moment" };
 

@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BadgeCheck, BarChart3, CalendarDays, ChevronDown, CreditCard, Eye, FileText, Flag, Hash, HeartHandshake, House, Mail, PiggyBank, Radio, Smartphone, Star, Users, Video, type LucideIcon } from "lucide-react";
+import { BadgeCheck, BarChart3, CalendarDays, ChevronDown, CreditCard, Eye, FileText, Flag, Hash, HeartHandshake, House, Mail, MessageCircle, PiggyBank, Radio, Smartphone, Star, Users, Video, type LucideIcon } from "lucide-react";
 
-type Todo = { waiting: number; teachers: number; lives: number; contacts: number; reports: number; failed: number };
+type Todo = { waiting: number; teachers: number; lives: number; contacts: number; chats: number; reports: number; failed: number };
 type Item = { href: string; label: string; Icon: LucideIcon; badge?: keyof Todo };
 
 const GROUPS: { title: string; items: Item[] }[] = [
@@ -33,7 +33,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: "Échanges",
     items: [
-      { href: "/admin/messages", label: "Messages reçus", Icon: Mail, badge: "contacts" },
+      { href: "/admin/messagerie", label: "Messagerie", Icon: MessageCircle, badge: "chats" },
+      { href: "/admin/messages", label: "Page Contact", Icon: Mail, badge: "contacts" },
       { href: "/admin/signalements", label: "Signalements", Icon: Flag, badge: "reports" },
       { href: "/admin/avis", label: "Avis des élèves", Icon: Star },
     ],
