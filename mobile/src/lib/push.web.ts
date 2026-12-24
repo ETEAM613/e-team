@@ -3,4 +3,4 @@ export type PushState = "on" | "off" | "refused" | "unavailable";
 export const pushState = async (): Promise<PushState> => "unavailable";
 export const turnOn = async (_token: string): Promise<PushState> => "unavailable";
 export const turnOff = async (_token: string) => {};
-export const keepRegistered = async (_token: string) => {};
+export const startPush = async (_token: string) => {};
