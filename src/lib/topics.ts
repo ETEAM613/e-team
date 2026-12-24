@@ -1,7 +1,7 @@
 // Pages « Étudier … » : une page courte et utile par matière, pour les visiteurs et pour Google.
 // `subjects` : matières du catalogue (src/lib/subjects.ts) enseignées par les enseignants affichés ; vide = tous.
 
-export type Topic = { slug: string; label: string; short: string; title: string; h1: string; text: string; points: { t: string; d: string }[]; subjects: string[]; kids?: boolean; /** Page écrite avec les mots de la personne qui cherche (« mon fils a du mal… »). */ need?: boolean; colors: string };
+export type Topic = { slug: string; label: string; short: string; title: string; h1: string; text: string; points: { t: string; d: string }[]; subjects: string[]; kids?: boolean; /** Seulement les Rabbanim, ou seulement les enseignantes. */ by?: "homme" | "femme"; /** Page écrite avec les mots de la personne qui cherche (« mon fils a du mal… »). */ need?: boolean; colors: string };
 
 export const TOPICS: Topic[] = [
   {
@@ -33,6 +33,7 @@ export const TOPICS: Topic[] = [
       { t: "Vous gardez l'œil", d: "Le compte est à votre nom : vous choisissez l'enseignant et vous voyez tous les cours." },
     ],
     subjects: ["e-paracha", "e-tefila", "e-avot", "e-moussar", "e-revision"],
+    by: "homme",
     kids: true,
     need: true,
     colors: "from-blue-600 via-brand-600 to-violet-700",
@@ -50,6 +51,7 @@ export const TOPICS: Topic[] = [
       { t: "Vous gardez l'œil", d: "Le compte est à votre nom : vous choisissez l'enseignante et vous voyez tous les cours." },
     ],
     subjects: [],
+    by: "femme",
     kids: true,
     need: true,
     colors: "from-pink-500 via-fuchsia-600 to-purple-700",

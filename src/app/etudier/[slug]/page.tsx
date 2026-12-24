@@ -24,14 +24,17 @@ export default async function TopicPage({ params }: Props) {
   const user = await getCurrentUser();
   // Même tri que partout : un compte ne voit que les enseignants qui lui correspondent.
   const all = topic.kids ? await listKidsTeachers() : await listTeachers(user?.gender ?? null);
-  const teachers = topic.subjects.length ? all.filter((t) => subjectIds(t.subjects).some((s) => topic.subjects.includes(s) || topic.subjects.includes(s.replace(/^f-/, "")))) : all;
+  const some = topic.by ? all.filter((t) => t.gender === topic.by) : all;
+  const teachers = topic.subjects.length ? some.filter((t) => subjectIds(t.subjects).some((s) => topic.subjects.includes(s) || topic.subjects.includes(s.replace(/^f-/, "")))) : some;
+  // Aucune enseignante pour enfants inscrite pour le moment : on propose d'écrire à l'équipe, pas une liste de Rabbanim
+  const ask = topic.by === "femme" && teachers.length === 0;
 
   return (
     <>
       <JsonLd data={breadcrumb(["Matières", "/etudier"], [topic.label, `/etudier/${topic.slug}`])} />
       <PageHero eyebrow="Étudier avec e-team" title={topic.h1} text={topic.text} gradient={topic.colors}>
         <div className="flex flex-wrap gap-3">
-          <Link href={topic.kids ? "/enfants" : "/enseignants"} className={btn.light}>Choisir un enseignant</Link>
+          <Link href={ask ? "/contact" : topic.kids ? "/enfants" : "/enseignants"} className={btn.light}>{ask ? "Demander une enseignante" : topic.by === "femme" ? "Choisir une enseignante" : "Choisir un enseignant"}</Link>
           {!topic.kids && <Link href="/sos" className={btn.ghostLight}>Un cours maintenant</Link>}
         </div>
       </PageHero>

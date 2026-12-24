@@ -192,6 +192,6 @@ for (const t of TOPICS)
       { h2: tu(t.h1) },
       { p: tu(t.text) },
       { steps: t.points.map((x) => ({ t: tu(x.t), d: tu(x.d) })) },
-      { button: { label: "Choisir un enseignant", to: t.kids ? "/enfants" : "/enseignants" } },
+      { button: t.by === "femme" ? { label: "Demander une enseignante", to: "/contact" } : { label: "Choisir un enseignant", to: t.kids ? "/enfants" : "/enseignants" } },
     ],
   };
