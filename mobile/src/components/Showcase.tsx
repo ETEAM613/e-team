@@ -40,11 +40,7 @@ function LivingTorah() {
       <T accessibilityRole="header" color={C.white} style={{ fontFamily: F.title, fontSize: 28, lineHeight: 34 }}>
         La Torah n&apos;est pas un savoir que l&apos;on consulte. <T color="#f9a8d4" style={{ fontFamily: F.title, fontSize: 28, lineHeight: 34 }}>C&apos;est une parole que l&apos;on reçoit.</T>
       </T>
-      <View>
-        <T v="h2" color={C.white}>Un livre instruit.</T>
-        <T v="h2" color={C.white}>Une vidéo explique.</T>
-        <T v="h2" color="#fcd34d">Seul un maître transmet.</T>
-      </View>
+      <T v="h2" color="#fcd34d">Seul un maître transmet.</T>
       <T color={soft}>Entre le maître et l&apos;élève passe ce qu&apos;aucun enregistrement ne garde : un regard, un silence, une question qui en éveille une autre.</T>
       <T color={soft}>C&apos;est dans cette rencontre que la Torah prend vie. Et c&apos;est là qu&apos;elle devient la tienne.</T>
       <T v="small" color="rgba(255,255,255,0.75)">« Moché reçut la Torah au Sinaï et la transmit à Yehochoua… » Pirkei Avot 1, 1</T>

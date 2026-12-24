@@ -11,12 +11,8 @@ export default function LivingTorah({ woman = false }: { woman?: boolean }) {
         La Torah n&apos;est pas un savoir que l&apos;on consulte. <span className="text-gradient">C&apos;est une parole que l&apos;on reçoit.</span>
       </h2>
       <div className="mt-10 grid gap-8 lg:mt-14 lg:grid-cols-[1fr_1.25fr] lg:gap-16">
-        <p className="font-display text-2xl font-bold leading-snug sm:text-3xl">
-          Un livre instruit.
-          <br />
-          Une vidéo explique.
-          <br />
-          <span className="text-amber-300">Seul un maître transmet.</span>
+        <p className="font-display text-2xl font-bold leading-snug text-amber-300 sm:text-3xl">
+          Seul un maître transmet.
         </p>
         <div className="space-y-5 text-lg leading-relaxed text-white/85">
           <p>
