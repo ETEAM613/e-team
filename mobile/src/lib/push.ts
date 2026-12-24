@@ -48,7 +48,16 @@ export async function turnOff(token: string) {
   await writeFlag("push", "off");
 }
 
-/** À l'ouverture : le numéro du téléphone peut changer, on le redonne au site (jamais de question ici). */
-export async function keepRegistered(token: string) {
-  if ((await pushState()) === "on" && (await readFlag("push")) === "on") await register(token);
+/**
+ * Dès la connexion, puis à chaque ouverture : les notifications sont actives, sauf si la personne les a coupées dans « Moi ».
+ * La question du téléphone (« Autoriser ? ») n'est posée qu'une fois ; ensuite on redonne seulement son numéro au site, car il peut changer.
+ */
+export async function startPush(token: string) {
+  if (!projectId || (await readFlag("push")) === "off") return;
+  const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+  if (status !== "granted") {
+    if (!canAskAgain || (await readFlag("push_asked"))) return;
+    await writeFlag("push_asked", "1");
+  }
+  await turnOn(token);
 }
