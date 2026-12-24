@@ -1,12 +1,15 @@
 import { json, options, withUser } from "@/lib/server/app-api";
-import { lessonCard, liveCard } from "@/lib/server/app-cards";
+import { lessonCard, liveCard, teacherCard } from "@/lib/server/app-cards";
+import { blockText } from "@/lib/server/app-texts";
 import { nowMs } from "@/lib/server/clock";
+import { engagementOf } from "@/lib/server/engagement";
 import { studentLessons, teacherLessons } from "@/lib/server/lessons";
 import { upcomingLives } from "@/lib/server/live";
 import { unreadCount } from "@/lib/server/messages";
 import { openSosForTeacher } from "@/lib/server/sos";
-import { getTeacherRowByUser } from "@/lib/server/teachers";
+import { getTeacherRowByUser, listTeachers } from "@/lib/server/teachers";
 import { CATALOG } from "@/lib/subjects";
+import { byAvailability } from "@/lib/teacher-filters";
 
 export const OPTIONS = options;
 
@@ -16,13 +19,15 @@ const HOME_SUBJECTS = 6;
 export const GET = withUser(async (user) => {
   const teacher = user.role === "enseignant";
   const now = nowMs();
-  const [lessons, lives, profile, unread, sos] = await Promise.all([
+  const [lessons, lives, profile, unread, sos, teachers, engagement] = await Promise.all([
     teacher ? teacherLessons(user.id) : studentLessons(user.id),
     // Les comptes de démonstration ne voient pas les vrais cours collectifs
     user.isTest ? [] : upcomingLives(user),
     teacher ? getTeacherRowByUser(user.id) : null,
     unreadCount(user.id),
     teacher ? openSosForTeacher(user) : [],
+    teacher ? [] : listTeachers(user.gender),
+    user.role === "eleve" ? engagementOf(user) : null,
   ]);
   const upcoming = lessons.filter((l) => l.status === "booked" && l.startsAt.getTime() + l.durationMin * 60_000 > now);
   return json({
@@ -30,6 +35,9 @@ export const GET = withUser(async (user) => {
     lessons: upcoming.slice(0, teacher ? 10 : 3).map((l) => lessonCard(l, teacher)),
     live: lives[0] ? liveCard(lives[0]) : null,
     subjects: CATALOG[user.gender].subjects.slice(0, HOME_SUBJECTS).map((s) => ({ id: s.id, label: s.label })),
+    teachers: teachers.sort(byAvailability).slice(0, 3).map(teacherCard),
+    // Ce qui empêche de réserver et que l'élève peut régler lui-même
+    todo: engagement?.block && blockText(engagement.block).path ? blockText(engagement.block) : null,
     unread,
     sos: sos.length,
     teacherStatus: teacher ? (profile?.status ?? "draft") : null,

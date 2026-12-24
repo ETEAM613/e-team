@@ -1,75 +1,35 @@
 "use server";
-import { trackAction } from "@/lib/server/analytics";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
 import { requireAdmin, requireUser } from "@/lib/server/auth";
 import { execute, query } from "@/lib/server/db";
-import { adminEmails, notify, siteUrl } from "@/lib/server/mail";
-import { asCurrency, BILLING_CYCLES, formatHours, tierOf } from "@/lib/engagement";
-import { redirect } from "next/navigation";
-import { stripeEnabled } from "@/lib/server/stripe";
-import { cardSetupUrl } from "@/lib/server/payments";
+import { notify, siteUrl } from "@/lib/server/mail";
+import { askSponsorship, becomeSponsor } from "@/lib/server/sponsoring";
+import { formatHours } from "@/lib/engagement";
 import type { FormState } from "./auth";
 
 /* ---------- Élève ---------- */
 
-/** « Je parraine » : niveau ×1 à ×5. (L'enregistrement de la carte et le prélèvement mensuel arrivent avec les paiements.) */
+/** « Je parraine » : niveau ×1 à ×5, puis la carte la première fois. */
 export async function chooseSponsor(_: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser("/mon-engagement");
-  const tier = tierOf(Number(formData.get("tier")));
-  if (!tier) return { error: "Choisissez votre niveau de parrainage.", field: "tier" };
-  const rawCycle = formData.get("cycle");
-  const cycle = rawCycle === null ? null : String(rawCycle);
-  if (cycle !== null && !BILLING_CYCLES.some((c) => c.value === cycle)) return { error: "Choisissez quand vous souhaitez être prélevé.", field: "cycle" };
-  const rawCurrency = formData.get("currency");
-  const currency = rawCurrency === null ? null : asCurrency(rawCurrency);
-  const [before] = await query<{ engagement: string; card_label: string | null }>("SELECT engagement, card_label FROM users WHERE id = ?", [user.id]);
-  const wasSponsor = before?.engagement === "sponsor";
-  await execute(
-    "UPDATE users SET engagement = 'sponsor', sponsor_tier = ?, billing_cycle = COALESCE(?, billing_cycle), currency = COALESCE(?, currency), engagement_at = COALESCE(engagement_at, UTC_TIMESTAMP()) WHERE id = ?",
-    [tier.level, cycle, currency, user.id],
-  );
-  revalidatePath("/", "layout");
-  // Changement de niveau : on enregistre simplement, sans passer par Stripe.
-  if (wasSponsor) {
-    return { ok: `C'est noté : vous êtes maintenant parrain niveau ${tier.name}.${before?.card_label ? "" : " Pensez à enregistrer votre carte (bouton « Enregistrer ma carte » plus haut)."}` };
-  }
-  // Première fois : on enregistre la carte (empreinte bancaire, aucun débit)
-  if (stripeEnabled()) {
-    if (!before?.card_label) {
-      let url: string | null = null;
-      try {
-        url = await cardSetupUrl(user);
-      } catch (err) {
-        console.error("[e-team] carte :", err);
-        return { error: "Votre niveau est enregistré, mais la page de carte bancaire n'a pas pu s'ouvrir. Réessayez avec le bouton « Enregistrer ma carte »." };
-      }
-      redirect(url);
-    }
-  }
-  return { ok: `Merci ! Vous êtes parrain niveau ${tier.name}. Vous pouvez de nouveau réserver vos cours.` };
+  const opt = (k: string) => (formData.has(k) ? String(formData.get(k)) : null);
+  const r = await becomeSponsor(user, { tier: Number(formData.get("tier")), cycle: opt("cycle"), currency: opt("currency") });
+  if (!("code" in r) || r.code === "card_page") revalidatePath("/", "layout");
+  if ("code" in r) return { error: r.error, field: r.field };
+  if (r.url) redirect(r.url);
+  if (r.changed) return { ok: `C'est noté : vous êtes maintenant parrain niveau ${r.tier}.${r.hasCard ? "" : " Pensez à enregistrer votre carte (bouton « Enregistrer ma carte » plus haut)."}` };
+  return { ok: `Merci ! Vous êtes parrain niveau ${r.tier}. Vous pouvez de nouveau réserver vos cours.` };
 }
 
 /** « Je me fais parrainer » : demande examinée par l'équipe. */
 export async function requestSponsorship(_: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser("/mon-engagement");
-  const situation = String(formData.get("situation") ?? "");
-  const message = String(formData.get("message") ?? "").trim().slice(0, 2000);
-  const phone = String(formData.get("phone") ?? "").replace(/[^\d+ ]/g, "").slice(0, 25);
-  if (!["etudiant", "difficultes", "autre"].includes(situation)) return { error: "Indiquez votre situation.", field: "situation" };
-  if (message.length < 20) return { error: "Expliquez votre situation en quelques mots (20 caractères minimum).", field: "message" };
-
-  await execute(
-    "UPDATE users SET engagement = 'waiting', sponsor_request = ?, engagement_at = COALESCE(engagement_at, UTC_TIMESTAMP()) WHERE id = ?",
-    [JSON.stringify({ situation, message, phone, at: new Date().toISOString() }), user.id],
-  );
-  await notify(
-    adminEmails(),
-    "Nouvelle demande de parrainage",
-    `${user.firstName} ${user.lastName} (${user.email}) demande à être parrainé(e).\n\nSituation : ${situation}\n« ${message} »\n${phone ? `Téléphone : ${phone}\n` : ""}\nÀ traiter ici :\n${siteUrl()}/admin/parrainage`,
-  );
-  await trackAction("Demande de parrainage", user.id);
+  const text = (k: string) => String(formData.get(k) ?? "");
+  const r = await askSponsorship(user, { situation: text("situation"), message: text("message"), phone: text("phone") });
+  if ("code" in r) return { error: r.error, field: r.field };
   revalidatePath("/", "layout");
   return { ok: "Votre demande est envoyée. L'équipe e-team vous répond rapidement (par e-mail ou par téléphone)." };
 }

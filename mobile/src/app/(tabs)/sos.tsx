@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState, type PropsWithChildren } from "react";
 import { ActivityIndicator, ScrollView, Switch, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import * as Linking from "expo-linking";
 import { router, useIsFocused } from "expo-router";
 import { Zap } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Loading from "@/components/Loading";
 import NotifyCard from "@/components/NotifyCard";
 import { Alert, Button, Card, Choice, Field, LinkText, T } from "@/components/ui";
-import { SITE } from "@/lib/api";
+import { openPath } from "@/lib/links";
 import { duration, hour } from "@/lib/dates";
 import { useSession } from "@/lib/session";
 import { C } from "@/lib/theme";
@@ -107,7 +106,7 @@ function StudentSos({ data, reload }: { data: Student; reload: () => Promise<voi
         {data.block ? (
           <>
             <T>{data.block.message}</T>
-            {data.block.path ? <Button label="Continuer sur e-team.fr" onPress={() => Linking.openURL(SITE + data.block!.path)} /> : null}
+            {data.block.path ? <Button label="Continuer" onPress={() => openPath(data.block!.path!)} /> : null}
           </>
         ) : (
           <>

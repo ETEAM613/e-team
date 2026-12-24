@@ -3,12 +3,13 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Header from "@/components/Header";
 import Loading from "@/components/Loading";
+import PhotoField from "@/components/PhotoField";
 import { Alert, Button, Chip, Field, T, wrap } from "@/components/ui";
 import { C } from "@/lib/theme";
 import { useApi } from "@/lib/useApi";
 import { useSend } from "@/lib/useSend";
 
-type Profile = { timezone: string; city: string; phone: string; languages: string[]; choices: { countries: { value: string; label: string }[]; languages: string[] } };
+type Profile = { photo: string; timezone: string; city: string; phone: string; languages: string[]; choices: { countries: { value: string; label: string }[]; languages: string[] } };
 
 export default function ProfileScreen() {
   const { data, error, reload } = useApi<Profile>("profil");
@@ -22,7 +23,7 @@ export default function ProfileScreen() {
 
 function Form({ p }: { p: Profile }) {
   const inset = useSafeAreaInsets();
-  const [f, setF] = useState({ timezone: p.timezone, city: p.city, phone: p.phone, languages: p.languages });
+  const [f, setF] = useState({ photo: p.photo, timezone: p.timezone, city: p.city, phone: p.phone, languages: p.languages });
   const [saved, setSaved] = useState(false);
   const { send, busy, error } = useSend();
   const set = (part: Partial<typeof f>) => {
@@ -32,6 +33,7 @@ function Form({ p }: { p: Profile }) {
   return (
     <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ width: "100%", maxWidth: 600, alignSelf: "center", padding: 18, paddingTop: 8, paddingBottom: inset.bottom + 32, gap: 18 }}>
       <T color={C.muted}>Tout est facultatif, sauf le pays.</T>
+      <PhotoField value={f.photo} onChange={(photo) => set({ photo })} hint="Seuls tes enseignants la voient." />
       <View style={{ gap: 8 }}>
         <T v="label">Pays où j&apos;habite</T>
         <View accessibilityRole="radiogroup" accessibilityLabel="Pays où j'habite" style={wrap}>{p.choices.countries.map((c) => <Chip key={c.value} role="radio" label={c.label} on={f.timezone === c.value} onPress={() => set({ timezone: c.value })} />)}</View>
@@ -45,7 +47,7 @@ function Form({ p }: { p: Profile }) {
       </View>
       {error ? <Alert>{error}</Alert> : null}
       {saved ? <T center color="#047857" accessibilityRole="alert">C&apos;est enregistré.</T> : null}
-      <Button label="Enregistrer" busy={busy} onPress={async () => setSaved(!!(await send("profil", f)))} />
+      <Button label="Enregistrer" busy={busy} onPress={async () => setSaved(!!(await send("profil", { ...f, photo: f.photo === p.photo ? "" : f.photo })))} />
     </ScrollView>
   );
 }

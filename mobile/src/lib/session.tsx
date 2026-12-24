@@ -1,6 +1,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from "react";
 import type { LessonSummary, LiveSummary } from "@/components/Lists";
 import { AppState } from "react-native";
+import type { TeacherSummary } from "@/components/TeacherCard";
 import { api, ApiError } from "./api";
 import { readToken, writeToken } from "./storage";
 
@@ -10,6 +11,9 @@ export type Home = {
   lessons: LessonSummary[];
   live: LiveSummary | null;
   subjects: { id: string; label: string }[];
+  teachers: TeacherSummary[];
+  /** Ce qui manque à l'élève pour réserver, et la page où le faire. */
+  todo: { message: string; path: string | null } | null;
   /** Messages non lus, et demandes SOS en attente (enseignant). */
   unread: number;
   sos: number;

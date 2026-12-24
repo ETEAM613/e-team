@@ -7,18 +7,18 @@ import type { BookingCode } from "./booking";
 type Block = Exclude<BookingBlock, null>;
 
 const BLOCKS: Record<Block, string> = {
-  choice_required: "Ton premier cours a été offert grâce à nos donateurs. Pour continuer, choisis ton engagement sur e-team.fr.",
+  choice_required: "Ton premier cours a été offert grâce à nos donateurs. Pour continuer, choisis ton engagement.",
   first_pending: "Ton premier cours est déjà réservé. Tu pourras en réserver d'autres après l'avoir suivi.",
   waiting: "Ta demande de parrainage est en cours d'étude. Tu pourras réserver dès que des heures te seront attribuées.",
   no_hours: "Tu as utilisé toutes tes heures d'étude. Contacte l'équipe pour en obtenir d'autres.",
-  card_required: "Ton engagement de parrain n'est pas terminé. Tu peux le compléter sur e-team.fr.",
-  payment_failed: "Ton dernier don de parrainage n'est pas passé. Tu peux le vérifier sur e-team.fr.",
+  card_required: "Ton engagement de parrain n'est pas terminé : il manque ta carte bancaire. Rien n'est débité maintenant.",
+  payment_failed: "Ton dernier don de parrainage n'est pas passé. Tu peux le vérifier ici.",
 };
 
-const ON_SITE: Block[] = ["choice_required", "card_required", "payment_failed"];
+const NEXT_PAGE: Block[] = ["choice_required", "card_required", "payment_failed"];
 
-/** Message, et page du site à ouvrir quand la suite se passe là-bas. */
-export const blockText = (b: Block) => ({ message: BLOCKS[b], path: ON_SITE.includes(b) ? "/mon-engagement" : b === "no_hours" ? "/contact" : null });
+/** Message, et page où continuer (adresse du site, que l'application traduit en écran). */
+export const blockText = (b: Block) => ({ message: BLOCKS[b], path: NEXT_PAGE.includes(b) ? "/mon-engagement" : b === "no_hours" ? "/contact" : null });
 
 const BOOKING: Record<Exclude<BookingCode, Block>, string> = {
   no_start: "Choisis une heure.",
@@ -45,9 +45,44 @@ const TU: Record<string, string> = {
   outcome: "Indique comment s'est passé le cours.",
   minutes: "Indique la durée réelle du cours, en minutes.",
   review_early: "Tu pourras donner ton avis après le cours.",
-  no_profile: "Remplis d'abord ton profil enseignant sur e-team.fr.",
+  no_profile: "Remplis d'abord ton profil enseignant.",
   unreadable: "Ces changements n'ont pas pu être lus. Réessaie.",
   delete_failed: "La suppression n'a pas pu se faire et ton compte existe toujours. Réessaie, ou écris-nous à contact@e-team.fr : nous le ferons pour toi.",
+  contact_name: "Indique ton nom.",
+  contact_email: "Indique une adresse e-mail valide.",
+  contact_message: "Écris ton message (10 caractères minimum).",
+  tier: "Choisis ton niveau de parrainage.",
+  cycle: "Choisis quand tu veux être prélevé.",
+  card_page: "Ton niveau est enregistré, mais la page de carte bancaire n'a pas pu s'ouvrir. Réessaie avec « Enregistrer ma carte ».",
+  situation: "Indique ta situation.",
+  situation_text: "Explique ta situation en quelques mots (20 caractères minimum).",
+  gift_name: "Indique ton nom.",
+  gift_email: "Indique une adresse e-mail valide pour recevoir ton reçu.",
+  gift_soon: "Les dons en ligne ouvrent dans quelques jours. Merci de ta patience !",
+  gift_page: "Le paiement n'a pas pu s'ouvrir. Réessaie dans un instant.",
+  tax_company_name: "Indique le nom de l'entreprise (raison sociale).",
+  tax_legal_form: "Choisis la forme de l'entreprise (SARL, SAS…).",
+  tax_siren: "Indique le numéro SIREN de l'entreprise (9 chiffres).",
+  tax_first_name: "Indique ton prénom (il figurera sur le reçu fiscal).",
+  tax_last_name: "Indique ton nom (il figurera sur le reçu fiscal).",
+  tax_address: "Indique ton adresse (obligatoire sur le reçu fiscal).",
+  tax_postal_code: "Indique ton code postal.",
+  tax_city: "Indique ta ville.",
+  t_name: "Indique ton prénom et ton nom.",
+  t_photo: "Ajoute ta photo : elle est obligatoire.",
+  t_bio: "Ta présentation est trop courte (150 caractères minimum, environ 3 lignes).",
+  t_subjects: "Choisis au moins une matière.",
+  t_languages: "Choisis au moins une langue.",
+  t_levels: "Choisis au moins un niveau.",
+  t_callModes: "Choisis au moins un moyen de faire cours (vidéo, WhatsApp ou téléphone).",
+  t_phone: "Indique ton numéro au format international, par exemple +33612345678 ou +972501234567.",
+  l_title: "Donne un titre à ton cours.",
+  l_description: "Décris ton cours en quelques mots (20 caractères minimum).",
+  l_date: "Choisis la date du cours.",
+  l_time: "Choisis l'heure du cours.",
+  l_duration: "Choisis la durée du cours.",
+  l_soon: "Propose ton cours au moins 2 heures à l'avance, pour laisser le temps de le valider.",
+  l_far: "Tu peux proposer un cours jusqu'à 30 jours à l'avance.",
   stars: "Choisis une note de 1 à 5 étoiles.",
 };
 

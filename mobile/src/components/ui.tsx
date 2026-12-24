@@ -1,5 +1,6 @@
 import { type PropsWithChildren, type ReactNode, type ComponentRef, type Ref } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text as RNText, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type ViewStyle } from "react-native";
+import { Check, ChevronRight } from "lucide-react-native";
 import { C, F } from "@/lib/theme";
 
 type Variant = "title" | "h2" | "name" | "body" | "small" | "label";
@@ -45,7 +46,7 @@ export function Field({ label, error, hint, ...p }: TextInputProps & { label: st
   return (
     <View style={{ gap: 6 }}>
       <T v="label">{label}</T>
-      <TextInput accessibilityLabel={label} placeholderTextColor="#8d88a8" maxFontSizeMultiplier={1.4} {...p} style={[s.input, error ? { borderColor: C.sos, borderWidth: 2 } : null]} />
+      <TextInput accessibilityLabel={label} placeholderTextColor="#8d88a8" maxFontSizeMultiplier={1.4} {...p} style={[s.input, p.multiline && s.area, error ? { borderColor: C.sos, borderWidth: 2 } : null]} />
       {error ? <T v="small" color={C.sosDark}>{error}</T> : hint ? <T v="small">{hint}</T> : null}
     </View>
   );
@@ -107,6 +108,59 @@ export function Alert({ children }: PropsWithChildren) {
   );
 }
 
+/** Message de réussite. */
+export function Done({ children }: PropsWithChildren) {
+  return (
+    <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.ok}>
+      <T color="#047857" style={{ fontFamily: F.semi }}>{children}</T>
+    </View>
+  );
+}
+
+/** Case à cocher avec son texte. */
+export function Tick({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={label} onPress={() => onChange(!on)} style={{ flexDirection: "row", gap: 12, alignItems: "center", minHeight: 48 }}>
+      <View style={[s.tick, on && { backgroundColor: C.brand600, borderColor: C.brand600 }]}>{on ? <Check color={C.white} size={17} strokeWidth={3} /> : null}</View>
+      <T style={{ flex: 1 }}>{label}</T>
+    </Pressable>
+  );
+}
+
+/** Une seule réponse parmi plusieurs, en étiquettes. */
+export function Pick<V extends string | number>({ label, hint, value, options, onChange }: { label: string; hint?: string; value: V | null; options: readonly { value: V; label: string }[]; onChange: (v: V) => void }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <T v="label">{label}</T>
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={wrap}>{options.map((o) => <Chip key={o.value} role="radio" label={o.label} on={o.value === value} onPress={() => onChange(o.value)} />)}</View>
+      {hint ? <T v="small">{hint}</T> : null}
+    </View>
+  );
+}
+
+/** Plusieurs réponses possibles, en étiquettes. */
+export function PickMany({ label, hint, value, options, onChange }: { label: string; hint?: string; value: string[]; options: readonly { value: string; label: string }[]; onChange: (v: string[]) => void }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <T v="label">{label}</T>
+      {hint ? <T v="small">{hint}</T> : null}
+      <View style={wrap}>{options.map((o) => <Chip key={o.value} label={o.label} on={value.includes(o.value)} onPress={() => onChange(value.includes(o.value) ? value.filter((x) => x !== o.value) : [...value, o.value])} />)}</View>
+    </View>
+  );
+}
+
+/** Ligne d'un menu. */
+export function Row({ icon, label, note, color = C.ink, first, onPress }: { icon: ReactNode; label: string; note?: string; color?: string; first?: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, borderTopWidth: first ? 0 : 1, borderTopColor: C.line }}>
+      <View accessible={false}>{icon}</View>
+      <T color={color} style={{ flex: 1, fontFamily: F.semi }}>{label}</T>
+      {note ? <T v="small">{note}</T> : null}
+      <ChevronRight color={C.muted} size={19} />
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
   title: { fontFamily: F.title, fontSize: 28, lineHeight: 33, color: C.ink, letterSpacing: -0.5 },
   h2: { fontFamily: F.title, fontSize: 19, lineHeight: 24, color: C.ink, letterSpacing: -0.3 },
@@ -119,6 +173,9 @@ const s = StyleSheet.create({
   btnSmall: { minHeight: 44, paddingHorizontal: 18 },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "center" },
   input: { minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: "#d8d2ee", backgroundColor: C.white, paddingHorizontal: 16, fontFamily: F.medium, fontSize: 16, color: C.ink },
+  area: { minHeight: 130, paddingTop: 14, paddingBottom: 14, textAlignVertical: "top" },
+  tick: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: "#b9b1da", backgroundColor: C.white, alignItems: "center", justifyContent: "center" },
+  ok: { backgroundColor: "#ecfdf5", borderRadius: 16, padding: 14 },
   choice: { flex: 1, minHeight: 52, borderRadius: 16, borderWidth: 2, borderColor: C.line, backgroundColor: C.white, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, paddingVertical: 8 },
   tag: { borderRadius: 12, backgroundColor: C.brand50, paddingHorizontal: 10, paddingVertical: 5 },
   chip: { minHeight: 44, justifyContent: "center", borderRadius: 22, borderWidth: 1, borderColor: "#dcd5f5", backgroundColor: C.white, paddingHorizontal: 16 },

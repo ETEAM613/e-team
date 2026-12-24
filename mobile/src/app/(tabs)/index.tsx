@@ -1,16 +1,16 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import * as Linking from "expo-linking";
 import { router, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Baby, ChevronRight, HeartHandshake, Search, Zap } from "lucide-react-native";
+import { Baby, ChartColumn, ChevronRight, CircleQuestionMark, HandHeart, HeartHandshake, Info, Search, Zap } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Avatar from "@/components/Avatar";
 import { LiveCard } from "@/components/Lists";
-import { Alert, Button, Card, Chip, LinkText, T } from "@/components/ui";
-import { SITE } from "@/lib/api";
+import TeacherCard from "@/components/TeacherCard";
+import { Alert, Button, Card, Chip, LinkText, Row, T } from "@/components/ui";
 import { duration, hour, isToday, when } from "@/lib/dates";
+import { openPath } from "@/lib/links";
 import { useSession, type Home } from "@/lib/session";
 import { C } from "@/lib/theme";
 
@@ -76,6 +76,13 @@ function StudentHome({ home }: { home: Home }) {
   const next = home.lessons[0];
   return (
     <>
+      {home.todo ? (
+        <Card style={{ gap: 12 }}>
+          <T v="h2">Pour réserver ton prochain cours</T>
+          <T>{home.todo.message}</T>
+          {home.todo.path ? <Button label="Continuer" onPress={() => openPath(home.todo!.path!)} /> : null}
+        </Card>
+      ) : null}
       <Card style={{ gap: 12 }}>
         {next ? (
           <>
@@ -119,6 +126,31 @@ function StudentHome({ home }: { home: Home }) {
       </View>
 
       <Live home={home} />
+
+      {home.teachers.length ? (
+        <>
+          <T v="h2" accessibilityRole="header" style={{ marginTop: 8 }}>Des enseignants pour toi</T>
+          {home.teachers.map((t) => <TeacherCard key={t.slug} t={t} />)}
+          <LinkText label="Tous les enseignants" onPress={() => router.navigate("/trouver")} />
+        </>
+      ) : null}
+      <About />
+    </>
+  );
+}
+
+/** L'association : comment ça marche, dons, transparence. */
+function About() {
+  const color = C.brand600;
+  return (
+    <>
+      <T v="h2" accessibilityRole="header" style={{ marginTop: 8 }}>e-team, l&apos;étude offerte à tous</T>
+      <Card style={{ paddingVertical: 2 }}>
+        <Row first icon={<Info color={color} size={21} />} label="Comment ça marche" onPress={() => openPath("/comment-ca-marche")} />
+        <Row icon={<CircleQuestionMark color={color} size={21} />} label="Questions fréquentes" onPress={() => openPath("/questions")} />
+        <Row icon={<HandHeart color={color} size={21} />} label="Faire un don" onPress={() => router.push("/don")} />
+        <Row icon={<ChartColumn color={color} size={21} />} label="Où vont les dons" onPress={() => router.push("/transparence")} />
+      </Card>
     </>
   );
 }
@@ -138,7 +170,7 @@ function Space({ label, text, color, icon, onPress }: { label: string; text: str
 const STATUS = {
   draft: ["Termine ton profil", "Ajoute ta photo, ta présentation et tes horaires pour être mis en ligne."],
   pending: ["Profil en cours de vérification", "L'équipe e-team regarde ton profil. Tu seras prévenu par e-mail."],
-  rejected: ["Ton profil est à corriger", "Regarde le message de l'équipe dans ton espace enseignant."],
+  rejected: ["Ton profil est à corriger", "Regarde le message de l'équipe dans ta fiche."],
 } as const;
 
 function TeacherHome({ home }: { home: Home }) {
@@ -151,7 +183,7 @@ function TeacherHome({ home }: { home: Home }) {
         <Card style={{ gap: 10 }}>
           <T v="h2">{status[0]}</T>
           <T color={C.muted}>{status[1]}</T>
-          <Button label="Ouvrir mon espace enseignant" small onPress={() => Linking.openURL(`${SITE}/espace-enseignant`)} />
+          <Button label="Ouvrir ma fiche" small onPress={() => router.push("/ma-fiche")} />
         </Card>
       ) : null}
       <Card style={{ gap: 4 }}>

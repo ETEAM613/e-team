@@ -1,5 +1,4 @@
 import { ScrollView, StyleSheet, View } from "react-native";
-import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import { BadgeCheck, GraduationCap, Languages, Video, Zap } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,7 +6,7 @@ import Avatar from "@/components/Avatar";
 import Header from "@/components/Header";
 import Loading from "@/components/Loading";
 import { Button, Card, Chip, T } from "@/components/ui";
-import { SITE } from "@/lib/api";
+import { openPath } from "@/lib/links";
 import { when } from "@/lib/dates";
 import { useTeacher, type TeacherPage } from "@/lib/teacher";
 import { C } from "@/lib/theme";
@@ -67,7 +66,7 @@ function Foot({ page, child }: { page: TeacherPage; child?: string }) {
     return (
       <>
         <T center>{block.message}</T>
-        {block.path ? <Button label="Continuer sur e-team.fr" onPress={() => Linking.openURL(SITE + block.path)} /> : null}
+        {block.path ? <Button label="Continuer" onPress={() => openPath(block.path!)} /> : null}
       </>
     );
   }

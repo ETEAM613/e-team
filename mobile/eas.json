@@ -4,6 +4,7 @@
   },
   "build": {
     "test": {
+      "channel": "test",
       "distribution": "internal",
       "android": {
         "buildType": "apk"
@@ -13,6 +14,7 @@
       }
     },
     "production": {
+      "channel": "production",
       "autoIncrement": true
     },
     "test-iphone-simulateur": {

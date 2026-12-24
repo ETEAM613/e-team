@@ -1,10 +1,8 @@
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import * as Linking from "expo-linking";
 import { router, useFocusEffect } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SITE } from "@/lib/api";
 import { cap, duration } from "@/lib/dates";
 import { C } from "@/lib/theme";
 import { useApi } from "@/lib/useApi";
@@ -42,7 +40,7 @@ export default function AgendaTab() {
           <Card style={{ gap: 12 }}>
             <T v="h2">Remplis d&apos;abord ton profil</T>
             <T color={C.muted}>Ta photo, ta présentation et tes matières. Ensuite, tu choisiras tes heures ici.</T>
-            <Button label="Remplir mon profil" onPress={() => Linking.openURL(`${SITE}/espace-enseignant#profil`)} />
+            <Button label="Remplir mon profil" onPress={() => router.push("/ma-fiche")} />
           </Card>
         </View>
       </View>

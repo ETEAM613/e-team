@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import * as Linking from "expo-linking";
 import { getCalendars } from "expo-localization";
 import { router } from "expo-router";
 import { Check } from "lucide-react-native";
 import AuthPage from "@/components/AuthPage";
 import { Alert, Button, Choice, Field, LinkText, T } from "@/components/ui";
-import { api, ApiError, SITE } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
+import { openPath } from "@/lib/links";
 import { useSession } from "@/lib/session";
 import { C, F } from "@/lib/theme";
 
@@ -77,8 +77,8 @@ export default function Signup() {
           <T style={{ flex: 1 }}>J&apos;accepte les conditions générales et la politique de confidentialité d&apos;e-team.</T>
         </Pressable>
         <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 18 }}>
-          <LinkText label="Lire les conditions" onPress={() => Linking.openURL(`${SITE}/conditions`)} />
-          <LinkText label="Lire la confidentialité" onPress={() => Linking.openURL(`${SITE}/confidentialite`)} />
+          <LinkText label="Lire les conditions" onPress={() => openPath("/conditions")} />
+          <LinkText label="Lire la confidentialité" onPress={() => openPath("/confidentialite")} />
         </View>
         {errors.terms && !terms ? <T v="small" color={C.sosDark}>{errors.terms}</T> : null}
       </View>

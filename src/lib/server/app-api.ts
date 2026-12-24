@@ -13,11 +13,12 @@ const DEV_HEADERS: Record<string, string> =
 export const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store", ...DEV_HEADERS } });
 export const options = () => new Response(null, { status: 204, headers: DEV_HEADERS });
 
-/** Corps JSON de la requête (objet), 20 Ko au maximum. */
-export async function body(request: Request): Promise<Record<string, unknown>> {
+/** Corps JSON de la requête (objet), 20 Ko au maximum (davantage quand il contient une photo). */
+export const WITH_PHOTO = 700_000;
+export async function body(request: Request, max = 20_000): Promise<Record<string, unknown>> {
   try {
     const text = await request.text();
-    const v = text.length > 20_000 ? null : JSON.parse(text);
+    const v = text.length > max ? null : JSON.parse(text);
     return v && typeof v === "object" && !Array.isArray(v) ? v : {};
   } catch {
     return {};
@@ -65,5 +66,17 @@ export function tooMany(key: string, max: number) {
 export const forget = (key: string) => void tries.delete(key);
 export const SLOW_DOWN = "Trop d'essais. Nouvel essai possible dans 15 minutes, ou avec « Mot de passe oublié ».";
 
+/** Les mêmes champs qu'un formulaire du site, pour utiliser les mêmes vérifications. */
+export function asForm(b: Record<string, unknown>) {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(b)) if (typeof v === "string" || typeof v === "number") form.set(k, String(v));
+  return form;
+}
+
+/** Liste de textes envoyée par l'application. */
+export const strs = (v: unknown) => (Array.isArray(v) ? v.map(str).filter(Boolean) : []);
+
 /** Texte envoyé par l'application (vide si absent ou d'un autre type). */
 export const str = (v: unknown) => (typeof v === "string" ? v : "");
+
+export const STUDENTS_ONLY = "Cette page concerne les élèves.";

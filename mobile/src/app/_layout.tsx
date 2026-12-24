@@ -49,6 +49,11 @@ function Screens() {
         <Stack.Screen name="profil" />
         <Stack.Screen name="supprimer" />
         <Stack.Screen name="horaires" />
+        <Stack.Screen name="engagement" />
+        <Stack.Screen name="don" />
+        <Stack.Screen name="retour" />
+        <Stack.Screen name="ma-fiche" />
+        <Stack.Screen name="mes-directs" />
       </Stack.Protected>
       <Stack.Protected guard={!token}>
         <Stack.Screen name="bienvenue" />
@@ -56,6 +61,9 @@ function Screens() {
         <Stack.Screen name="inscription" />
         <Stack.Screen name="mot-de-passe" />
       </Stack.Protected>
+      <Stack.Screen name="infos/[page]" />
+      <Stack.Screen name="contact" />
+      <Stack.Screen name="transparence" />
     </Stack>
     </>
   );

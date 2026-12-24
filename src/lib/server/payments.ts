@@ -12,6 +12,11 @@ import { asCurrency, formatHours, HOUR_RATE, money, sponsorAmount, tierOf, TO_EU
 //  2. Le serveur prélève automatiquement (après chaque cours, chaque semaine ou chaque mois, au choix du parrain) : heures étudiées × tarif horaire (26 €, 30 $ ou 100 ₪) × niveau, dans la monnaie choisie.
 //  3. Dons libres (ponctuels ou mensuels) depuis la page « Cagnottes ».
 
+/** D'où vient la personne : après le paiement, elle revient sur le site ou dans l'application mobile. */
+export type Origin = "site" | "app";
+const back = (origin: Origin, page: string, param: string) => (origin === "app" ? `${siteUrl()}/retour-application?${param}` : `${siteUrl()}/${page}?${param}`);
+const leave = (origin: Origin, page: string) => (origin === "app" ? `${siteUrl()}/retour-application` : `${siteUrl()}/${page}`);
+
 type Customerish = { id: string; email: string; firstName: string; lastName: string };
 
 /** Client Stripe de l'utilisateur (créé à la première utilisation). */
@@ -30,7 +35,7 @@ export async function ensureCustomer(user: Customerish): Promise<string> {
 }
 
 /** Page Stripe sécurisée pour enregistrer (ou changer) la carte, sans aucun débit. */
-export async function cardSetupUrl(user: Customerish): Promise<string> {
+export async function cardSetupUrl(user: Customerish, origin: Origin = "site"): Promise<string> {
   const customer = await ensureCustomer(user);
   const [u] = await query<{ currency: Currency }>("SELECT currency FROM users WHERE id = ?", [user.id]);
   const currency = asCurrency(u?.currency);
@@ -49,8 +54,8 @@ export async function cardSetupUrl(user: Customerish): Promise<string> {
     locale: "fr",
     "metadata[user_id]": user.id,
     "metadata[purpose]": "carte",
-    success_url: `${siteUrl()}/mon-engagement?carte={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${siteUrl()}/mon-engagement`,
+    success_url: back(origin, "mon-engagement", "carte={CHECKOUT_SESSION_ID}"),
+    cancel_url: leave(origin, "mon-engagement"),
   };
   try {
     return (await stripe<{ url: string }>("POST", "checkout/sessions", base)).url;
@@ -104,7 +109,7 @@ export async function donationCheckoutUrl(d: {
   userId: string | null;
   currency: Currency;
   noReceipt?: boolean;
-}): Promise<string> {
+}, origin: Origin = "site"): Promise<string> {
   await migrate();
   const id = randomUUID();
   await execute(
@@ -126,8 +131,8 @@ export async function donationCheckoutUrl(d: {
     ...(d.monthly ? {} : { "payment_intent_data[metadata][donation_id]": id, submit_type: "donate" }),
     "metadata[donation_id]": id,
     "metadata[purpose]": "don",
-    success_url: `${siteUrl()}/don?merci={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${siteUrl()}/don`,
+    success_url: back(origin, "don", "merci={CHECKOUT_SESSION_ID}"),
+    cancel_url: leave(origin, "don"),
   });
   await execute("UPDATE donations SET stripe_id = ? WHERE id = ?", [s.id, id]);
   return s.url;
@@ -468,7 +473,7 @@ export async function failedSponsorDonation(userId: string) {
 }
 
 /** Page Stripe pour régler soi-même un prélèvement échoué (la banque peut y demander son code). */
-export async function sponsorConfirmUrl(user: Customerish, donationId: string): Promise<string | null> {
+export async function sponsorConfirmUrl(user: Customerish, donationId: string, origin: Origin = "site"): Promise<string | null> {
   const [d] = await query<{ amount_cents: number; currency: Currency; period: string | null; status: string }>(
     "SELECT amount_cents, currency, period, status FROM donations WHERE id = ? AND user_id = ? AND kind = 'parrainage'",
     [donationId, user.id],
@@ -493,8 +498,8 @@ export async function sponsorConfirmUrl(user: Customerish, donationId: string): 
     "metadata[donation_id]": donationId,
     "metadata[user_id]": user.id,
     "metadata[purpose]": "parrainage",
-    success_url: `${siteUrl()}/mon-engagement?confirme={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${siteUrl()}/mon-engagement`,
+    success_url: back(origin, "mon-engagement", "confirme={CHECKOUT_SESSION_ID}"),
+    cancel_url: leave(origin, "mon-engagement"),
   });
   return s.url;
 }

@@ -6,13 +6,13 @@ import { useSession } from "./session";
  * Charge une adresse du site et la recharge quand elle change.
  * Les anciennes données restent affichées pendant le rechargement ; une réponse en retard est ignorée.
  */
-export function useApi<T>(path: string | null) {
+export function useApi<T>(path: string | null, { open = false }: { /** Lisible sans compte. */ open?: boolean } = {}) {
   const { token, refresh } = useSession();
   const [state, setState] = useState<{ path: string | null; data: T | null; error: string }>({ path: null, data: null, error: "" });
   const last = useRef(0);
 
   const load = useCallback(async () => {
-    if (!path || !token) return;
+    if (!path || (!token && !open)) return;
     const mine = ++last.current;
     try {
       const data = await api<T>(path, { token });
@@ -23,7 +23,7 @@ export function useApi<T>(path: string | null) {
       if (err instanceof ApiError && err.status === 401) return void refresh();
       setState((s) => ({ path, data: s.data, error: err instanceof ApiError ? err.message : "Un problème est survenu. Réessaie." }));
     }
-  }, [path, token, refresh]);
+  }, [path, token, open, refresh]);
 
   useEffect(() => {
     const count = last;

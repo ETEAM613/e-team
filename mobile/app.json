@@ -2,7 +2,7 @@
   "expo": {
     "name": "e-team",
     "slug": "e-team",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "scheme": "eteam",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -65,6 +65,15 @@
           "icon": "./assets/notification-icon.png"
         }
       ],
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "e-team ouvre tes photos seulement quand tu choisis ta photo de profil.",
+          "cameraPermission": "e-team utilise ta caméra pour que l'enseignant et l'élève se voient pendant le cours.",
+          "microphonePermission": "e-team utilise ton micro pour que l'enseignant et l'élève s'entendent pendant le cours."
+        }
+      ],
       "./plugins/video-android"
     ],
     "experiments": {
@@ -75,6 +84,12 @@
         "projectId": "ee28b75a-ffc3-4213-923f-ce13e17ddf09"
       }
     },
-    "owner": "eteamsite"
+    "owner": "eteamsite",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ee28b75a-ffc3-4213-923f-ce13e17ddf09"
+    }
   }
 }
