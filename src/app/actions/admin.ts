@@ -215,7 +215,7 @@ export async function saveTeacherFor(userId: string, _: FormState, f: FormData):
   const admin = await requireAdmin();
   const u = await teacherUser(userId);
   if (!u) return NOT_TEACHER;
-  const r = await saveTeacher(u, teacherForm(f));
+  const r = await saveTeacher(u, teacherForm(f), true);
   if ("code" in r) {
     if (r.kept) refresh();
     return { error: r.kept ? `${r.error} Le reste est enregistré.` : r.error, field: r.field };

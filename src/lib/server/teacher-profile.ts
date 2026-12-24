@@ -44,8 +44,9 @@ export function teacherForm(form: FormData): TeacherInput {
 /**
  * `submit` : envoi pour validation. S'il manque quelque chose, ce qui est rempli est gardé en brouillon (`kept`) et on dit ce qui manque.
  * Sinon brouillon, même incomplet. Une fiche en ligne ou en vérification ne devient jamais incomplète. Une photo vide garde la photo actuelle.
+ * `byTeam` : l'équipe corrige la fiche ; la photo et la longueur du texte ne la bloquent pas.
  */
-export async function saveTeacher(user: CurrentUser, p: TeacherInput): Promise<{ state: "updated" | "sent" | "draft" } | (Fail & { field?: string; kept?: boolean })> {
+export async function saveTeacher(user: CurrentUser, p: TeacherInput, byTeam = false): Promise<{ state: "updated" | "sent" | "draft" } | (Fail & { field?: string; kept?: boolean })> {
   if (user.role !== "enseignant" && user.role !== "admin") return { code: "not_teacher", error: "Réservé aux comptes enseignants." };
   const submit = p.submit;
   const text = (v: string, max: number) => v.trim().slice(0, max);
@@ -72,8 +73,8 @@ export async function saveTeacher(user: CurrentUser, p: TeacherInput): Promise<{
   const live = existing?.status === "approved" || existing?.status === "pending";
   const problem = ((): (Fail & { field: string }) | null => {
     if (name.split(" ").length < 2 || name.length < 4) return { code: "t_name", error: "Indiquez votre prénom et votre nom.", field: "name" };
-    if (!photo && !existing?.photo && !(p.auto && live)) return { code: "t_photo", error: "Ajoutez votre photo : elle est obligatoire.", field: "photo" };
-    if (bio.length < MIN_BIO) return { code: "t_bio", error: `Votre présentation est trop courte (${MIN_BIO} caractères minimum, environ 3 lignes).`, field: "bio" };
+    if (!byTeam && !photo && !existing?.photo && !(p.auto && live)) return { code: "t_photo", error: "Ajoutez votre photo : elle est obligatoire.", field: "photo" };
+    if (!byTeam && bio.length < MIN_BIO) return { code: "t_bio", error: `Votre présentation est trop courte (${MIN_BIO} caractères minimum, environ 3 lignes).`, field: "bio" };
     if (!subjectIds(subjects).length) return { code: "t_subjects", error: "Choisissez au moins une matière.", field: "subjects" };
     if (!languages.length) return { code: "t_languages", error: "Choisissez au moins une langue.", field: "languages" };
     if (!levels.length) return { code: "t_levels", error: "Choisissez au moins un niveau.", field: "levels" };
