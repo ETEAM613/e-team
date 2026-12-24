@@ -101,6 +101,7 @@ export const CATALOG: Record<SubjectAudience, { label: string; subjects: Subject
       },
       { id: "michna", label: "Michna", desc: "Étude des Michnayot", dims: [{ id: "traite", label: "Traité (massekhet)", options: TRAITES_MICHNA }] },
       { id: "halakha", label: "Halakha", desc: "Lois juives pratiques", dims: [{ id: "partie", label: "Partie", options: HALAKHA_PARTIES }] },
+      { id: "mariage", label: "Préparation au mariage", desc: "Pour les futurs mariés" },
       { id: "moussar", label: "Moussar", desc: "Éthique juive et travail sur soi" },
       { id: "mahchava", label: "Mahchava", desc: "Pensée juive" },
       { id: "paracha", label: "Paracha", desc: "Étude hebdomadaire de la Torah" },
@@ -116,6 +117,7 @@ export const CATALOG: Record<SubjectAudience, { label: string; subjects: Subject
     label: "Études pour femmes",
     subjects: [
       { id: "f-lois-femme", label: "Lois de la femme juive", desc: "Nidda / Taharat Hamichpa’ha" },
+      { id: "f-mariage", label: "Préparation au mariage", desc: "Pour les futures mariées" },
       { id: "f-tsniout", label: "Tsniout" },
       { id: "f-moussar", label: "Moussar féminin", desc: "Éthique et développement personnel" },
       { id: "f-tehilim", label: "Téhilim", desc: "Étude des psaumes de David" },
