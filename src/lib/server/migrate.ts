@@ -570,6 +570,29 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
     id: "023_dedicace",
     sql: [`ALTER TABLE donations ADD COLUMN dedication VARCHAR(400) NULL`],
   },
+  {
+    // Administration : formule de chaque élève (cours offerts par semaine, par mois, en heures…), cours offerts un par un, historique
+    id: "024_formules",
+    sql: [
+      `ALTER TABLE users
+        ADD COLUMN plan_kind ENUM('free','quota','hours','paused') NULL,
+        ADD COLUMN plan_count SMALLINT NULL,
+        ADD COLUMN plan_period ENUM('week','month') NULL,
+        ADD COLUMN plan_max_min SMALLINT NULL,
+        ADD COLUMN plan_until DATE NULL,
+        ADD COLUMN plan_note VARCHAR(500) NULL`,
+      `UPDATE users SET plan_kind = 'hours' WHERE engagement = 'sponsored' AND plan_kind IS NULL`,
+      `ALTER TABLE lessons ADD COLUMN offered TINYINT(1) NOT NULL DEFAULT 0`,
+      `CREATE TABLE IF NOT EXISTS admin_log (
+        id CHAR(36) PRIMARY KEY,
+        admin_id CHAR(36) NOT NULL,
+        user_id CHAR(36) NULL,
+        text VARCHAR(500) NOT NULL,
+        created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+        INDEX (user_id, created_at)
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+    ],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

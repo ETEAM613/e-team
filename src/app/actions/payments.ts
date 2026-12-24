@@ -41,7 +41,7 @@ export async function startDonation(_: FormState, formData: FormData): Promise<F
 export async function adminChargeNow(userId: string) {
   await requireAdmin();
   await chargeSponsor(userId, true);
-  revalidatePath("/admin/paiements");
+  revalidatePath("/admin", "layout");
 }
 
 /** Relance un prélèvement échoué. */
@@ -49,5 +49,5 @@ export async function adminRetry(userId: string) {
   await requireAdmin();
   await releaseFailedCharges(userId);
   await chargeSponsor(userId, true);
-  revalidatePath("/admin/paiements");
+  revalidatePath("/admin", "layout");
 }

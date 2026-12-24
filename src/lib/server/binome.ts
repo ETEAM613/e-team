@@ -137,7 +137,7 @@ export async function reportBinome(user: CurrentUser, p: { id: string; reason: s
   );
   if (p.block && !(await blockState(user.id, r.user_id))) await execute("INSERT IGNORE INTO user_blocks (blocker_id, blocked_id) VALUES (?, ?)", [user.id, r.user_id]);
   await notify(adminEmails(), `🚩 Signalement d'une demande de binôme : ${p.reason}`, `${me} a signalé la demande de ${other}.\n\n« ${r.text} »${details ? `\n\n${details}` : ""}\n\nDécider :\n${siteUrl()}/admin/signalements`);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   revalidatePath("/binome");
   return { ok: true };
 }

@@ -19,9 +19,8 @@ export default async function ReportsPage() {
   );
   const binomes = await adminBinomes();
   return (
-    <div className="container-page max-w-4xl py-12">
-      <Link href="/admin" className="text-sm font-semibold text-muted hover:text-ink">← Administration</Link>
-      <h1 className="mt-3 text-4xl font-extrabold">🚩 Signalements</h1>
+    <div>
+      <h1 className="text-3xl sm:text-4xl font-extrabold">Signalements</h1>
       <p className="mt-2 text-muted">Personnes signalées dans la messagerie ou dans les demandes de binôme. À traiter vite, si possible sous 24 heures.</p>
       {!rows.length && <p className="mt-8 rounded-[1.5rem] border border-line bg-white p-6 text-muted">Aucun signalement.</p>}
       <div className="mt-8 space-y-4">
@@ -29,7 +28,7 @@ export default async function ReportsPage() {
           <article key={r.id} className={`rounded-[1.5rem] border border-line bg-white p-6 ${r.handled ? "opacity-60" : ""}`}>
             <p className="text-xs text-muted">{dt.format(new Date(r.created_at))}</p>
             <h2 className="mt-1 text-lg font-extrabold">{r.reason}</h2>
-            <p className="mt-1 text-sm"><b>{r.reporter_name}</b> signale <b>{r.reported_name}</b></p>
+            <p className="mt-1 text-sm"><b>{r.reporter_name}</b> signale {r.deleted_at ? <b>{r.reported_name}</b> : <Link href={`/admin/personnes/${r.reported_id}`} className="font-bold text-brand-700 hover:underline">{r.reported_name}</Link>}</p>
             {r.details && <p className="mt-2 whitespace-pre-wrap text-sm">« {r.details} »</p>}
             <details className="mt-3 text-sm">
               <summary className="cursor-pointer font-bold text-brand-600">Voir les derniers messages</summary>

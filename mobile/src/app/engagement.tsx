@@ -63,9 +63,9 @@ export default function EngagementScreen() {
           {data.sponsored ? (
             <Card style={{ gap: 12 }}>
               <T v="h2">Tu es parrainé</T>
-              <Line label="Heures offertes" value={data.sponsored.granted} />
-              <Line label="Utilisées" value={data.sponsored.used} />
-              <Line label="Restantes" value={data.sponsored.left} />
+              <Line label="Cours offerts" value={data.sponsored.granted} />
+              <Line label="Utilisés" value={data.sponsored.used} />
+              <Line label="Il reste" value={data.sponsored.left} />
               <Button label="Réserver un cours" onPress={() => router.navigate("/trouver")} />
             </Card>
           ) : (

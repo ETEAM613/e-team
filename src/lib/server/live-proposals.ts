@@ -41,7 +41,7 @@ export async function proposeLiveCourse(user: CurrentUser, p: { title: string; d
   await notify(
     adminEmails(),
     `Nouveau cours en direct à valider : ${title}`,
-    `${row.display_name} propose un cours en direct :\n\n« ${title} »\n${liveDate(start, "Europe/Paris")} (heure de Paris) · ${duration} min\n\n${description}\n\nValidez-le ici :\n${siteUrl()}/admin#direct`,
+    `${row.display_name} propose un cours en direct :\n\n« ${title} »\n${liveDate(start, "Europe/Paris")} (heure de Paris) · ${duration} min\n\n${description}\n\nValidez-le ici :\n${siteUrl()}/admin/direct`,
   );
   return { ok: true };
 }

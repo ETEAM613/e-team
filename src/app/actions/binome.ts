@@ -29,6 +29,6 @@ export async function reportBinomeRequest(_: FormState, formData: FormData): Pro
 export async function setBinomeRemoved(id: string, removed: boolean) {
   await requireAdmin();
   await execute("UPDATE binome_requests SET status = ? WHERE id = ?", [removed ? "removed" : "open", id]);
-  revalidatePath("/admin/signalements");
+  revalidatePath("/admin", "layout");
   revalidatePath("/binome");
 }

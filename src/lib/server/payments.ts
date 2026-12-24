@@ -280,7 +280,7 @@ async function unbilledLessons(userId: string, before: Date) {
   return query<{ id: string; minutes: number; starts_at: Date }>(
     `SELECT l.id, COALESCE(l.teacher_minutes, l.student_minutes, l.duration_min) AS minutes, l.starts_at
        FROM lessons l JOIN users u ON u.id = l.student_id
-      WHERE l.student_id = ? AND l.status = 'booked' AND l.is_trial = 0 AND l.sponsor_donation_id IS NULL
+      WHERE l.student_id = ? AND l.status = 'booked' AND l.is_trial = 0 AND l.offered = 0 AND l.sponsor_donation_id IS NULL
         AND l.created_at >= COALESCE(u.engagement_at, '1970-01-01')
         AND l.starts_at + INTERVAL l.duration_min MINUTE <= ?
         -- Facturé seulement si le cours a vraiment eu lieu : confirmé « fait » par l'enseignant ou l'élève,
@@ -314,10 +314,11 @@ export type SponsorLine = {
 };
 
 /** Situation de chaque parrain (administration). */
-export async function sponsorLines(): Promise<SponsorLine[]> {
+export async function sponsorLines(userId?: string): Promise<SponsorLine[]> {
   await migrate();
   const users = await query<{ id: string; first_name: string; last_name: string; email: string; sponsor_tier: number | null; card_label: string | null; billing_cycle: BillingCycle; currency: Currency }>(
-    "SELECT id, first_name, last_name, email, sponsor_tier, card_label, billing_cycle, currency FROM users WHERE engagement = 'sponsor' ORDER BY last_name, first_name",
+    "SELECT id, first_name, last_name, email, sponsor_tier, card_label, billing_cycle, currency FROM users WHERE engagement = 'sponsor' AND id = COALESCE(?, id) ORDER BY last_name, first_name",
+    [userId ?? null],
   );
   const lines: SponsorLine[] = [];
   for (const u of users) {
@@ -506,6 +507,14 @@ export async function recentDonations(limit = 50) {
   return query<{ id: string; kind: string; name: string; email: string; amount_cents: number; currency: Currency; status: string; period: string | null; created_at: Date; paid_at: Date | null; error: string | null; dedication: string | null }>(
     "SELECT id, kind, name, email, amount_cents, currency, status, period, created_at, paid_at, error, dedication FROM donations ORDER BY created_at DESC LIMIT ?",
     [limit],
+  );
+}
+
+/** Versements d'une personne : ceux de son compte, et ceux faits sans se connecter avec la même adresse. */
+export async function donationsOf(userId: string, email: string) {
+  return query<Awaited<ReturnType<typeof recentDonations>>[number]>(
+    "SELECT id, kind, name, email, amount_cents, currency, status, period, created_at, paid_at, error, dedication FROM donations WHERE user_id = ? OR (user_id IS NULL AND email = ?) ORDER BY created_at DESC LIMIT 100",
+    [userId, email],
   );
 }
 

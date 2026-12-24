@@ -32,9 +32,10 @@ export async function becomeSponsor<T>(
   const currency = p.currency === null ? null : asCurrency(p.currency);
   const [before] = await query<{ engagement: string; card_label: string | null }>("SELECT engagement, card_label FROM users WHERE id = ?", [user.id]);
   const changed = before?.engagement === "sponsor";
+  // Un élève parrainé qui devient parrain : les cours déjà suivis gratuitement ne sont pas prélevés
   await execute(
-    "UPDATE users SET engagement = 'sponsor', sponsor_tier = ?, billing_cycle = COALESCE(?, billing_cycle), currency = COALESCE(?, currency), engagement_at = COALESCE(engagement_at, UTC_TIMESTAMP()) WHERE id = ?",
-    [tier.level, p.cycle, currency, user.id],
+    "UPDATE users SET engagement = 'sponsor', sponsor_tier = ?, billing_cycle = COALESCE(?, billing_cycle), currency = COALESCE(?, currency), engagement_at = IF(?, UTC_TIMESTAMP(), COALESCE(engagement_at, UTC_TIMESTAMP())), plan_kind = IF(plan_kind = 'paused', 'paused', NULL) WHERE id = ?",
+    [tier.level, p.cycle, currency, before?.engagement === "sponsored" ? 1 : 0, user.id],
   );
   const done = { tier: tier.name, changed, hasCard: !!before?.card_label, card: null };
   // Changement de niveau, ou carte déjà connue : rien à ouvrir chez Stripe
@@ -61,14 +62,14 @@ export async function askSponsorship(user: CurrentUser, p: { situation: string; 
   if (message.length < 20) return { code: "situation_text", error: "Expliquez votre situation en quelques mots (20 caractères minimum).", field: "message" };
   // L'équipe appelle chaque personne qui demande un parrainage
   if (phone.replace(/\D/g, "").length < 8) return { code: "situation_phone", error: "Indiquez votre numéro de téléphone : l'équipe vous appelle pour votre demande.", field: "phone" };
-  await execute("UPDATE users SET engagement = 'waiting', sponsor_request = ?, engagement_at = COALESCE(engagement_at, UTC_TIMESTAMP()) WHERE id = ?", [
+  await execute("UPDATE users SET engagement = 'waiting', sponsor_request = ?, engagement_at = COALESCE(engagement_at, UTC_TIMESTAMP()), plan_kind = IF(plan_kind = 'paused', 'paused', NULL) WHERE id = ?", [
     JSON.stringify({ situation: p.situation, message, phone, at: new Date().toISOString() }),
     user.id,
   ]);
   await notify(
     adminEmails(),
     "Nouvelle demande de parrainage",
-    `${user.firstName} ${user.lastName} (${user.email}) demande à être parrainé(e).\n\nSituation : ${p.situation}\n« ${message} »\nTéléphone : ${phone}\n\nÀ traiter ici :\n${siteUrl()}/admin/parrainage`,
+    `${user.firstName} ${user.lastName} (${user.email}) demande à être parrainé(e).\n\nSituation : ${p.situation}\n« ${message} »\nTéléphone : ${phone}\n\nÀ traiter ici :\n${siteUrl()}/admin/personnes/${user.id}`,
   );
   await trackAction("Demande de parrainage", user.id);
   return { ok: true };

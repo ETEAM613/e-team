@@ -53,7 +53,7 @@ export default async function PersonPage({ searchParams }: { searchParams: Promi
   ];
 
   return (
-    <div className="container-page max-w-5xl py-12">
+    <div>
       <Link href="/admin/statistiques?vue=visiteurs" className="inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-ink">
         <ChevronLeft className="h-4 w-4" /> Statistiques
       </Link>

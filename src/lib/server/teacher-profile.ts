@@ -129,7 +129,7 @@ export async function saveTeacher(user: CurrentUser, p: TeacherInput): Promise<{
       `${displayName} (${user.email}) a envoyé son profil enseignant.
 
 Vérifiez-le ici :
-${siteUrl()}/admin`,
+${siteUrl()}/admin/enseignants`,
     );
   }
   await execute("UPDATE teacher_profiles SET call_modes = ?, phone = ? WHERE user_id = ?", [JSON.stringify(callModes), phone || null, user.id]);

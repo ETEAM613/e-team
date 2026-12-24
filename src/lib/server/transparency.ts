@@ -11,7 +11,7 @@ const toEur = (rows: { currency: Currency; cents: number }[]) => rows.reduce((s,
 /** Cours offerts par la cagnotte : cours d'essai et cours des élèves parrainés, qui ont vraiment eu lieu. */
 const FUNDED = `FROM lessons l JOIN users u ON u.id = l.student_id
   WHERE l.status = 'booked' AND l.starts_at + INTERVAL l.duration_min MINUTE < UTC_TIMESTAMP()
-    AND (l.is_trial = 1 OR u.engagement = 'sponsored')
+    AND (l.is_trial = 1 OR l.offered = 1 OR u.engagement = 'sponsored')
     AND (COALESCE(l.teacher_outcome, l.student_outcome) IN ('done', 'early')
          OR (l.teacher_outcome IS NULL AND l.student_outcome IS NULL AND l.started_at IS NOT NULL))`;
 const MINUTES = "COALESCE(l.teacher_minutes, l.student_minutes, l.duration_min)";

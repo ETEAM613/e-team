@@ -45,7 +45,7 @@ export async function adminSaveSignature(dataUrl: string | null): Promise<{ ok: 
   if (dataUrl !== null && (!SIGNATURE_RE.test(dataUrl) || dataUrl.length > 400_000)) return { ok: false, error: "Signature invalide." };
   await setSignature(dataUrl);
   const issued = dataUrl ? await issuePendingReceipts() : 0;
-  revalidatePath("/admin/recus");
+  revalidatePath("/admin", "layout");
   return { ok: true, issued };
 }
 
@@ -54,11 +54,11 @@ export async function adminResendReceipt(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const [r] = await query<{ id: string }>("SELECT id FROM tax_receipts WHERE id = ?", [id]);
   if (r) await emailReceipt(r.id);
-  revalidatePath("/admin/recus");
+  revalidatePath("/admin", "layout");
 }
 
 export async function adminIssuePending() {
   await requireAdmin();
   await issuePendingReceipts();
-  revalidatePath("/admin/recus");
+  revalidatePath("/admin", "layout");
 }

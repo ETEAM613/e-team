@@ -32,7 +32,7 @@ export async function resetTestAccounts() {
   const studentId = await upsertUser(STUDENT, "Démo", "Élève", "eleve", studentPassword);
   const teacherId = await upsertUser(TEACHER, "Démo", "Enseignant", "enseignant", teacherPassword);
   // Heures offertes : le testeur peut réserver sans payer
-  await execute("UPDATE users SET engagement = 'sponsored', sponsored_minutes = 600000, engagement_at = UTC_TIMESTAMP() WHERE id = ?", [studentId]);
+  await execute("UPDATE users SET engagement = 'sponsored', plan_kind = 'hours', sponsored_minutes = 600000, engagement_at = UTC_TIMESTAMP() WHERE id = ?", [studentId]);
   await execute("UPDATE users SET sos_opt_in = 1 WHERE id = ?", [teacherId]);
 
   const [p] = await query<{ id: string }>("SELECT id FROM teacher_profiles WHERE user_id = ?", [teacherId]);

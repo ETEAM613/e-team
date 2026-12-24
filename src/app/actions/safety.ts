@@ -22,6 +22,5 @@ export async function reportConversation(_: FormState, formData: FormData): Prom
 export async function setReportHandled(id: string, handled: boolean) {
   await requireAdmin();
   await execute("UPDATE message_reports SET handled = ? WHERE id = ?", [handled ? 1 : 0, id]);
-  revalidatePath("/admin/signalements");
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }

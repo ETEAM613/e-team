@@ -112,7 +112,7 @@ export async function deleteAccount(user: CurrentUser) {
     }
     await run(
       `UPDATE users SET email = ?, password_hash = '!', first_name = 'Compte', last_name = 'supprimé', status = 'suspended', deleted_at = UTC_TIMESTAMP(),
-              sos_opt_in = 0, engagement = 'none', sponsor_tier = NULL, sponsored_minutes = 0, sponsor_request = NULL, stripe_customer_id = NULL, card_label = NULL,
+              sos_opt_in = 0, engagement = 'none', sponsor_tier = NULL, sponsored_minutes = 0, plan_kind = NULL, plan_note = NULL, sponsor_request = NULL, stripe_customer_id = NULL, card_label = NULL,
               phone = NULL, city = NULL, languages = NULL, photo = NULL, timezone = 'Europe/Paris', profile_reminder_sent = 1, choice_email_sent = 1 WHERE id = ?`,
       [`${id}${DELETED_DOMAIN}`, id],
     );

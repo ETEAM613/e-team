@@ -127,7 +127,7 @@ export async function askSos(user: CurrentUser, minutes: number, text: string): 
   const subject = text.trim().slice(0, 300);
   if (hasInsult(subject)) return no("insult", INSULT_MESSAGE);
 
-  const eng = await engagementOf(user, duration);
+  const eng = await engagementOf(user, duration, new Date());
   if (eng.block) return no(eng.block, BLOCK_MESSAGE[eng.block]);
 
   const current = await myCurrentSos(user.id);

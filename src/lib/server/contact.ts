@@ -27,7 +27,7 @@ export async function contactTeam(p: { name: string; email: string; phone: strin
   await notify(
     team,
     `📩 Contact e-team : ${subject} (${name})`,
-    `Nouveau message reçu sur le site :\n\nNom : ${name}\nE-mail : ${email}${phone ? `\nTéléphone : ${phone}` : ""}\nSujet : ${subject}\n\n${message}\n\nPour répondre, écrivez directement à ${email}.\nTous les messages : ${siteUrl()}/admin#contact`,
+    `Nouveau message reçu sur le site :\n\nNom : ${name}\nE-mail : ${email}${phone ? `\nTéléphone : ${phone}` : ""}\nSujet : ${subject}\n\n${message}\n\nPour répondre, écrivez directement à ${email}.\nTous les messages : ${siteUrl()}/admin/messages`,
   );
   await notify(
     email,

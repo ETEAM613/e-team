@@ -25,7 +25,10 @@ export type BookingResult = { id: string } | { code: BookingCode; error: string 
 
 const no = (code: BookingCode, error: string): BookingResult => ({ code, error });
 
-export async function book(user: CurrentUser, input: BookingInput): Promise<BookingResult> {
+type Student = Pick<CurrentUser, "id" | "email" | "firstName" | "lastName" | "gender" | "role" | "timezone" | "isTest">;
+
+/** `team` : l'équipe réserve à la place de l'élève (sa formule n'est pas vérifiée) ; `offered` : cours offert, jamais prélevé et hors formule. */
+export async function book(user: Student, input: BookingInput, team?: { offered: boolean }): Promise<BookingResult> {
   const start = new Date(input.start);
   const duration = input.duration === 30 ? 30 : 60;
   const subject = input.subject.slice(0, 80) || null;
@@ -40,8 +43,8 @@ export async function book(user: CurrentUser, input: BookingInput): Promise<Book
   const t = toTeacher(row);
 
   // Modèle associatif : premier cours libre, puis choix « Je parraine » / « Je me fais parrainer »
-  const eng = await engagementOf(user, duration);
-  if (eng.block) return no(eng.block, BLOCK_MESSAGE[eng.block]);
+  const eng = team ? null : await engagementOf(user, duration, start);
+  if (eng?.block) return no(eng.block, BLOCK_MESSAGE[eng.block]);
 
   // Règles d'accès : même genre pour un adulte ; pour un enfant, l'enseignant doit accepter son genre.
   let childName: string | null = null;
@@ -61,18 +64,21 @@ export async function book(user: CurrentUser, input: BookingInput): Promise<Book
   const conn = await pool().getConnection();
   let lessonId = "";
   try {
-    await conn.query("SELECT GET_LOCK(?, 10)", [`lesson-${row.id}`]);
+    // Verrous : ce créneau de l'enseignant, et la formule de l'élève (deux réservations en même temps)
+    await conn.query("SELECT GET_LOCK(?, 10), GET_LOCK(?, 10)", [`lesson-${row.id}`, `eleve-${user.id}`]);
+    const again = team ? null : (await engagementOf(user, duration, start)).block;
+    if (again) return no(again, BLOCK_MESSAGE[again]);
     const slots = await freeSlots({ id: row.id, timezone: row.timezone }, duration, user.id, user.timezone);
     if (!slots.includes(start.toISOString())) return no("taken", "Ce créneau vient d'être pris. Choisissez-en un autre.");
     const [{ n }] = await query<{ n: number }>("SELECT COUNT(*) AS n FROM lessons WHERE student_id = ? AND status = 'booked'", [user.id]);
     lessonId = randomUUID();
     await execute(
-      `INSERT INTO lessons (id, teacher_profile_id, student_id, child_id, starts_at, duration_min, subject, is_trial, student_timezone)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [lessonId, row.id, user.id, childId, start, duration, subject, Number(n) === 0 ? 1 : 0, studentTz],
+      `INSERT INTO lessons (id, teacher_profile_id, student_id, child_id, starts_at, duration_min, subject, is_trial, student_timezone, offered)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [lessonId, row.id, user.id, childId, start, duration, subject, Number(n) === 0 ? 1 : 0, studentTz, team?.offered ? 1 : 0],
     );
   } finally {
-    await conn.query("SELECT RELEASE_LOCK(?)", [`lesson-${row.id}`]).catch(() => {});
+    await conn.query("SELECT RELEASE_LOCK(?), RELEASE_LOCK(?)", [`lesson-${row.id}`, `eleve-${user.id}`]).catch(() => {});
     conn.release();
   }
 
@@ -82,7 +88,7 @@ export async function book(user: CurrentUser, input: BookingInput): Promise<Book
   await notify(
     user.email,
     `Cours réservé avec ${t.name}`,
-    `Bonjour ${user.firstName},\n\nVotre cours est réservé :\n• ${t.name}\n• ${fmt(start, studentTz)}\n• ${what}\n\nLe jour J, rejoignez le cours depuis e-team :\n${siteUrl()}/cours/${lessonId}\n\nL'équipe e-team`,
+    `Bonjour ${user.firstName},\n\n${team ? "L'équipe e-team a réservé ce cours pour vous" : "Votre cours est réservé"} :\n• ${t.name}\n• ${fmt(start, studentTz)}\n• ${what}\n\nLe jour J, rejoignez le cours depuis e-team :\n${siteUrl()}/cours/${lessonId}\n\nL'équipe e-team`,
   );
   const [teacherUser] = await query<{ email: string; first_name: string }>("SELECT email, first_name FROM users WHERE id = ?", [row.user_id]);
   if (teacherUser) {
@@ -119,19 +125,20 @@ export async function cancel(user: CurrentUser, lessonId: string): Promise<"ok" 
 
   await execute("UPDATE lessons SET status = 'cancelled', cancelled_by = ? WHERE id = ?", [user.id, lessonId]);
 
-  // Prévenir l'autre personne
-  const otherId = l.student_id === user.id ? l.teacher_user : l.student_id;
-  if (otherId) {
+  // Prévenir l'autre personne (les deux, si c'est l'équipe qui annule)
+  for (const otherId of [l.student_id, l.teacher_user]) {
+    if (!otherId || otherId === user.id) continue;
     const [o] = await query<{ email: string; first_name: string }>("SELECT email, first_name FROM users WHERE id = ?", [otherId]);
-    const tz = otherId === l.student_id ? l.student_timezone : l.timezone;
-    if (o) {
-      push([otherId], { title: "Cours annulé", body: `Le cours du ${fmt(new Date(l.starts_at), tz)} n'aura pas lieu.`, path: `/cours/${lessonId}` });
-      await notify(
-        o.email,
-        "Cours annulé",
-        `Bonjour ${o.first_name},\n\nLe cours du ${fmt(new Date(l.starts_at), tz)} a été annulé par ${user.firstName}.\n\nVous pouvez réserver un autre créneau ici :\n${siteUrl()}/enseignants\n\nL'équipe e-team`,
-      );
-    }
+    if (!o) continue;
+    const forStudent = otherId === l.student_id;
+    const when = fmt(new Date(l.starts_at), forStudent ? l.student_timezone : l.timezone);
+    const team = l.student_id !== user.id && l.teacher_user !== user.id;
+    push([otherId], { title: "Cours annulé", body: `Le cours du ${when} n'aura pas lieu.`, path: `/cours/${lessonId}` });
+    await notify(
+      o.email,
+      "Cours annulé",
+      `Bonjour ${o.first_name},\n\nLe cours du ${when} a été annulé par ${team ? "l'équipe e-team" : user.firstName}.${forStudent ? `\n\nVous pouvez réserver un autre créneau ici :\n${siteUrl()}/enseignants` : ""}\n\nL'équipe e-team`,
+    );
   }
   revalidatePath("/mon-compte");
   revalidatePath("/espace-enseignant");

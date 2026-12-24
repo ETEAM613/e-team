@@ -5,6 +5,7 @@ import { requireAdmin, requireUser } from "@/lib/server/auth";
 import { execute, query } from "@/lib/server/db";
 import { addChildTo, removeChildFrom, saveProfile } from "@/lib/server/my-account";
 import { saveTeacher, teacherForm } from "@/lib/server/teacher-profile";
+import { logAdmin } from "@/lib/server/plan";
 import { notify, siteUrl } from "@/lib/server/mail";
 import type { FormState } from "./auth";
 
@@ -73,7 +74,7 @@ ${siteUrl()}/espace-enseignant
 L'équipe e-team`,
     );
   }
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   revalidatePath("/enseignants");
 }
 
@@ -81,16 +82,17 @@ export async function setUserStatus(userId: string, status: "active" | "suspende
   const admin = await requireAdmin();
   if (userId === admin.id) return; // on ne peut pas se suspendre soi-même
   await execute("UPDATE users SET status = ? WHERE id = ?", [status, userId]);
+  await logAdmin(admin.id, userId, status === "suspended" ? "Compte suspendu" : "Compte réactivé");
   if (status === "suspended") {
     await execute("DELETE FROM sessions WHERE user_id = ?", [userId]);
   }
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }
 
 export async function removeDemoTeachers() {
   await requireAdmin();
   await execute("DELETE FROM teacher_profiles WHERE is_demo = 1");
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   revalidatePath("/enseignants");
 }
 

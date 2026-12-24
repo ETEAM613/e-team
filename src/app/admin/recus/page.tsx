@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ChevronLeft, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
 import { requireAdmin } from "@/lib/server/auth";
 import { getSignature, listReceipts, pendingReceipts, receiptTotals } from "@/lib/server/receipts";
 import { adminIssuePending, adminResendReceipt } from "@/app/actions/receipts";
@@ -16,11 +15,8 @@ export default async function ReceiptsAdminPage() {
   const [signature, receipts, pending, totals] = await Promise.all([getSignature(), listReceipts(), pendingReceipts(), receiptTotals()]);
 
   return (
-    <div className="container-page max-w-6xl py-12">
-      <Link href="/admin" className="inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-ink">
-        <ChevronLeft className="h-4 w-4" /> Administration
-      </Link>
-      <h1 className="mt-3 flex items-center gap-3 text-4xl font-extrabold">
+    <div>
+      <h1 className="flex items-center gap-3 text-3xl sm:text-4xl font-extrabold">
         <FileText className="h-9 w-9" /> Reçus fiscaux
       </h1>
       <p className="mt-2 max-w-3xl text-muted">

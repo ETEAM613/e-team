@@ -2,7 +2,10 @@ import "server-only";
 import { execute, query } from "./db";
 import { migrate } from "./migrate";
 import { notify, siteUrl } from "./mail";
-import type { BookingBlock, Engagement } from "@/lib/engagement";
+import { formatHours, type BookingBlock, type Engagement } from "@/lib/engagement";
+import { PERIOD_LABEL, type Plan } from "@/lib/plan";
+import { dateKey, zonedParts } from "@/lib/time";
+import { countIn, periodOf, PLAN_COLUMNS, toPlan, type PlanRow } from "./plan";
 import type { CurrentUser } from "./auth";
 
 // Règles du modèle associatif, appliquées par le serveur.
@@ -16,14 +19,21 @@ export type EngagementInfo = {
   lessonsCount: number;
   grantedMin: number;
   usedMin: number;
+  /** Formule réglée par l'équipe, ou null (règle normale). */
+  plan: Plan | null;
+  /** Formule « N cours par semaine / mois » : cours déjà pris dans la période en cours. */
+  usedNow: number;
   block: BookingBlock;
 };
 
-/** Situation de l'élève vis-à-vis du parrainage, et ce qui l'empêche éventuellement de réserver. */
-export async function engagementOf(user: CurrentUser, durationMin = 30): Promise<EngagementInfo> {
+/**
+ * Situation de l'élève vis-à-vis du parrainage, et ce qui l'empêche éventuellement de réserver.
+ * `start` : début du cours voulu. Sans lui, on dit seulement ce qui bloque quel que soit le cours choisi.
+ */
+export async function engagementOf(user: Pick<CurrentUser, "id" | "role" | "timezone">, durationMin = 30, start?: Date): Promise<EngagementInfo> {
   await migrate();
-  const [u] = await query<{ engagement: Engagement; sponsor_tier: number | null; sponsored_minutes: number; engagement_at: Date | null; card_label: string | null }>(
-    "SELECT engagement, sponsor_tier, sponsored_minutes, engagement_at, card_label FROM users WHERE id = ?",
+  const [u] = await query<PlanRow & { engagement: Engagement; sponsor_tier: number | null; engagement_at: Date | null; card_label: string | null }>(
+    `SELECT engagement, sponsor_tier, engagement_at, card_label, ${PLAN_COLUMNS} FROM users WHERE id = ?`,
     [user.id],
   );
   const [stats] = await query<{ total: number; done: number }>(
@@ -35,11 +45,12 @@ export async function engagementOf(user: CurrentUser, durationMin = 30): Promise
   // Heures utilisées par un élève parrainé : cours réservés depuis l'attribution (hors premier cours offert)
   const [used] = await query<{ m: number | null }>(
     `SELECT SUM(duration_min) AS m FROM lessons
-      WHERE student_id = ? AND status = 'booked' AND is_trial = 0 AND created_at >= COALESCE(?, '1970-01-01')`,
+      WHERE student_id = ? AND status = 'booked' AND is_trial = 0 AND offered = 0 AND created_at >= COALESCE(?, '1970-01-01')`,
     [user.id, u?.engagement_at ?? null],
   );
 
   const engagement = u?.engagement ?? "none";
+  const plan = u ? toPlan(u) : null;
   const info: EngagementInfo = {
     engagement,
     tier: u?.sponsor_tier ?? null,
@@ -47,13 +58,17 @@ export async function engagementOf(user: CurrentUser, durationMin = 30): Promise
     lessonsCount: Number(stats?.total ?? 0),
     grantedMin: u?.sponsored_minutes ?? 0,
     usedMin: Number(used?.m ?? 0),
+    plan,
+    usedNow: 0,
     block: null,
   };
 
   // Les enseignants et l'équipe ne sont pas concernés
   if (user.role !== "eleve") return info;
 
-  if (engagement === "none") {
+  if (plan?.kind === "paused") {
+    info.block = "paused";
+  } else if (engagement === "none") {
     if (info.firstDone) info.block = "choice_required";
     else if (info.lessonsCount > 0) info.block = "first_pending";
   } else if (engagement === "waiting") {
@@ -69,7 +84,12 @@ export async function engagementOf(user: CurrentUser, durationMin = 30): Promise
       if (Number(f?.n ?? 0) > 0) info.block = "payment_failed";
     }
   } else if (engagement === "sponsored") {
-    if (info.grantedMin - info.usedMin < durationMin) info.block = "no_hours";
+    if (plan?.kind === "quota") info.usedNow = await countIn(user.id, periodOf(new Date(), plan.period, user.timezone), u?.engagement_at ?? null);
+    if (plan?.until && dateKey(zonedParts(start ?? new Date(), user.timezone)) > plan.until) info.block = "plan_ended";
+    else if (start && plan?.maxMin && durationMin > plan.maxMin) info.block = "plan_duration";
+    else if (plan?.kind === "quota") {
+      if (start && (await countIn(user.id, periodOf(start, plan.period, user.timezone), u?.engagement_at ?? null)) >= plan.count) info.block = plan.period === "week" ? "plan_week" : "plan_month";
+    } else if (plan?.kind !== "free" && info.grantedMin - info.usedMin < durationMin) info.block = "no_hours";
   }
   return info;
 }
@@ -117,4 +137,12 @@ export function monthBounds(d = new Date()) {
   const start = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
   const end = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
   return { start, end };
+}
+
+/** Les trois lignes « offert / utilisé / reste » d'un élève parrainé. */
+export function planFigures(info: EngagementInfo) {
+  const p = info.plan;
+  if (p?.kind === "free") return { granted: "Sans limite", used: `${info.lessonsCount} cours`, left: "Sans limite" };
+  if (p?.kind === "quota") return { granted: `${p.count} cours ${PERIOD_LABEL[p.period]}`, used: `${info.usedNow} cours ${p.period === "week" ? "cette semaine" : "ce mois-ci"}`, left: `${Math.max(0, p.count - info.usedNow)} cours` };
+  return { granted: formatHours(info.grantedMin), used: formatHours(info.usedMin), left: formatHours(Math.max(0, info.grantedMin - info.usedMin)) };
 }

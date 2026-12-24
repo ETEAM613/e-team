@@ -140,6 +140,6 @@ export async function reportChat(user: CurrentUser, input: { conversationId: str
     `${nameOf(user.id)} a signalé ${nameOf(other)}.\n\nRaison : ${reason}${details ? `\n\n${details}` : ""}\n\nVoir la conversation et décider :\n${siteUrl()}/admin/signalements`,
   );
   revalidatePath("/messages");
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true };
 }

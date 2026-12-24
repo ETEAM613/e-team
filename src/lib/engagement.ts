@@ -57,7 +57,7 @@ export const eur = (n: number) => new Intl.NumberFormat("fr-FR", { style: "curre
 export type Engagement = "none" | "sponsor" | "waiting" | "sponsored";
 
 /** Pourquoi un élève ne peut pas réserver (ou null s'il peut). */
-export type BookingBlock = null | "choice_required" | "first_pending" | "waiting" | "no_hours" | "card_required" | "payment_failed";
+export type BookingBlock = null | "choice_required" | "first_pending" | "waiting" | "no_hours" | "card_required" | "payment_failed" | "paused" | "plan_ended" | "plan_duration" | "plan_week" | "plan_month";
 
 export type BillingCycle = "lesson" | "week" | "month";
 
@@ -72,6 +72,11 @@ export const BLOCK_MESSAGE: Record<Exclude<BookingBlock, null>, string> = {
   first_pending: "Votre premier cours est déjà réservé. Vous pourrez en réserver d'autres après l'avoir suivi.",
   waiting: "Votre demande de parrainage est en cours d'étude. Vous pourrez réserver dès que des heures vous seront attribuées.",
   no_hours: "Vous avez utilisé toutes les heures qui vous ont été attribuées. Contactez l'équipe pour en obtenir d'autres.",
+  paused: "Vos réservations sont en pause. Contactez l'équipe pour en savoir plus.",
+  plan_ended: "Vos cours offerts vont jusqu'à une date déjà passée pour ce cours. Contactez l'équipe pour continuer.",
+  plan_duration: "Votre formule prévoit des cours de 30 minutes. Choisissez 30 minutes.",
+  plan_week: "Vous avez déjà tous vos cours offerts pour cette semaine-là. Choisissez une date dans une autre semaine.",
+  plan_month: "Vous avez déjà tous vos cours offerts pour ce mois-là. Choisissez une date dans un autre mois.",
   card_required: "Pour continuer à réserver en tant que parrain, enregistrez votre carte bancaire (aucun débit immédiat).",
   payment_failed: "Votre dernier don de parrainage n'a pas pu être prélevé. Mettez à jour votre carte pour continuer à réserver.",
 };

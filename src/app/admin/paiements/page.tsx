@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, CreditCard } from "lucide-react";
+import { CreditCard } from "lucide-react";
 import { requireAdmin } from "@/lib/server/auth";
 import { lastStripeError, publishableKey, stripeCheck, stripeEnabled, stripeTestMode } from "@/lib/server/stripe";
 import { recentDonations, sponsorLines } from "@/lib/server/payments";
 import { adminChargeNow, adminRetry } from "@/app/actions/payments";
 import { BILLING_CYCLES, eur, formatHours, money, sponsorAmount, tierOf, TO_EUR } from "@/lib/engagement";
+import DonationList from "../DonationList";
 
 export const metadata: Metadata = { title: "Paiements et dons" };
-
-const dateFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
-const KIND: Record<string, string> = { don: "Don", don_mensuel: "Don mensuel", parrainage: "Parrainage" };
 
 export default async function PaymentsAdminPage() {
   await requireAdmin();
@@ -23,11 +21,8 @@ export default async function PaymentsAdminPage() {
   const paid = Math.round(donations.filter((d) => d.status === "paid").reduce((s, d) => s + (d.amount_cents / 100) * TO_EUR[d.currency], 0));
 
   return (
-    <div className="container-page max-w-6xl py-12">
-      <Link href="/admin" className="inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-ink">
-        <ChevronLeft className="h-4 w-4" /> Administration
-      </Link>
-      <h1 className="mt-3 flex items-center gap-3 text-4xl font-extrabold">
+    <div>
+      <h1 className="flex items-center gap-3 text-3xl sm:text-4xl font-extrabold">
         <CreditCard className="h-9 w-9" /> Paiements et dons
       </h1>
 
@@ -86,7 +81,7 @@ export default async function PaymentsAdminPage() {
                 {lines.map((l) => (
                   <tr key={l.userId}>
                     <td className="p-3">
-                      <p className="font-bold">{l.name}</p>
+                      <Link href={`/admin/personnes/${l.userId}`} className="font-bold text-brand-700 hover:underline">{l.name}</Link>
                       <p className="text-xs text-muted">{l.email}</p>
                     </td>
                     <td className="p-3">{tierOf(l.tier)?.name} ×{l.tier}</td>
@@ -125,29 +120,7 @@ export default async function PaymentsAdminPage() {
       <section className="mt-10">
         <h2 className="text-2xl font-extrabold">Derniers versements</h2>
         <p className="mt-1 text-sm text-muted">Total reçu (versements affichés, en équivalent euros) : <strong className="text-ink">≈ {eur(paid)}</strong></p>
-        {donations.length === 0 ? (
-          <p className="mt-4 rounded-2xl bg-surface p-5 text-muted">Aucun versement pour le moment.</p>
-        ) : (
-          <ul className="mt-4 divide-y divide-line rounded-[1.5rem] border border-line bg-white">
-            {donations.map((d) => (
-              <li key={d.id} className="flex flex-wrap items-center gap-3 p-4 text-sm">
-                <span className="w-32 text-muted">{dateFmt.format(d.created_at)}</span>
-                <span className="w-24 font-bold">{KIND[d.kind] ?? d.kind}</span>
-                <span className="min-w-40 flex-1">
-                  {d.name} <span className="text-muted">· {d.email}</span>
-                  {d.period && <span className="block text-xs text-muted">{d.period}</span>}
-                </span>
-                <strong>{money(d.amount_cents / 100, d.currency)}</strong>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${d.status === "paid" ? "bg-emerald-50 text-emerald-700" : d.status === "failed" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700"}`}
-                  title={d.error ?? undefined}
-                >
-                  {d.status === "paid" ? "Payé" : d.status === "failed" ? "Échoué" : "En attente"}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="mt-4 rounded-3xl border border-line bg-white px-5"><DonationList donations={donations} /></div>
       </section>
     </div>
   );

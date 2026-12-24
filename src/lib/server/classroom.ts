@@ -121,7 +121,7 @@ export async function review(user: CurrentUser, lessonId: string, input: { stars
     [lessonId, user.id, l.teacher_profile_id, stars, clean(input.comment), clean(input.platform)],
   );
   revalidatePath(`/cours/${lessonId}`);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true };
 }
 

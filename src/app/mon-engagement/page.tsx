@@ -6,8 +6,9 @@ import { stripeEnabled } from "@/lib/server/stripe";
 import { failedSponsorDonation, syncCardSession, syncSponsorConfirm } from "@/lib/server/payments";
 import { setBillingCycle, setCurrency, startCardSetup } from "@/app/actions/payments";
 import { requireUser } from "@/lib/server/auth";
-import { engagementOf, monthBounds, studiedMinutes } from "@/lib/server/engagement";
+import { engagementOf, monthBounds, planFigures, studiedMinutes } from "@/lib/server/engagement";
 import { BILLING_CYCLES, CURRENCIES, formatHours, HOUR_RATE, money, sponsorAmount, tierOf, type BillingCycle, type Currency } from "@/lib/engagement";
+import { planLabel } from "@/lib/plan";
 import { nowMs } from "@/lib/server/clock";
 import { btn } from "@/components/ui";
 import EngagementChoice from "./EngagementChoice";
@@ -39,6 +40,7 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
   }
 
   const info = await engagementOf(user);
+  const gift = planFigures(info);
   const failed = info.block === "payment_failed" ? await failedSponsorDonation(user.id) : null;
   const tier = tierOf(info.tier);
   const { start, end } = monthBounds(new Date(nowMs()));
@@ -228,9 +230,9 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
             <HeartHandshake className="h-7 w-7 text-pink-500" /> Vous êtes parrainé(e)
           </p>
           <p className="mt-2 text-muted">
-            Heures offertes : <strong className="text-ink">{formatHours(info.grantedMin)}</strong> · utilisées : <strong className="text-ink">{formatHours(info.usedMin)}</strong> ·
-            restantes : <strong className="text-ink">{formatHours(Math.max(0, info.grantedMin - info.usedMin))}</strong>
+            Cours offerts : <strong className="text-ink">{gift.granted}</strong> · utilisés : <strong className="text-ink">{gift.used}</strong> · il reste : <strong className="text-ink">{gift.left}</strong>
           </p>
+          {info.plan && (info.plan.maxMin || info.plan.until) && <p className="mt-1 text-sm text-muted">{planLabel(info.plan)}</p>}
           <Link href="/enseignants" className={`${btn.primary} mt-5`}>Réserver un cours</Link>
         </section>
       )}

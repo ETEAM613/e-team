@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BarChart3, ChevronLeft } from "lucide-react";
+import { BarChart3 } from "lucide-react";
 import { requireAdmin } from "@/lib/server/auth";
 import { members, overview, recentVisitors, type Top } from "@/lib/server/stats";
 import { CLARITY_ID } from "@/lib/analytics-config";
@@ -65,11 +65,8 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
   const href = (o: { jours?: number; vue?: string }) => `/admin/statistiques?jours=${o.jours ?? days}&vue=${o.vue ?? view}`;
 
   return (
-    <div className="container-page max-w-6xl py-12">
-      <Link href="/admin" className="inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-ink">
-        <ChevronLeft className="h-4 w-4" /> Administration
-      </Link>
-      <h1 className="mt-3 flex items-center gap-3 text-4xl font-extrabold">
+    <div>
+      <h1 className="flex items-center gap-3 text-3xl sm:text-4xl font-extrabold">
         <BarChart3 className="h-9 w-9" /> Statistiques
       </h1>
       <p className="mt-2 text-sm text-muted">

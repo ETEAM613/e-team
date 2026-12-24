@@ -105,6 +105,11 @@ export type LessonItem = {
   subject: string | null;
   status: "booked" | "cancelled";
   isTrial: boolean;
+  /** Offert par l'équipe, hors formule. */
+  offered: boolean;
+  /** Déjà compté dans un prélèvement de parrainage. */
+  charged: boolean;
+  studentId: string;
   teacherName: string;
   teacherSlug: string;
   teacherGradient: string;
@@ -137,7 +142,7 @@ export function lessonState(l: LessonItem, now: number) {
   return { key: "scheduled", label: "Programmé", tone: "bg-surface text-ink", minutes: 0 };
 }
 
-const LESSON_SELECT = `SELECT l.id, l.starts_at, l.duration_min, l.subject, l.status, l.is_trial,
+const LESSON_SELECT = `SELECT l.id, l.starts_at, l.duration_min, l.subject, l.status, l.is_trial, l.offered, l.student_id, l.sponsor_donation_id,
        t.display_name AS teacher_name, t.slug AS teacher_slug, t.gradient AS teacher_gradient,
        CONCAT(u.first_name, ' ', u.last_name) AS student_name, l.child_id, c.first_name AS child_name,
        l.mode, l.started_at, l.video_minutes, l.teacher_outcome, l.teacher_minutes, l.student_outcome, l.student_minutes
@@ -153,6 +158,9 @@ type LessonRow = {
   subject: string | null;
   status: "booked" | "cancelled";
   is_trial: number;
+  offered: number;
+  student_id: string;
+  sponsor_donation_id: string | null;
   teacher_name: string;
   teacher_slug: string;
   teacher_gradient: string;
@@ -175,6 +183,9 @@ const toItem = (r: LessonRow): LessonItem => ({
   subject: r.subject,
   status: r.status,
   isTrial: !!r.is_trial,
+  offered: !!r.offered,
+  charged: !!r.sponsor_donation_id,
+  studentId: r.student_id,
   teacherName: r.teacher_name,
   teacherSlug: r.teacher_slug,
   teacherGradient: r.teacher_gradient,
@@ -210,20 +221,17 @@ export async function teacherLessons(userId: string) {
   return rows.map(toItem);
 }
 
-/** Tous les cours (administration) : à venir, puis les 30 derniers jours. */
-export async function allLessons() {
+/** Cours choisis par l'administration (`where` est écrit dans le code, jamais par un visiteur). */
+export async function lessonsWhere(where: string, params: unknown[], order = "l.starts_at DESC", limit = 200) {
   await migrate();
-  const rows = await query<LessonRow>(
-    `${LESSON_SELECT} WHERE l.starts_at > UTC_TIMESTAMP() - INTERVAL 30 DAY ORDER BY l.starts_at DESC LIMIT 300`,
-  );
-  return rows.map(toItem);
+  return (await query<LessonRow>(`${LESSON_SELECT} WHERE ${where} ORDER BY ${order} LIMIT ${limit}`, params)).map(toItem);
 }
 
 /** Un cours, seulement pour l'élève, l'enseignant ou un admin. */
 export async function lessonForUser(lessonId: string, user: { id: string; role: string }) {
   await migrate();
-  const rows = await query<LessonRow & { student_id: string; teacher_user: string | null; daily_room: string | null; teacher_phone: string | null; call_modes: string }>(
-    `${LESSON_SELECT.replace("SELECT l.id,", "SELECT l.id, l.student_id, t.user_id AS teacher_user, l.daily_room, t.phone AS teacher_phone, t.call_modes,")} WHERE l.id = ?`,
+  const rows = await query<LessonRow & { teacher_user: string | null; daily_room: string | null; teacher_phone: string | null; call_modes: string }>(
+    `${LESSON_SELECT.replace("SELECT l.id,", "SELECT l.id, t.user_id AS teacher_user, l.daily_room, t.phone AS teacher_phone, t.call_modes,")} WHERE l.id = ?`,
     [lessonId],
   );
   const r = rows[0];

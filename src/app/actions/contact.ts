@@ -21,5 +21,5 @@ export async function sendContact(_: FormState, formData: FormData): Promise<For
 export async function setContactHandled(id: string, handled: boolean) {
   await requireAdmin();
   await execute("UPDATE contact_messages SET handled = ? WHERE id = ?", [handled ? 1 : 0, id]);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }

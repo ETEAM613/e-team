@@ -10,6 +10,11 @@ const BLOCKS: Record<Block, string> = {
   choice_required: "Pour continuer, choisis : parrainer un élève, ou te faire parrainer.",
   first_pending: "Ton premier cours est déjà réservé. Tu pourras en réserver d'autres après l'avoir suivi.",
   waiting: "Ta demande de parrainage est en cours d'étude. Tu pourras réserver dès que des heures te seront attribuées.",
+  paused: "Tes réservations sont en pause. Contacte l'équipe pour en savoir plus.",
+  plan_ended: "Tes cours offerts vont jusqu'à une date déjà passée pour ce cours. Contacte l'équipe pour continuer.",
+  plan_duration: "Ta formule prévoit des cours de 30 minutes. Choisis 30 minutes.",
+  plan_week: "Tu as déjà tous tes cours offerts pour cette semaine-là. Choisis une date dans une autre semaine.",
+  plan_month: "Tu as déjà tous tes cours offerts pour ce mois-là. Choisis une date dans un autre mois.",
   no_hours: "Tu as utilisé toutes tes heures d'étude. Contacte l'équipe pour en obtenir d'autres.",
   card_required: "Ton engagement de parrain n'est pas terminé : il manque ta carte bancaire. Rien n'est débité maintenant.",
   payment_failed: "Ton dernier don de parrainage n'est pas passé. Tu peux le vérifier ici.",
@@ -18,7 +23,7 @@ const BLOCKS: Record<Block, string> = {
 const NEXT_PAGE: Block[] = ["choice_required", "card_required", "payment_failed"];
 
 /** Message, et page où continuer (adresse du site, que l'application traduit en écran). */
-export const blockText = (b: Block) => ({ message: BLOCKS[b], path: NEXT_PAGE.includes(b) ? "/mon-engagement" : b === "no_hours" ? "/contact" : null });
+export const blockText = (b: Block) => ({ message: BLOCKS[b], path: NEXT_PAGE.includes(b) ? "/mon-engagement" : ["no_hours", "paused", "plan_ended"].includes(b) ? "/contact" : null });
 
 const BOOKING: Record<Exclude<BookingCode, Block>, string> = {
   no_start: "Choisis une heure.",

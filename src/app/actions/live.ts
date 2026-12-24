@@ -14,7 +14,7 @@ const refresh = () => {
   revalidatePath("/cours-en-direct");
   revalidatePath("/femmes");
   revalidatePath("/espace-enseignant");
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 };
 
 /** L'enseignant propose un cours en direct ; il est publié après validation par l'administration. */
