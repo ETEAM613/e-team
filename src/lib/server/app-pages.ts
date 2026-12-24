@@ -113,6 +113,21 @@ export const APP_PAGES: Record<string, Page> = {
 
 /** Pages « Étudier … » du site, en tutoyant. */
 const TU: [string, string][] = [
+  ["Un enseignant pour vous seul. Il avance à votre vitesse et répond à toutes vos questions.", "Un enseignant pour toi seul. Il avance à ta vitesse et répond à toutes tes questions."],
+  ["Vous choisissez tout", "Tu choisis tout"],
+  ["Depuis chez vous", "Depuis chez toi"],
+  ["votre fils se sent", "ton fils se sent"],
+  ["votre fille ose", "ta fille ose"],
+  ["Vous gardez l'œil", "Tu gardes l'œil"],
+  ["Le compte est à votre nom : vous choisissez l'enseignant et vous voyez tous", "Le compte est à ton nom : tu choisis l'enseignant et tu vois tous"],
+  ["Le compte est à votre nom : vous choisissez l'enseignante et vous voyez tous", "Le compte est à ton nom : tu choisis l'enseignante et tu vois tous"],
+  ["Votre enfant a du mal", "Ton enfant a du mal"],
+  ["Vous ne comprenez rien", "Tu ne comprends rien"],
+  ["à côté de vous", "à côté de toi"],
+  ["Vous ne connaissez rien", "Tu ne connais rien"],
+  ["Vous venez comme vous êtes, avec vos questions", "Tu viens comme tu es, avec tes questions"],
+  ["si vous le souhaitez", "si tu le souhaites"],
+  ["commencez par ce qui vous touche", "commence par ce qui te touche"],
   [
     "seul avec votre enseignant",
     "seul avec ton enseignant"
@@ -164,15 +179,17 @@ const TU: [string, string][] = [
 ];
 const tu = (text: string) => TU.reduce((t, [a, b]) => t.replace(a, b), text);
 
+const links = (need: boolean) => TOPICS.filter((t) => !!t.need === need).map((t) => ({ button: { label: t.label, to: `/etudier/${t.slug}` } }));
+
 APP_PAGES.etudier = {
   title: "Toutes les matières",
-  blocks: [{ p: "Choisis ce que tu veux étudier, avec un enseignant, en direct." }, ...TOPICS.map((t) => ({ button: { label: t.label, to: `/etudier/${t.slug}` } }))],
+  blocks: [{ p: "Choisis ce que tu veux étudier, avec un enseignant, en direct." }, ...links(false), { h2: "Tu te reconnais ?" }, ...links(true)],
 };
 for (const t of TOPICS)
   APP_PAGES[`etudier-${t.slug}`] = {
     title: t.label,
     blocks: [
-      { h2: t.h1 },
+      { h2: tu(t.h1) },
       { p: tu(t.text) },
       { steps: t.points.map((x) => ({ t: tu(x.t), d: tu(x.d) })) },
       { button: { label: "Choisir un enseignant", to: t.kids ? "/enfants" : "/enseignants" } },
