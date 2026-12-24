@@ -12,6 +12,9 @@ type Ev = { t: string; p?: string; l?: string; v?: string; d?: number; sc?: numb
 
 const VISIT_GAP = 30 * 60_000; // une nouvelle visite commence après 30 min sans activité
 
+// Pages dont l'adresse contient un code personnel : Clarity n'y est jamais chargé
+const SECRET = /^\/(reinitialiser|recu|recu-fiscal|paiement)(\/|$)/;
+
 function uuid() {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
   return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
@@ -183,6 +186,10 @@ export default function Tracker({ skip, userId, role }: { skip: boolean; userId:
   useEffect(() => {
     if (skip || !CLARITY_ID) return;
     const w = window as unknown as { clarity?: ((...a: unknown[]) => void) & { q?: unknown[] } };
+    if (SECRET.test(pathname)) {
+      w.clarity?.("stop");
+      return;
+    }
     if (!w.clarity) {
       const c = function (...a: unknown[]) {
         (c.q = c.q || []).push(a);
@@ -197,7 +204,7 @@ export default function Tracker({ skip, userId, role }: { skip: boolean; userId:
       w.clarity!("identify", userId);
       if (role) w.clarity!("set", "role", role);
     }
-  }, [skip, userId, role]);
+  }, [skip, userId, role, pathname]);
 
   return null;
 }

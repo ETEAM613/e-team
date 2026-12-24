@@ -59,7 +59,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   if (user && eng?.block === "choice_required") await sendChoiceEmailOnce(user);
   return (
     <html lang="fr" className={`${jakarta.variable} ${bricolage.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">
+      {/* Personne connectée : Clarity voit les clics, jamais les textes (messages, noms, enfants) */}
+      <body data-clarity-mask={user ? "true" : undefined} className="min-h-full flex flex-col">
         {/* Pour Google : nom et logo de l'organisation (affichés dans les résultats de recherche) */}
         <script
           type="application/ld+json"

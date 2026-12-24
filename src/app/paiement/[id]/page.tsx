@@ -27,7 +27,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ id: st
     );
   }
   return (
-    <div className="container-page max-w-5xl py-8 sm:py-12">
+    <div data-clarity-mask="true" className="container-page max-w-5xl py-8 sm:py-12">
       <Link href={pay.page} className="inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-ink">
         <ChevronLeft className="h-4 w-4" /> Retour
       </Link>
