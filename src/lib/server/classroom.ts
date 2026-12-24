@@ -7,6 +7,7 @@ import { dailyEnabled, ensureRoom, meetingToken } from "./daily";
 import { execute, query } from "./db";
 import type { lessonForUser } from "./lessons";
 import { migrate } from "./migrate";
+import { videoTerms } from "./watch";
 
 // Déroulement d'un cours (commencer, salle vidéo, fin, avis) : mêmes règles pour le site et pour l'application mobile.
 
@@ -29,8 +30,9 @@ export function modesFor(l: Lesson) {
   return l.iAmTeacher ? modes.filter((m) => m === "video") : l.iAmStudent ? modes : [];
 }
 
-/** Salle vidéo du cours, avec un accès au nom de la personne. */
-export async function enterRoom(l: Lesson, user: CurrentUser) {
+/** Salle vidéo du cours, avec un accès au nom de la personne ; « terms » si la case n'est pas encore cochée. */
+export async function enterRoom(l: Lesson, user: CurrentUser): Promise<{ url: string; token: string } | "terms"> {
+  if (!(await videoTerms(user.id))) return "terms";
   const r = await ensureRoom(l.id, l.startsAt, l.durationMin);
   if (!l.dailyRoom) await execute("UPDATE lessons SET daily_room = ?, mode = 'video', started_at = COALESCE(started_at, UTC_TIMESTAMP()) WHERE id = ?", [r.name, l.id]);
   const token = await meetingToken(r.name, `${user.firstName} ${user.lastName}`, l.iAmTeacher, new Date(l.startsAt.getTime() + l.durationMin * 60_000 + CLOSES_AFTER));

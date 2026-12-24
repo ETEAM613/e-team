@@ -41,26 +41,45 @@ export async function ensureRoom(
   }
 }
 
+export const roomUrl = async (name: string) => (await call<{ url: string }>(`/rooms/${name}`)).url;
+
 /** Jeton d'accès nominatif à la salle (le Rav est « propriétaire »). */
-export async function meetingToken(roomName: string, userName: string, isOwner: boolean, expiresAt: Date) {
+export async function meetingToken(roomName: string, userName: string, isOwner: boolean, expiresAt: Date, opts: { userId?: string; quiet?: boolean } = {}) {
   const { token } = await call<{ token: string }>("/meeting-tokens", {
     method: "POST",
     body: JSON.stringify({
-      properties: { room_name: roomName, user_name: userName, is_owner: isOwner, exp: Math.floor(expiresAt.getTime() / 1000) },
+      properties: { room_name: roomName, user_name: userName, is_owner: isOwner, exp: Math.floor(expiresAt.getTime() / 1000), ...(opts.userId ? { user_id: opts.userId } : {}), ...(opts.quiet ? { start_video_off: true, start_audio_off: true } : {}) },
     }),
   });
   return token;
 }
 
+/** Quand l'équipe assiste à un cours : toujours visible, sous ce nom. */
+export const TEAM_NAME = "Équipe e-team";
+export const TEAM_USER = "equipe-e-team";
+
+/** Qui est dans chaque salle en ce moment (vide si Daily ne répond pas). */
+export async function inRoomNow(): Promise<Record<string, string[]>> {
+  if (!dailyEnabled()) return {};
+  try {
+    const rooms = await call<Record<string, { userName?: string }[]>>("/presence");
+    return Object.fromEntries(Object.entries(rooms).map(([room, people]) => [room, people.map((p) => p.userName ?? "Quelqu'un")]));
+  } catch (err) {
+    console.error("[e-team] présence Daily :", err);
+    return {};
+  }
+}
+
 /** Durée réelle (minutes) pendant laquelle au moins 2 personnes étaient ensemble dans la salle. */
 export async function videoMinutes(roomName: string): Promise<number | null> {
-  const { data } = await call<{ data: { participants: { join_time: number; duration: number }[] }[] }>(
+  const { data } = await call<{ data: { participants: { user_id?: string | null; join_time: number; duration: number }[] }[] }>(
     `/meetings?room=${encodeURIComponent(roomName)}&limit=20`,
   );
   if (!data?.length) return null;
   // On mesure le chevauchement des présences (élève et Rav ensemble)
   const events: [number, number][] = [];
-  for (const m of data) for (const p of m.participants ?? []) events.push([p.join_time, +1], [p.join_time + p.duration, -1]);
+  // L'équipe qui assiste au cours ne compte pas
+  for (const m of data) for (const p of m.participants ?? []) if (p.user_id !== TEAM_USER) events.push([p.join_time, +1], [p.join_time + p.duration, -1]);
   events.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   let count = 0;
   let together = 0;

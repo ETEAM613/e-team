@@ -5,6 +5,7 @@ import { listPeople, PAGE_SIZE, PEOPLE_FILTERS, situationOf } from "@/lib/server
 import { requireAdmin } from "@/lib/server/auth";
 import { nowMs } from "@/lib/server/clock";
 import { btn, input } from "@/components/ui";
+import QuickPlan from "../QuickPlan";
 import { ago, Badge, Empty, PageTitle, shortDay, Tabs } from "../ui";
 
 export const metadata: Metadata = { title: "Personnes" };
@@ -61,6 +62,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                   </span>
                   <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
                 </Link>
+                {u.role === "eleve" && <div className="px-4 pb-4 sm:pl-[5.25rem]"><QuickPlan userId={u.id} name={u.first_name} /></div>}
               </li>
             );
           })}

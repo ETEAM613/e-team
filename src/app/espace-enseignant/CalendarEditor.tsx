@@ -28,6 +28,7 @@ export default function CalendarEditor({
   overrides: initialOverrides,
   booked,
   holy,
+  save = saveDayOverrides,
 }: {
   weeks: string[][];
   today: string;
@@ -35,11 +36,12 @@ export default function CalendarEditor({
   overrides: Record<string, number[]>;
   booked: Record<string, string>;
   holy: Record<string, string>;
+  save?: typeof saveDayOverrides;
 }) {
   const [week, setWeek] = useState(0);
   const [overrides, setOverrides] = useState<Record<string, number[] | null>>(initialOverrides);
   const [showNight, setShowNight] = useState(false);
-  const [state, action, pending] = useActionState(saveDayOverrides, undefined);
+  const [state, action, pending] = useActionState(save, undefined);
   const tpl = useMemo(() => new Set(template), [template]);
 
   const hoursFrom = (o: Record<string, number[] | null>, day: string): Set<number> => {

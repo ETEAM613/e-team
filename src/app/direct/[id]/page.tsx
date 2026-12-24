@@ -9,6 +9,7 @@ import { registerLive, unregisterLive } from "@/app/actions/live";
 import Avatar from "@/components/Avatar";
 import LocalTime from "@/components/LocalTime";
 import Unavailable from "@/components/Unavailable";
+import VideoTerms from "@/components/VideoTerms";
 import { btn } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Cours en direct" };
@@ -33,7 +34,8 @@ export default async function LivePage({
     );
 
   const { isTeacher, canJoin, open, finished } = liveFor(live, user);
-  const room = salle && user ? await enterLive(user, live) : null;
+  const entry = salle && user ? await enterLive(user, live) : null;
+  const room = entry === "terms" ? null : entry;
 
   return (
     <div className={`container-page py-10 ${room ? "max-w-6xl" : "max-w-3xl"}`}>
@@ -47,6 +49,7 @@ export default async function LivePage({
         </p>
       )}
 
+      {entry === "terms" && <VideoTerms path={`/direct/${live.id}`} />}
       {room && (
         <div className="mt-6 overflow-hidden rounded-[2rem] border border-line bg-ink">
           <iframe
@@ -88,7 +91,7 @@ export default async function LivePage({
               </div>
             ) : canJoin ? (
               open ? (
-                room ? null : dailyEnabled() ? (
+                entry ? null : dailyEnabled() ? (
                   <Link href={`/direct/${live.id}?salle=1`} className={`${btn.primary} !py-4 text-lg`}>
                     <Video className="h-5 w-5" /> {isTeacher ? "Lancer mon cours en direct" : "Rejoindre le cours"}
                   </Link>

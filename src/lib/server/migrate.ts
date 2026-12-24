@@ -593,6 +593,11 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
       ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
     ],
   },
+  {
+    // Case cochée avant la première vidéo : l'équipe peut assister aux cours
+    id: "025_accord_video",
+    sql: [`ALTER TABLE users ADD COLUMN video_terms_at DATETIME NULL`],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

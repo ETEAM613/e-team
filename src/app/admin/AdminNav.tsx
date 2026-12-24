@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BadgeCheck, BarChart3, CalendarDays, ChevronDown, CreditCard, FileText, Flag, HeartHandshake, House, Mail, PiggyBank, Radio, Smartphone, Star, Users, Video, type LucideIcon } from "lucide-react";
+import { BadgeCheck, BarChart3, CalendarDays, ChevronDown, CreditCard, Eye, FileText, Flag, Hash, HeartHandshake, House, Mail, PiggyBank, Radio, Smartphone, Star, Users, Video, type LucideIcon } from "lucide-react";
 
 type Todo = { waiting: number; teachers: number; lives: number; contacts: number; reports: number; failed: number };
 type Item = { href: string; label: string; Icon: LucideIcon; badge?: keyof Todo };
@@ -15,6 +15,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { href: "/admin", label: "Accueil", Icon: House },
       { href: "/admin/personnes", label: "Personnes", Icon: Users },
       { href: "/admin/parrainage", label: "Parrainage", Icon: HeartHandshake, badge: "waiting" },
+      { href: "/admin/en-ce-moment", label: "Cours en ce moment", Icon: Eye },
       { href: "/admin/cours", label: "Cours", Icon: CalendarDays },
       { href: "/admin/enseignants", label: "Enseignants", Icon: BadgeCheck, badge: "teachers" },
       { href: "/admin/direct", label: "Cours en direct", Icon: Radio, badge: "lives" },
@@ -25,6 +26,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { href: "/admin/paiements", label: "Paiements et dons", Icon: CreditCard, badge: "failed" },
       { href: "/admin/cagnottes", label: "Cagnottes", Icon: PiggyBank },
+      { href: "/admin/chiffres", label: "Chiffres de l'accueil", Icon: Hash },
       { href: "/admin/recus", label: "Reçus fiscaux", Icon: FileText },
     ],
   },

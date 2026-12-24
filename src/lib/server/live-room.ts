@@ -6,6 +6,7 @@ import { dailyEnabled, ensureRoom, meetingToken } from "./daily";
 import { execute } from "./db";
 import { getLive, LIVE_OPEN_BEFORE_MIN, type Live } from "./live";
 import { notify, siteUrl } from "./mail";
+import { videoTerms } from "./watch";
 
 // Suivre un cours en direct (collectif) : mêmes règles pour le site et pour l'application mobile.
 
@@ -48,10 +49,13 @@ export async function joinLive(user: CurrentUser, id: string): Promise<{ ok: tru
 
 export const leaveLive = (user: CurrentUser, id: string) => execute("DELETE FROM live_registrations WHERE live_id = ? AND user_id = ?", [id, user.id]);
 
-/** Salle vidéo du cours, ou null s'il n'est pas ouvert à cette personne maintenant. */
-export async function enterLive(user: CurrentUser, live: Live): Promise<{ url: string; token: string } | null> {
+/** Salle vidéo du cours, null s'il n'est pas ouvert à cette personne maintenant, « terms » si la case n'est pas encore cochée. */
+export async function enterLive(user: CurrentUser, live: Live): Promise<{ url: string; token: string } | "terms" | null> {
   const { isTeacher, visible, canJoin, open, end } = liveFor(live, user);
   if (!visible || !canJoin || !open || !dailyEnabled()) return null;
+  // L'administration regarde un cours depuis « Cours en ce moment », sous le nom de l'équipe
+  if (!isTeacher && !live.iAmRegistered) return null;
+  if (!(await videoTerms(user.id))) return "terms";
   const r = await ensureRoom(live.id, live.startsAt, live.durationMin, { prefix: "eteam-live", maxParticipants: 200 });
   if (!live.dailyRoom) await execute("UPDATE live_courses SET daily_room = ? WHERE id = ?", [r.name, live.id]);
   return { url: r.url, token: await meetingToken(r.name, `${user.firstName} ${user.lastName}`, isTeacher, new Date(end)) };

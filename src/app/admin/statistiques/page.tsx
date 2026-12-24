@@ -29,7 +29,7 @@ const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)} %` : "â
 
 function Card({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`rounded-[1.5rem] border border-line bg-white p-5 ${className}`}>
+    <section className={`min-w-0 rounded-[1.5rem] border border-line bg-white p-5 ${className}`}>
       <h2 className="text-lg font-extrabold">{title}</h2>
       <div className="mt-3">{children}</div>
     </section>

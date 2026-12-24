@@ -10,6 +10,7 @@ import { cancelLesson } from "@/app/actions/lessons";
 import Avatar from "@/components/Avatar";
 import LocalTime from "@/components/LocalTime";
 import Unavailable from "@/components/Unavailable";
+import VideoTerms from "@/components/VideoTerms";
 import { nowMs } from "@/lib/server/clock";
 import { btn } from "@/components/ui";
 import StartPanel from "./StartPanel";
@@ -60,10 +61,11 @@ export default async function LessonPage({
   }
 
   // Salle vidéo intégrée
-  let room: { url: string; token: string } | null = null;
+  let entry: Awaited<ReturnType<typeof enterRoom>> | null = null;
   if (salle && open && participant && dailyEnabled()) {
-    room = await enterRoom(l, user);
+    entry = await enterRoom(l, user);
   }
+  const room = entry === "terms" ? null : entry;
 
   const state = lessonState(l, now);
   const hasFeedback = l.iAmStudent ? await hasReview(l.id) : true;
@@ -79,6 +81,7 @@ export default async function LessonPage({
         </p>
       )}
 
+      {entry === "terms" && <VideoTerms path={`/cours/${l.id}`} />}
       {room && (
         <div className="mb-6 overflow-hidden rounded-[2rem] border border-line bg-ink">
           <iframe
@@ -124,7 +127,7 @@ export default async function LessonPage({
           ) : (
             <>
               {/* Démarrer */}
-              {open && participant && !myOutcome && !room && (
+              {open && participant && !myOutcome && !entry && (
                 <div className="rounded-2xl bg-brand-50 p-5">
                   {l.iAmTeacher && l.mode && l.mode !== "video" ? (
                     <p className="font-bold text-brand-700">

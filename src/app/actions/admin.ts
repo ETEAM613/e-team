@@ -5,7 +5,10 @@ import { sendPasswordReset } from "@/lib/server/accounts";
 import { requireAdmin } from "@/lib/server/auth";
 import { book, cancel } from "@/lib/server/booking";
 import { execute, query } from "@/lib/server/db";
+import { saveExtraFigures } from "@/lib/server/figures";
 import { freeSlots } from "@/lib/server/lessons";
+import { saveDays, saveWeek } from "@/lib/server/agenda";
+import { saveTeacher, teacherForm } from "@/lib/server/teacher-profile";
 import { sendMail } from "@/lib/server/mail";
 import { logAdmin, setPlan } from "@/lib/server/plan";
 import { normalizeTz } from "@/lib/time";
@@ -30,6 +33,7 @@ export async function savePlan(userId: string, _: FormState, f: FormData): Promi
     hours: Number(text(f, "hours").replace(",", ".")),
     maxMin: Number(text(f, "max")),
     until: text(f, "until"),
+    tier: Number(text(f, "tier")),
     tell: f.get("tell") === "on",
   });
   if ("code" in r) return { error: r.error, field: r.field };
@@ -157,5 +161,91 @@ export async function setLessonOutcome(lessonId: string, outcome: "done" | "stud
   );
   const [l] = await query<{ student_id: string }>("SELECT student_id FROM lessons WHERE id = ?", [lessonId]);
   if (r.affectedRows && l) await logAdmin(admin.id, l.student_id, `Cours passé : ${label}`);
+  refresh();
+}
+
+/** Réglage rapide depuis une liste : « quota:1:week », « sponsor:2 », « free », « waiting »… */
+export async function quickPlan(userId: string, value: string, tell: boolean): Promise<FormState> {
+  const admin = await requireAdmin();
+  const [kind, n = "", period = ""] = String(value).split(":");
+  const r = await setPlan(admin.id, userId, { kind, count: Number(n), period, hours: NaN, maxMin: 0, until: "", tier: Number(n), tell: tell === true });
+  if ("code" in r) return { error: r.error };
+  refresh();
+  return { ok: r.label };
+}
+
+/* ---------- Chiffres de l'accueil ---------- */
+
+export async function saveFigures(_: FormState, f: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const n = { hours: Math.round(Number(text(f, "hours"))), waiting: Math.round(Number(text(f, "waiting"))) };
+  for (const k of ["hours", "waiting"] as const) if (!(n[k] >= 0 && n[k] <= 1_000_000)) return { error: "Indiquez un nombre, à partir de 0.", field: k };
+  await saveExtraFigures(n);
+  await logAdmin(admin.id, null, `Chiffres de l'accueil : ${n.hours} h et ${n.waiting} élèves ajoutés`);
+  refresh();
+  return { ok: "C'est enregistré." };
+}
+
+/* ---------- Enseignant : l'équipe modifie sa fiche et ses horaires à sa place ---------- */
+
+async function teacherUser(userId: string) {
+  const u = await target(userId);
+  return u?.role === "enseignant" ? { id: u.id, email: u.email, firstName: u.first_name, lastName: u.last_name, gender: u.gender, role: u.role, timezone: u.timezone, isTest: !!u.is_test } : null;
+}
+const NOT_TEACHER = { error: "Ce compte n'est pas un compte enseignant." };
+
+/** Une seule ligne d'historique pour une suite de clics. */
+async function logOnce(adminId: string, userId: string, what: string) {
+  const [same] = await query<{ id: string }>("SELECT id FROM admin_log WHERE admin_id = ? AND user_id = ? AND text = ? AND created_at > CURRENT_TIMESTAMP() - INTERVAL 30 MINUTE LIMIT 1", [adminId, userId, what]);
+  if (!same) await logAdmin(adminId, userId, what);
+}
+
+export async function saveTeacherFor(userId: string, _: FormState, f: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const u = await teacherUser(userId);
+  if (!u) return NOT_TEACHER;
+  const r = await saveTeacher(u, teacherForm(f));
+  if ("code" in r) {
+    if (r.kept) refresh();
+    return { error: r.kept ? `${r.error} Le reste est enregistré.` : r.error, field: r.field };
+  }
+  await logOnce(admin.id, userId, "Profil enseignant modifié par l'équipe");
+  refresh();
+  return { ok: "Profil enregistré." };
+}
+
+export async function saveTeacherWeek(userId: string, _: FormState, f: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const u = await teacherUser(userId);
+  if (!u) return NOT_TEACHER;
+  const r = await saveWeek(u, f.getAll("slot").map(String));
+  if ("code" in r) return { error: r.error };
+  await logOnce(admin.id, userId, "Horaires modifiés par l'équipe");
+  revalidatePath("/espace-enseignant");
+  return { ok: `Horaires enregistrés : ${r.count} heure${r.count > 1 ? "s" : ""} par semaine.` };
+}
+
+export async function saveTeacherDays(userId: string, _: FormState, f: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const u = await teacherUser(userId);
+  if (!u) return NOT_TEACHER;
+  let changes: unknown = null;
+  try {
+    changes = JSON.parse(String(f.get("days") ?? "{}"));
+  } catch {}
+  const r = await saveDays(u, changes);
+  if ("code" in r) return { error: r.error };
+  if (r.count) await logOnce(admin.id, userId, "Horaires modifiés par l'équipe");
+  revalidatePath("/espace-enseignant");
+  return { ok: "Calendrier enregistré." };
+}
+
+/** Met un enseignant dans les cours SOS, ou l'en retire. */
+export async function setTeacherSos(userId: string, on: boolean) {
+  const admin = await requireAdmin();
+  if (!(await teacherUser(userId))) return;
+  await execute("UPDATE teacher_profiles SET available_now = ? WHERE user_id = ?", [on ? 1 : 0, userId]);
+  await execute("UPDATE users SET sos_opt_in = ? WHERE id = ?", [on ? 1 : 0, userId]);
+  await logAdmin(admin.id, userId, on ? "Ajouté aux cours SOS" : "Retiré des cours SOS");
   refresh();
 }

@@ -22,10 +22,10 @@ const DAYS = [
 
 const hh = (h: number) => `${String(h).padStart(2, "0")}h`;
 
-export default function AvailabilityEditor({ initial, timezone }: { initial: string[]; timezone: string }) {
+export default function AvailabilityEditor({ initial, timezone, save = saveAvailability }: { initial: string[]; timezone: string; save?: typeof saveAvailability }) {
   const [cells, setCells] = useState<Set<string>>(new Set(initial));
   const [showNight, setShowNight] = useState(initial.some((c) => Number(c.split("-")[1]) < 6));
-  const [state, action, pending] = useActionState(saveAvailability, undefined);
+  const [state, action, pending] = useActionState(save, undefined);
 
   // Chaque clic s'enregistre tout seul
   useAutoSave([...cells].sort().join(), () => {

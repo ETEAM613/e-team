@@ -77,8 +77,10 @@ export default function VideoRoom({ room, title, quiet, onLeave }: VideoRoomProp
 
   const me = people.find((p) => p.local);
   const others = people.filter((p) => !p.local);
+  // L'équipe qui assiste au cours reste visible, mais ne prend jamais la place de l'enseignant ou de l'élève
+  const isTeam = (p: DailyParticipant) => p.user_id === "equipe-e-team";
   const sharing = others.find((p) => track(p, "screenVideo"));
-  const main = sharing ?? others.find((p) => p.owner) ?? others[0];
+  const main = sharing ?? others.find((p) => p.owner && !isTeam(p)) ?? others.find((p) => !isTeam(p)) ?? others[0];
   const rest = others.filter((p) => p !== main).slice(0, MAX_SMALL);
 
   if (phase === "error")

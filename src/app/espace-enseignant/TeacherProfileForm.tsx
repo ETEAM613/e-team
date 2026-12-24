@@ -46,8 +46,8 @@ function Checks({ name, options, selected }: { name: string; options: { value: s
 
 const asOptions = (list: readonly string[]) => list.map((v) => ({ value: v, label: v }));
 
-export default function TeacherProfileForm({ initial, gender, status }: { initial: Initial; gender: Gender; status: "draft" | "pending" | "approved" | "rejected" }) {
-  const [state, action, pending] = useActionState(saveTeacherProfile, undefined);
+export default function TeacherProfileForm({ initial, gender, status, save }: { /** Donné par l'administration : elle enregistre avec le bouton, pas toute seule. */ save?: typeof saveTeacherProfile; initial: Initial; gender: Gender; status: "draft" | "pending" | "approved" | "rejected" }) {
+  const [state, action, pending] = useActionState(save ?? saveTeacherProfile, undefined);
   const [name, setName] = useState(initial.name);
   const [photo, setPhoto] = useState(initial.photo);
   const [bio, setBio] = useState(initial.bio);
@@ -66,17 +66,17 @@ export default function TeacherProfileForm({ initial, gender, status }: { initia
       ref={formRef}
       noValidate
       action={(data) => auto.settle().then(() => startTransition(() => action(data)))}
-      onChange={(e) => auto.changed(e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && ["text", "tel"].includes(e.target.type)))}
-      onBlur={auto.left}
+      onChange={(e) => !save && auto.changed(e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && ["text", "tel"].includes(e.target.type)))}
+      onBlur={save ? undefined : auto.left}
       invalid={state?.field} message={state?.error}
       className="mt-8 space-y-6 rounded-[2rem] border border-line bg-white p-6 sm:p-8"
     >
-      <SaveBadge state={auto.state} live={live} />
+      {!save && <SaveBadge state={auto.state} live={live} />}
       <PhotoInput
         value={photo}
         onChange={(v) => {
           setPhoto(v);
-          auto.changed(false);
+          if (!save) auto.changed(false);
         }}
       />
 

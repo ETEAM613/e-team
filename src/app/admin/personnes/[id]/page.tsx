@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { BarChart3, ChevronLeft, KeyRound, Mail, MessageCircle, Phone } from "lucide-react";
 import { setUserStatus } from "@/app/actions/account";
-import { sendResetLink } from "@/app/actions/admin";
+import { sendResetLink, setTeacherSos } from "@/app/actions/admin";
 import { declineRequest } from "@/app/actions/engagement";
 import { adminChargeNow, adminRetry } from "@/app/actions/payments";
 import Avatar from "@/components/Avatar";
@@ -107,6 +107,9 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
       <Tabs current={tab} tabs={tabs.map((t) => ({ ...t, href: `/admin/personnes/${p.id}?onglet=${t.id}` }))} />
       {tab === "formule" && <PlanTab p={p} />}
       {tab === "profil" && teacher && <TeacherTab row={teacher} />}
+      {p.role === "enseignant" && !teacher && (
+        <Panel title="Pas encore de profil enseignant"><Link href={`/admin/personnes/${p.id}/enseignant`} className={`${smallBtn} bg-ink text-white`}>Remplir son profil</Link></Panel>
+      )}
       {tab === "cours" && <LessonsTab p={p} teacher={teacher} now={now} />}
       {tab === "infos" && (
         <>
@@ -176,8 +179,8 @@ async function PlanTab({ p }: { p: P }) {
           )}
         </Panel>
       )}
-      <Panel title="Régler ses cours" text="Vous pouvez changer à tout moment.">
-        <PlanForm userId={p.id} plan={plan} sponsor={p.engagement === "sponsor"} waiting={p.engagement === "waiting"} />
+      <Panel title="Régler sa situation" text="Même si la personne n'a rien demandé. Vous pouvez changer, enlever ou remettre à tout moment.">
+        <PlanForm userId={p.id} plan={plan} engagement={p.engagement} tier={p.sponsor_tier} />
       </Panel>
       <Panel title="Ses versements"><DonationList donations={donations} who={false} /></Panel>
     </>
@@ -204,9 +207,13 @@ async function TeacherTab({ row }: { row: TeacherRow }) {
           <Fact label="Enseigne à">{[t.accepts.includes("homme") && "hommes", t.accepts.includes("femme") && "femmes", t.accepts.includes("garcon") && "garçons", t.accepts.includes("fille") && "filles"].filter(Boolean).join(", ") || "—"}</Fact>
           <Fact label="Lieu de vie">{[row.country, TIMEZONES.find((z) => z.value === row.timezone)?.label].filter(Boolean).join(" · ") || "—"}</Fact>
           <Fact label="Téléphone (jamais public)">{row.phone || "—"}</Fact>
-          <Fact label="Disponible pour un cours SOS">{row.available_now ? "Oui, en ce moment" : "Non"}</Fact>
+          <Fact label="Disponible pour un cours SOS">{row.available_now ? "Oui" : "Non"}</Fact>
         </div>
         {row.admin_note && <p className="mt-3 rounded-2xl bg-rose-50 p-4 text-sm text-rose-800">Motif envoyé : {row.admin_note}</p>}
+        <div className="mt-5 flex flex-wrap gap-2">
+          {row.user_id && <Link href={`/admin/personnes/${row.user_id}/enseignant`} className={`${smallBtn} bg-ink text-white`}>Modifier son profil et ses horaires</Link>}
+          {row.user_id && <form action={setTeacherSos.bind(null, row.user_id, !row.available_now)}><button className={`${smallBtn} border border-line hover:border-ink`}>{row.available_now ? "Retirer des cours SOS" : "Mettre dans les cours SOS"}</button></form>}
+        </div>
         <div className="mt-5 border-t border-line pt-5">
           {row.status === "draft" ? <p className="text-sm text-muted">Le profil n&apos;est pas terminé : il ne peut pas encore être mis en ligne.</p> : <TeacherReview profileId={row.id} status={row.status} />}
         </div>
