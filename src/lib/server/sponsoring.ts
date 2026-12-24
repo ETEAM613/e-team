@@ -58,6 +58,8 @@ export async function askSponsorship(user: CurrentUser, p: { situation: string; 
   const phone = p.phone.replace(/[^\d+ ]/g, "").slice(0, 25);
   if (!SITUATIONS.some((s) => s.value === p.situation)) return { code: "situation", error: "Indiquez votre situation.", field: "situation" };
   if (message.length < 20) return { code: "situation_text", error: "Expliquez votre situation en quelques mots (20 caractères minimum).", field: "message" };
+  // L'équipe appelle chaque personne qui demande un parrainage
+  if (phone.replace(/\D/g, "").length < 8) return { code: "situation_phone", error: "Indiquez votre numéro de téléphone : l'équipe vous appelle pour votre demande.", field: "phone" };
   await execute("UPDATE users SET engagement = 'waiting', sponsor_request = ?, engagement_at = COALESCE(engagement_at, UTC_TIMESTAMP()) WHERE id = ?", [
     JSON.stringify({ situation: p.situation, message, phone, at: new Date().toISOString() }),
     user.id,
@@ -65,7 +67,7 @@ export async function askSponsorship(user: CurrentUser, p: { situation: string; 
   await notify(
     adminEmails(),
     "Nouvelle demande de parrainage",
-    `${user.firstName} ${user.lastName} (${user.email}) demande à être parrainé(e).\n\nSituation : ${p.situation}\n« ${message} »\n${phone ? `Téléphone : ${phone}\n` : ""}\nÀ traiter ici :\n${siteUrl()}/admin/parrainage`,
+    `${user.firstName} ${user.lastName} (${user.email}) demande à être parrainé(e).\n\nSituation : ${p.situation}\n« ${message} »\nTéléphone : ${phone}\n\nÀ traiter ici :\n${siteUrl()}/admin/parrainage`,
   );
   await trackAction("Demande de parrainage", user.id);
   return { ok: true };

@@ -20,6 +20,9 @@ export async function register() {
     // Application mobile : rappel un quart d'heure avant chaque cours
     const { sendLessonReminders } = await import("./lib/server/push");
     setInterval(() => sendLessonReminders().catch((err) => console.error("[e-team] rappels de cours :", err)), 60_000);
+    // Messagerie : un e-mail pour les messages restés fermés
+    const { sendUnreadMails } = await import("./lib/server/message-mails");
+    setInterval(() => sendUnreadMails().catch((err) => console.error("[e-team] e-mails de messagerie :", err)), 20_000);
     // Statistiques : effacement automatique des données de plus de 13 mois (une fois par jour)
     const { purgeOldAnalytics } = await import("./lib/server/analytics");
     const purge = () => purgeOldAnalytics().catch((err) => console.error("[e-team] statistiques :", err));

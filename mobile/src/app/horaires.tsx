@@ -4,9 +4,13 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Header from "@/components/Header";
 import Loading from "@/components/Loading";
+import SaveBadge from "@/components/SaveBadge";
 import { Alert, Button, Card, Chip, LinkText, T, wrap } from "@/components/ui";
 import { C } from "@/lib/theme";
+import { api } from "@/lib/api";
+import { useSession } from "@/lib/session";
 import { useApi } from "@/lib/useApi";
+import { useAutoSave } from "@/lib/useAutoSave";
 import { useSend } from "@/lib/useSend";
 import { BANDS, hh, hoursOfBand, NIGHT, toggleHour, WEEKDAYS, weekHours, type Agenda } from "@/lib/week";
 
@@ -27,8 +31,16 @@ function Week({ initial, place }: { initial: string[]; place: string }) {
   const [day, setDay] = useState(0);
   const [night, setNight] = useState(false);
   const { send, busy, error } = useSend();
+  const { token } = useSession();
+  const slots = days.flatMap((x, w) => x.map((h) => `${w}-${h}`));
+  // Chaque appui s'enregistre tout seul
+  const auto = useAutoSave(() => api("agenda/semaine", { token, body: { slots } }));
+  const change = (to: (all: number[][]) => number[][]) => {
+    setDays(to);
+    auto.changed();
+  };
   const hours = days[day];
-  const set = (v: number[]) => setDays((all) => all.map((x, w) => (w === day ? v : x)));
+  const set = (v: number[]) => change((all) => all.map((x, w) => (w === day ? v : x)));
   const total = days.reduce((n, x) => n + x.length, 0);
   const bands = BANDS.filter((b) => b !== NIGHT || night || hours.some((h) => h < NIGHT.to));
   return (
@@ -55,16 +67,17 @@ function Week({ initial, place }: { initial: string[]; place: string }) {
             );
           })}
           {bands.includes(NIGHT) ? null : <LinkText label="Afficher la nuit" onPress={() => setNight(true)} />}
-          {hours.length && day < 5 ? <Button small kind="soft" label="Mettre ces heures du dimanche au jeudi" onPress={() => setDays((all) => all.map((x, w) => (w < 5 ? hours : x)))} /> : null}
+          {hours.length && day < 5 ? <Button small kind="soft" label="Mettre ces heures du dimanche au jeudi" onPress={() => change((all) => all.map((x, w) => (w < 5 ? hours : x)))} /> : null}
         </Card>
       </ScrollView>
       <View style={{ paddingHorizontal: 18, paddingTop: 12, paddingBottom: inset.bottom + 12, gap: 10, backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.line }}>
-        {error ? <Alert>{error}</Alert> : null}
+        {error ? <Alert>{error}</Alert> : <SaveBadge state={auto.state} idle="Tout s'enregistre tout seul." />}
         <Button
           label={`Enregistrer · ${total} h par semaine`}
           busy={busy}
           onPress={async () => {
-            if (await send("agenda/semaine", { slots: days.flatMap((x, w) => x.map((h) => `${w}-${h}`)) })) router.back();
+            await auto.settle();
+            if (await send("agenda/semaine", { slots })) router.back();
           }}
         />
       </View>

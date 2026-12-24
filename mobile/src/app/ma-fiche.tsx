@@ -1,15 +1,18 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { Check } from "lucide-react-native";
 import Loading from "@/components/Loading";
 import Page from "@/components/Page";
 import PhotoField from "@/components/PhotoField";
+import SaveBadge from "@/components/SaveBadge";
 import SubjectPicker, { type Catalog } from "@/components/SubjectPicker";
 import { Alert, Button, Card, Choice, Done, Field, Pick, PickMany, T } from "@/components/ui";
 import { useSession } from "@/lib/session";
 import { C } from "@/lib/theme";
+import { api } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
+import { useAutoSave } from "@/lib/useAutoSave";
 import { useSend } from "@/lib/useSend";
 
 type Option = { value: string; label: string };
@@ -26,12 +29,12 @@ type Sheet = {
 };
 
 const STATUS = {
-  draft: ["Pas encore envoyée", "Remplis ta fiche, puis envoie-la à l'équipe."],
+  draft: ["Pas encore envoyée", "Remplis ta fiche à ton rythme : tout s'enregistre tout seul. Quand elle est prête, envoie-la à l'équipe."],
   pending: ["En cours de vérification", "L'équipe regarde ta fiche. Tu seras prévenu par e-mail."],
   approved: ["Ta fiche est en ligne", "Les élèves peuvent la voir."],
   rejected: ["À corriger", "Change ce qu'il faut, puis renvoie ta fiche."],
 } as const;
-const SAVED = { updated: "C'est enregistré.", sent: "Ta fiche est envoyée. L'équipe la vérifie avant de la mettre en ligne.", draft: "Ton brouillon est enregistré." };
+const SAVED = { updated: "C'est enregistré.", sent: "Ta fiche est envoyée. L'équipe la vérifie avant de la mettre en ligne.", draft: "C'est enregistré. Tu peux finir plus tard." };
 const asOptions = (list: string[]) => list.map((v) => ({ value: v, label: v }));
 
 /** Fiche de l'enseignant : ce que les élèves voient, et son état. */
@@ -51,28 +54,41 @@ function Step({ done, label, action }: { done: boolean; label: string; action?: 
 }
 
 function Form({ s, reload }: { s: Sheet; reload: () => Promise<void> }) {
-  const { refresh } = useSession();
+  const { token, refresh } = useSession();
   const [f, setF] = useState(s.profile);
   const [done, setDone] = useState("");
   const [sending, setSending] = useState<"submit" | "draft" | null>(null);
   const { send, busy, error } = useSend();
-  const set = (part: Partial<Profile>) => {
-    setDone("");
-    setF((x) => ({ ...x, ...part }));
-  };
   const online = s.status === "approved";
+  // En ligne ou en vérification : un texte à moitié écrit ne doit pas partir
+  const live = online || s.status === "pending";
+  const savedPhoto = useRef(s.profile.photo);
   const missing = Math.max(0, s.minBio - f.bio.trim().length);
   // Les matières pour enfants n'apparaissent que si l'enseignant en prend
   const catalogs = s.choices.catalogs.filter((c) => c.id !== "enfant" || f.kids);
 
+  const visible = new Set(catalogs.flatMap((c) => c.subjects.map((x) => x.id)));
+  // La photo ne repart que si elle a changé
+  const body = () => ({ ...f, subjects: f.subjects.filter((t) => visible.has(t.split("|")[0])), photo: f.photo === savedPhoto.current ? "" : f.photo });
+
+  const auto = useAutoSave(async () => {
+    await api("ma-fiche", { token, body: { ...body(), auto: true } });
+    savedPhoto.current = f.photo;
+  }, live);
+  const set = (part: Partial<Profile>, typing = false) => {
+    setDone("");
+    setF((x) => ({ ...x, ...part }));
+    auto.changed(typing);
+  };
+
   const save = async (submit: boolean) => {
     setDone("");
     setSending(submit ? "submit" : "draft");
-    const visible = new Set(catalogs.flatMap((c) => c.subjects.map((x) => x.id)));
-    // La photo ne repart que si elle a changé
-    const r = await send<{ state: keyof typeof SAVED }>("ma-fiche", { ...f, subjects: f.subjects.filter((t) => visible.has(t.split("|")[0])), photo: f.photo === s.profile.photo ? "" : f.photo, submit });
+    await auto.settle();
+    const r = await send<{ state: keyof typeof SAVED }>("ma-fiche", { ...body(), submit });
     setSending(null);
     if (!r) return;
+    savedPhoto.current = f.photo;
     setDone(SAVED[r.state]);
     await reload();
     refresh();
@@ -97,9 +113,9 @@ function Form({ s, reload }: { s: Sheet; reload: () => Promise<void> }) {
 
       <Card style={{ gap: 18 }}>
         <PhotoField value={f.photo} onChange={(photo) => set({ photo })} hint="Visage de face et bien visible, tenue correcte." />
-        <Field label="Prénom et nom" value={f.name} onChangeText={(name) => set({ name })} maxLength={120} autoCapitalize="words" hint={s.gender === "homme" ? "« Rav » est ajouté devant." : undefined} />
+        <Field label="Prénom et nom" value={f.name} onChangeText={(name) => set({ name }, true)} onBlur={auto.left} maxLength={120} autoCapitalize="words" hint={s.gender === "homme" ? "« Rav » est ajouté devant." : undefined} />
         <View style={{ gap: 8 }}>
-          <Field label="Ta présentation" value={f.bio} onChangeText={(bio) => set({ bio })} multiline maxLength={3000} placeholder="Je suis… Je propose… Avec moi, l'élève…" />
+          <Field label="Ta présentation" value={f.bio} onChangeText={(bio) => set({ bio }, true)} onBlur={auto.left} multiline maxLength={3000} placeholder="Je suis… Je propose… Avec moi, l'élève…" />
           <T v="small">{missing ? `Encore ${missing} caractère${missing > 1 ? "s" : ""}. ` : ""}Les élèves la lisent pour te choisir : ton parcours, ce que tu proposes, ta façon d&apos;enseigner.</T>
         </View>
       </Card>
@@ -115,14 +131,15 @@ function Form({ s, reload }: { s: Sheet; reload: () => Promise<void> }) {
 
       <Card style={{ gap: 18 }}>
         <PickMany label="Comment fais-tu cours ?" value={f.callModes} onChange={(callModes) => set({ callModes })} options={s.choices.callModes} />
-        {f.callModes.some((m) => m !== "video") ? <Field label="Numéro WhatsApp ou téléphone" value={f.phone} onChangeText={(phone) => set({ phone })} keyboardType="phone-pad" maxLength={20} placeholder="+33612345678" hint="Avec l'indicatif du pays. L'élève le voit seulement au moment du cours." /> : null}
+        {f.callModes.some((m) => m !== "video") ? <Field label="Numéro WhatsApp ou téléphone" value={f.phone} onChangeText={(phone) => set({ phone }, true)} onBlur={auto.left} keyboardType="phone-pad" maxLength={20} placeholder="+33612345678" hint="Avec l'indicatif du pays. L'élève le voit seulement au moment du cours." /> : null}
         <Pick label="Pays où j'habite" hint="Pour tes horaires, Chabbat et les fêtes. Jamais affiché." value={f.timezone} onChange={(timezone) => set({ timezone })} options={s.choices.countries} />
       </Card>
 
       {error ? <Alert>{error}</Alert> : null}
+      {done || error ? null : <SaveBadge state={auto.state} idle={live ? "Tes changements s'enregistrent tout seuls." : "Tout s'enregistre tout seul : tu peux finir plus tard."} />}
       {done ? <Done>{done}</Done> : null}
-      <Button label={online ? "Enregistrer" : "Envoyer à l'équipe"} busy={busy && sending === "submit"} disabled={busy && sending === "draft"} onPress={() => save(true)} />
-      {online ? null : <Button kind="soft" label="Enregistrer le brouillon" busy={busy && sending === "draft"} disabled={busy && sending === "submit"} onPress={() => save(false)} />}
+      <Button label={live ? "Enregistrer" : "Envoyer à l'équipe"} busy={busy && sending === "submit"} disabled={busy && sending === "draft"} onPress={() => save(true)} />
+      {live ? null : <Button kind="soft" label="Enregistrer et finir plus tard" busy={busy && sending === "draft"} disabled={busy && sending === "submit"} onPress={() => save(false)} />}
     </>
   );
 }

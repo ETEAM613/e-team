@@ -8,7 +8,7 @@ export const OPTIONS = options;
 export const GET = withUser(async (user) => {
   const list = await listConversations(user);
   return json({
-    conversations: list.map((c) => ({ id: c.id, name: c.otherName, teacherSlug: (c.iAmStudent && c.teacherSlug) || null, last: c.lastBody?.slice(0, 120) ?? "", lastAt: c.lastAt.toISOString(), unread: c.unread })),
+    conversations: list.map((c) => ({ id: c.id, name: c.otherName, teacherSlug: (c.iAmStudent && c.teacherSlug) || null, last: c.lastBody?.slice(0, 120) ?? "", lastAt: c.lastAt.toISOString(), unread: c.unread, state: c.lastState })),
   });
 });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { useAutoSave } from "./autosave";
 import KeepForm from "@/components/KeepForm";
 import { CalendarClock } from "lucide-react";
 import { saveAvailability } from "@/app/actions/lessons";
@@ -25,6 +26,13 @@ export default function AvailabilityEditor({ initial, timezone }: { initial: str
   const [cells, setCells] = useState<Set<string>>(new Set(initial));
   const [showNight, setShowNight] = useState(initial.some((c) => Number(c.split("-")[1]) < 6));
   const [state, action, pending] = useActionState(saveAvailability, undefined);
+
+  // Chaque clic s'enregistre tout seul
+  useAutoSave([...cells].sort().join(), () => {
+    const data = new FormData();
+    cells.forEach((c) => data.append("slot", c));
+    action(data);
+  });
 
   const toggle = (key: string) =>
     setCells((prev) => {
@@ -56,7 +64,7 @@ export default function AvailabilityEditor({ initial, timezone }: { initial: str
           Heures de : {TIMEZONES.find((t) => t.value === timezone)?.label ?? timezone} <span className="font-normal text-muted">(modifiable dans « Mon profil »)</span>
         </p>
         <p className="flex-1 text-sm text-muted">
-          Cliquez sur les heures où vous êtes disponible chaque semaine. Les élèves les voient dans leur propre heure. Chabbat et les fêtes de votre pays (et de celui de l&apos;élève) sont bloqués automatiquement.
+          Cliquez sur les heures où vous êtes disponible chaque semaine : tout s&apos;enregistre tout seul. Les élèves les voient dans leur propre heure. Chabbat et les fêtes de votre pays (et de celui de l&apos;élève) sont bloqués automatiquement.
         </p>
       </div>
 

@@ -171,7 +171,7 @@ export default async function Home() {
               </span>
               <div className="text-sm">
                 <p className="font-bold">1 clic · rien à installer</p>
-                <p className="text-xs text-muted">1er cours offert par nos donateurs</p>
+                <p className="text-xs text-muted">Financé par des donateurs</p>
               </div>
             </div>
           </div>

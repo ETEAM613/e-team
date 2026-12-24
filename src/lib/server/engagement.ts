@@ -80,12 +80,12 @@ export async function sendChoiceEmailOnce(user: CurrentUser) {
   if (res.affectedRows !== 1) return;
   await notify(
     user.email,
-    "Votre premier cours a été offert par nos donateurs",
+    "Continuez à étudier sur e-team : parrainer ou être parrainé",
     `Bonjour ${user.firstName},
 
 Nous espérons que votre premier cours vous a plu !
 
-Ce cours vous a été offert grâce à de généreux donateurs, qui financent chaque mois des milliers d'heures d'étude de la Torah. e-team est une association : notre but est de rendre l'étude accessible à tous.
+Les cours sont financés par de généreux donateurs. e-team est une association : notre but est de rendre l'étude accessible à tous.
 
 Pour continuer, choisissez votre engagement :
 

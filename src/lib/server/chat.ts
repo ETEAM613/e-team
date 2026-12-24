@@ -63,24 +63,24 @@ export async function sendChat(user: CurrentUser, input: { conversationId: strin
   await execute("INSERT INTO messages (id, conversation_id, sender_id, body) VALUES (?, ?, ?, ?)", [randomUUID(), conversationId, user.id, body]);
   await execute("UPDATE conversations SET last_message_at = UTC_TIMESTAMP() WHERE id = ?", [conversationId]);
 
-  // Un seul e-mail (et une seule notification) tant que les messages précédents ne sont pas lus : on n'inonde personne.
-  if (recipientId && Number(pending) === 0) {
-    const [r] = await query<{ email: string; first_name: string; status: string }>("SELECT email, first_name, status FROM users WHERE id = ?", [recipientId]);
-    if (r && r.status === "active") {
-      push([recipientId], { title: `Nouveau message de ${user.firstName}`, body: "Ouvre l'application pour le lire.", path: `/messages/${conversationId}` });
-      await notify(
-        r.email,
-        `Nouveau message de ${user.firstName} sur e-team`,
-        `Bonjour ${r.first_name},\n\n${user.firstName} vous a écrit :\n\n« ${body.slice(0, 300)}${body.length > 300 ? "…" : ""} »\n\nRépondre :\n${siteUrl()}/messages?c=${conversationId}\n\nL'équipe e-team`,
-      );
-    }
+  // Une notification sur le téléphone pour le premier message non lu, sauf si la personne a la conversation sous les yeux.
+  // L'e-mail part plus tard, et seulement si le message n'a pas été ouvert (voir message-mails.ts).
+  if (recipientId && Number(pending) === 0 && !isWatching(recipientId, conversationId)) {
+    push([recipientId], { title: `Nouveau message de ${user.firstName}`, body: "Ouvre l'application pour le lire.", path: `/messages/${conversationId}` });
   }
   revalidatePath("/messages");
   return { id: conversationId };
 }
 
+// Qui regarde quelle conversation en ce moment (l'écran ouvert se recharge toutes les quelques secondes)
+const g = globalThis as unknown as { __eteamWatching?: Map<string, number> };
+const watching = (g.__eteamWatching ??= new Map());
+const isWatching = (userId: string, conversationId: string) => Date.now() - (watching.get(`${userId}:${conversationId}`) ?? 0) < 20_000;
+
 export async function markRead(user: CurrentUser, conversationId: string) {
-  await execute("UPDATE messages SET read_at = UTC_TIMESTAMP() WHERE conversation_id = ? AND sender_id <> ? AND read_at IS NULL", [conversationId, user.id]);
+  if (watching.size > 10_000) watching.clear();
+  watching.set(`${user.id}:${conversationId}`, Date.now());
+  await execute("UPDATE messages SET read_at = UTC_TIMESTAMP(), delivered_at = COALESCE(delivered_at, UTC_TIMESTAMP()) WHERE conversation_id = ? AND sender_id <> ? AND read_at IS NULL", [conversationId, user.id]);
 }
 
 /** L'autre personne d'une conversation dont on fait partie. */

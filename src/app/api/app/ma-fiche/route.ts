@@ -54,6 +54,7 @@ export const POST = withUser(async (user, request) => {
   if (typeof b.name !== "string") return json({ error: "La fiche n'a pas pu être envoyée. Essaie avec une autre photo." }, 400);
   const r = await saveTeacher(user, {
     submit: b.submit === true,
+    auto: b.auto === true,
     name: b.name,
     bio: str(b.bio),
     timezone: str(b.timezone),
@@ -65,5 +66,6 @@ export const POST = withUser(async (user, request) => {
     callModes: strs(b.callModes),
     phone: str(b.phone),
   });
-  return "code" in r ? json({ error: failText(r), field: r.field }, 400) : json(r);
+  if ("code" in r) return json({ error: `${failText(r)}${r.kept ? " Tout le reste est enregistré : tu peux finir plus tard." : ""}`, field: r.field, kept: !!r.kept }, 400);
+  return json(r);
 });

@@ -1,14 +1,15 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Baby, ChevronRight, HeartHandshake, Search, Zap } from "lucide-react-native";
+import { Baby, ChevronRight, Compass, HeartHandshake, Radio, Search, Zap } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Avatar from "@/components/Avatar";
 import { LiveCard } from "@/components/Lists";
 import Showcase from "@/components/Showcase";
 import TeacherCard from "@/components/TeacherCard";
+import Tile from "@/components/Tile";
 import { Alert, Button, Card, Chip, LinkText, T } from "@/components/ui";
 import { duration, hour, isToday, when } from "@/lib/dates";
 import { openPath } from "@/lib/links";
@@ -114,9 +115,21 @@ function StudentHome({ home }: { home: Home }) {
         <Button label="SOS" small kind="white" icon={<Zap color={C.sosDark} fill={C.sosDark} size={16} />} onPress={() => router.navigate("/sos")} />
       </LinearGradient>
 
+      <LinearGradient colors={["#0f8a7e", "#0369a1"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.sos}>
+        <View style={{ flex: 1 }}>
+          <T v="name" color={C.white}>Cours en direct</T>
+          <T v="small" color={C.white}>En groupe, 100 % gratuit</T>
+        </View>
+        <Button label="Voir" small kind="soft" icon={<Radio color={C.ink} size={16} />} onPress={() => router.push("/direct")} />
+      </LinearGradient>
+
       <View style={{ flexDirection: "row", gap: 12 }}>
-        <Space label="Enfants" text="Leurs cours" color="#fde68a" icon={<Baby color={C.ink} size={24} />} onPress={() => router.push("/enfants")} />
-        {home.user.gender === "femme" ? <Space label="Femmes" text="Entre femmes" color="#fbcfe8" icon={<HeartHandshake color={C.ink} size={24} />} onPress={() => router.push("/femmes")} /> : null}
+        <Tile label="Espace Enfants" text="Des bases solides" colors={["#fde68a", "#fdba74"]} dark Icon={Baby} onPress={() => router.push("/enfants")} />
+        {home.user.gender === "femme" ? (
+          <Tile label="Espace Femmes" text="Réservé aux femmes" colors={["#db2777", "#a21caf"]} Icon={HeartHandshake} onPress={() => router.push("/femmes")} />
+        ) : (
+          <Tile label="Tous nos Rabbanim" text="Par matière et par horaire" colors={["#5a33f0", "#3730a3"]} Icon={Compass} onPress={() => router.navigate("/trouver")} />
+        )}
       </View>
 
       <T v="h2" accessibilityRole="header" style={{ marginTop: 8 }}>Matières</T>
@@ -140,20 +153,8 @@ function StudentHome({ home }: { home: Home }) {
   );
 }
 
-function Space({ label, text, color, icon, onPress }: { label: string; text: string; color: string; icon: ReactNode; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [{ flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10, borderRadius: 22, padding: 16, backgroundColor: color }, pressed && { opacity: 0.8 }]}>
-      {icon}
-      <View style={{ flexShrink: 1 }}>
-        <T v="name">Espace {label}</T>
-        <T v="small" color={C.ink}>{text}</T>
-      </View>
-    </Pressable>
-  );
-}
-
 const STATUS = {
-  draft: ["Termine ton profil", "Ajoute ta photo, ta présentation et tes horaires pour être mis en ligne."],
+  draft: ["Termine ton profil", "Ajoute ta photo, ta présentation et tes horaires pour être mis en ligne. Tout s'enregistre tout seul : tu peux finir plus tard."],
   pending: ["Profil en cours de vérification", "L'équipe e-team regarde ton profil. Tu seras prévenu par e-mail."],
   rejected: ["Ton profil est à corriger", "Regarde le message de l'équipe dans ta fiche."],
 } as const;

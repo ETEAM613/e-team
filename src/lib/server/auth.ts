@@ -89,6 +89,18 @@ export async function destroySession() {
   (await cookies()).delete(COOKIE);
 }
 
+const g = globalThis as unknown as { __eteamSeen?: Map<string, number> };
+const lastSeen = (g.__eteamSeen ??= new Map());
+
+/** Retient quand la personne était là (au plus une écriture toutes les 25 s) : sert à ne pas envoyer d'e-mail à quelqu'un qui est en ligne. */
+function seen(userId: string) {
+  const now = Date.now();
+  if (now - (lastSeen.get(userId) ?? 0) < 25_000) return;
+  if (lastSeen.size > 10_000) lastSeen.clear();
+  lastSeen.set(userId, now);
+  void execute("UPDATE users SET last_seen_at = UTC_TIMESTAMP() WHERE id = ?", [userId]).catch(() => {});
+}
+
 /** Utilisateur connecté (ou null). Un compte suspendu est traité comme déconnecté. */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const token = await requestToken();
@@ -111,6 +123,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   );
   const u = rows[0];
   if (!u) return null;
+  seen(u.id);
   return { id: u.id, email: u.email, firstName: u.first_name, lastName: u.last_name, gender: u.gender, role: u.role, timezone: u.timezone, isTest: !!u.is_test };
 });
 

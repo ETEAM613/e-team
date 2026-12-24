@@ -84,7 +84,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <Header user={user ? { firstName: user.firstName, gender: user.gender, role: user.role, unread, sos } : null} />
         {eng?.block === "choice_required" && (
           <div className="bg-gradient-to-r from-brand-600 to-indigo-700 px-4 py-3 text-center text-sm font-semibold text-white">
-            Votre premier cours vous a été offert par nos donateurs 🙏 Pour continuer à réserver, choisissez votre engagement.{" "}
+            Pour continuer à réserver, choisissez : parrainer un élève, ou vous faire parrainer.{" "}
             <Link href="/mon-engagement" className="ml-1 inline-block rounded-full bg-white px-3 py-1 font-bold text-brand-700">Choisir</Link>
           </div>
         )}

@@ -1,5 +1,5 @@
 import "server-only";
-import { query } from "./db";
+import { execute, query } from "./db";
 import { migrate } from "./migrate";
 import { toTeacher, type TeacherRow } from "./teachers";
 import type { CurrentUser } from "./auth";
@@ -16,12 +16,18 @@ export type ConversationSummary = {
   lastAt: Date;
   unread: number;
   iAmStudent: boolean;
+  /** Où en est le dernier message, s'il est de moi. */
+  lastState: MessageState | null;
 };
+
+/** Envoyé ; reçu (l'autre personne est passée sur e-team depuis) ; vu (elle a ouvert la conversation). */
+export type MessageState = "sent" | "delivered" | "read";
+const stateOf = (m: { read_at: Date | null; delivered_at: Date | null }): MessageState => (m.read_at ? "read" : m.delivered_at ? "delivered" : "sent");
 
 /** Entre binômes : le prénom et l'initiale du nom. */
 const peerName = (first: string, last: string | null, gone: Date | null) => (gone ? "Compte supprimé" : `${first} ${last ? `${last[0].toUpperCase()}.` : ""}`.trim());
 
-export type ThreadMessage = { id: string; mine: boolean; body: string; createdAt: Date };
+export type ThreadMessage = { id: string; mine: boolean; body: string; createdAt: Date; state: MessageState };
 
 /**
  * Un élève peut écrire à un enseignant validé du même genre que lui.
@@ -45,6 +51,7 @@ export async function getTeacherRowBySlug(slug: string): Promise<TeacherRow | nu
 /** Conversations de l'utilisateur : côté élève, ou côté enseignant s'il a un profil. */
 export async function listConversations(user: CurrentUser): Promise<ConversationSummary[]> {
   await migrate();
+  await unreadCount(user.id); // les messages arrivés sont « reçus »
   const rows = await query<{
     id: string;
     student_id: string;
@@ -60,16 +67,20 @@ export async function listConversations(user: CurrentUser): Promise<Conversation
     slug: string | null;
     last_message_at: Date;
     last_body: string | null;
+    last_sender: string | null;
+    read_at: Date | null;
+    delivered_at: Date | null;
     unread: number;
   }>(
     `SELECT c.id, c.student_id, u.first_name AS student_first, u.last_name AS student_last, u.deleted_at AS student_gone,
             p.first_name AS peer_first, p.last_name AS peer_last, p.deleted_at AS peer_gone, t.display_name AS teacher_name, t.user_id AS teacher_user, t.gradient, t.slug, c.last_message_at,
-            (SELECT m.body FROM messages m WHERE m.conversation_id = c.id ORDER BY m.created_at DESC LIMIT 1) AS last_body,
+            l.body AS last_body, l.sender_id AS last_sender, l.read_at, l.delivered_at,
             (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id AND m.sender_id <> ? AND m.read_at IS NULL) AS unread
        FROM conversations c
        LEFT JOIN teacher_profiles t ON t.id = c.teacher_profile_id
        LEFT JOIN users p ON p.id = c.peer_id
        JOIN users u ON u.id = c.student_id
+       LEFT JOIN messages l ON l.id = (SELECT m.id FROM messages m WHERE m.conversation_id = c.id ORDER BY m.created_at DESC LIMIT 1)
       WHERE c.student_id = ? OR t.user_id = ? OR c.peer_id = ?
       ORDER BY c.last_message_at DESC`,
     [user.id, user.id, user.id, user.id],
@@ -87,6 +98,7 @@ export async function listConversations(user: CurrentUser): Promise<Conversation
       lastAt: new Date(r.last_message_at),
       unread: Number(r.unread),
       iAmStudent,
+      lastState: r.last_sender === user.id ? stateOf(r) : null,
     };
   });
 }
@@ -106,20 +118,21 @@ export async function getConversationForUser(user: CurrentUser, conversationId: 
 }
 
 export async function getThread(user: CurrentUser, conversationId: string): Promise<ThreadMessage[]> {
-  const rows = await query<{ id: string; sender_id: string; body: string; created_at: Date }>(
-    "SELECT id, sender_id, body, created_at FROM messages WHERE conversation_id = ? ORDER BY created_at",
+  const rows = await query<{ id: string; sender_id: string; body: string; created_at: Date; read_at: Date | null; delivered_at: Date | null }>(
+    "SELECT id, sender_id, body, created_at, read_at, delivered_at FROM messages WHERE conversation_id = ? ORDER BY created_at",
     [conversationId],
   );
-  return rows.map((m) => ({ id: m.id, mine: m.sender_id === user.id, body: m.body, createdAt: new Date(m.created_at) }));
+  return rows.map((m) => ({ id: m.id, mine: m.sender_id === user.id, body: m.body, createdAt: new Date(m.created_at), state: stateOf(m) }));
 }
 
+/** Messages non lus. La personne est là : ce qui vient d'arriver passe à « reçu ». */
 export async function unreadCount(userId: string): Promise<number> {
-  const [r] = await query<{ n: number }>(
-    `SELECT COUNT(*) AS n FROM messages m
+  const from = `messages m
        JOIN conversations c ON c.id = m.conversation_id
-       LEFT JOIN teacher_profiles t ON t.id = c.teacher_profile_id
-      WHERE (c.student_id = ? OR t.user_id = ? OR c.peer_id = ?) AND m.sender_id <> ? AND m.read_at IS NULL`,
-    [userId, userId, userId, userId],
-  );
+       LEFT JOIN teacher_profiles t ON t.id = c.teacher_profile_id`;
+  const mine = "(c.student_id = ? OR t.user_id = ? OR c.peer_id = ?) AND m.sender_id <> ? AND m.read_at IS NULL";
+  const me = [userId, userId, userId, userId];
+  const [r] = await query<{ n: number; fresh: number | null }>(`SELECT COUNT(*) AS n, SUM(m.delivered_at IS NULL) AS fresh FROM ${from} WHERE ${mine}`, me);
+  if (Number(r?.fresh ?? 0) > 0) await execute(`UPDATE ${from} SET m.delivered_at = UTC_TIMESTAMP() WHERE ${mine} AND m.delivered_at IS NULL`, me);
   return Number(r?.n ?? 0);
 }

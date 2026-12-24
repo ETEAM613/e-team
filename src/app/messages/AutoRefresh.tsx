@@ -3,14 +3,19 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-/** Recharge la conversation toutes les 8 secondes pour afficher les nouveaux messages. */
+/** Recharge la messagerie toutes les 6 secondes (et au retour sur la page) : nouveaux messages, « reçu » et « vu ». */
 export default function AutoRefresh() {
   const router = useRouter();
   useEffect(() => {
-    const id = setInterval(() => {
+    const refresh = () => {
       if (document.visibilityState === "visible") router.refresh();
-    }, 8000);
-    return () => clearInterval(id);
+    };
+    const id = setInterval(refresh, 6000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [router]);
   return null;
 }

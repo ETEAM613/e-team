@@ -15,6 +15,7 @@ import {
   type ThreadMessage,
 } from "@/lib/server/messages";
 import Avatar from "@/components/Avatar";
+import Ticks from "@/components/Ticks";
 import { btn } from "@/components/ui";
 import Composer from "./Composer";
 import ChatMenu from "./ChatMenu";
@@ -78,6 +79,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="container-page py-6 lg:py-8">
+      <AutoRefresh />
       <h1 className="text-3xl font-extrabold sm:text-4xl">Messagerie</h1>
       {/* Le bouton WhatsApp flottant cacherait le bouton « Envoyer » */}
       <style>{"[data-whatsapp-button]{display:none}"}</style>
@@ -116,7 +118,10 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                           <span className="shrink-0 text-[11px] text-muted">{timeFmt.format(cv.lastAt)}</span>
                         </span>
                         <span className="flex items-center justify-between gap-2">
-                          <span className={`truncate text-sm ${cv.unread ? "font-bold text-ink" : "text-muted"}`}>{cv.lastBody ?? "…"}</span>
+                          <span className={`flex min-w-0 items-center gap-1 text-sm ${cv.unread ? "font-bold text-ink" : "text-muted"}`}>
+                            {cv.lastState && <Ticks state={cv.lastState} />}
+                            <span className="truncate">{cv.lastBody ?? "…"}</span>
+                          </span>
                           {cv.unread > 0 && (
                             <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-brand-500 px-1.5 text-[11px] font-bold text-white">
                               {cv.unread}
@@ -175,7 +180,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                 <div className="space-y-2">
                   {selected.kind === "new" && (
                     <p className="mx-auto max-w-sm rounded-2xl bg-white p-4 text-center text-sm text-muted ring-1 ring-line">
-                      {selected.binome ? `Présentez-vous et proposez un moment : ${selected.name} est prévenu(e) par e-mail.` : "Présentez-vous et posez vos questions : l'enseignant est prévenu par e-mail."}
+                      {selected.binome ? `Présentez-vous et proposez un moment : si ${selected.name} n'est pas en ligne, un e-mail lui est envoyé.` : "Présentez-vous et posez vos questions : si l'enseignant n'est pas en ligne, un e-mail le prévient."}
                     </p>
                   )}
                   {selected.kind === "thread" &&
@@ -183,11 +188,14 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                       <div key={m.id} className={`flex ${m.mine ? "justify-end" : "justify-start"}`}>
                         <div
                           className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-[15px] leading-relaxed ${
-                            m.mine ? "rounded-br-md bg-brand-500 text-white" : "rounded-bl-md bg-white ring-1 ring-line"
+                            m.mine ? "rounded-br-md bg-brand-100 text-ink" : "rounded-bl-md bg-white ring-1 ring-line"
                           }`}
                         >
                           <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                          <p className={`mt-1 text-right text-[11px] ${m.mine ? "text-white/70" : "text-muted"}`}>{timeFmt.format(m.createdAt)}</p>
+                          <p className="mt-1 flex items-center justify-end gap-1 text-[11px] text-muted">
+                            {timeFmt.format(m.createdAt)}
+                            {m.mine && <Ticks state={m.state} />}
+                          </p>
                         </div>
                       </div>
                     ))}
@@ -201,7 +209,6 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
               ) : (
               <Composer key={selected.kind === "thread" ? selected.id : selected.slug} conversationId={selected.kind === "thread" ? selected.id : ""} teacher={selected.kind === "new" ? selected.slug : ""} binome={selected.kind === "new" ? selected.binome : ""} />
               )}
-              {selected.kind === "thread" && <AutoRefresh />}
             </ChatScreen>
           )}
       </div>

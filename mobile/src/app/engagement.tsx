@@ -57,7 +57,7 @@ export default function EngagementScreen() {
       ) : (
         <>
           {error ? <Alert>{error}</Alert> : null}
-          <T color={C.muted}>Ton premier cours t&apos;a été offert par des donateurs. Ensuite, tu choisis : faire étudier un autre élève, ou te faire parrainer.</T>
+          <T color={C.muted}>Les cours sont financés par des donateurs. Tu choisis : faire étudier un autre élève, ou te faire parrainer.</T>
           {data.sponsor ? <Sponsor e={data} s={data.sponsor} reload={reload} /> : null}
           {data.engagement === "waiting" ? <Done>Ta demande de parrainage est en cours d&apos;étude. L&apos;équipe te répond vite.</Done> : null}
           {data.sponsored ? (
@@ -203,7 +203,7 @@ function Choose({ e, reload }: { e: Engagement; reload: () => Promise<void> }) {
           <T>Tu es étudiant ou tu n&apos;as pas les moyens ? L&apos;équipe étudie ta demande en toute confidentialité et peut t&apos;offrir des heures d&apos;étude.</T>
           <Pick label="Ma situation" value={situation} onChange={setSituation} options={e.choices.situations} />
           <Field label="Quelques mots sur ta situation" value={message} onChangeText={setMessage} multiline maxLength={2000} />
-          <Field label="Téléphone (facultatif)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" maxLength={25} />
+          <Field label="Téléphone (obligatoire)" hint="L'équipe t'appelle pour ta demande." value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" maxLength={25} />
           {error ? <Alert>{error}</Alert> : null}
           {done ? <Done>{done}</Done> : null}
           <Button

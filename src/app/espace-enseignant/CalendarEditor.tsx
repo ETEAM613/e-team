@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
+import { useAutoSave } from "./autosave";
 import { Ban, CalendarDays, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { saveDayOverrides } from "@/app/actions/lessons";
 import KeepForm from "@/components/KeepForm";
@@ -78,6 +79,15 @@ export default function CalendarEditor({
     return out;
   }, [overrides, initialOverrides]);
 
+  // Chaque clic s'enregistre tout seul
+  const todo = JSON.stringify(dirty);
+  useAutoSave(todo, () => {
+    if (todo === "{}") return;
+    const data = new FormData();
+    data.set("days", todo);
+    action(data);
+  });
+
   const days = weeks[week];
   const bands = BANDS.filter((b) => b.key !== "nuit" || showNight);
   const changed = Object.keys(dirty).length;
@@ -154,7 +164,7 @@ export default function CalendarEditor({
 
       <FormError state={state} />
       <button disabled={pending || changed === 0} className={btn.primary}>
-        {pending ? "Enregistrement…" : changed ? `Enregistrer (${changed} jour${changed > 1 ? "s" : ""} modifié${changed > 1 ? "s" : ""})` : "Aucune modification"}
+        {pending ? "Enregistrement…" : changed ? `Enregistrer (${changed} jour${changed > 1 ? "s" : ""} modifié${changed > 1 ? "s" : ""})` : "Tout est enregistré"}
       </button>
     </KeepForm>
   );

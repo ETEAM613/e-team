@@ -63,8 +63,7 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
         <p className="text-sm font-bold uppercase tracking-[0.14em] text-brand-300">e-team · association</p>
         <h1 className="mt-3 text-4xl font-extrabold leading-tight sm:text-5xl">L&apos;étude de la Torah, offerte de l&apos;un à l&apos;autre</h1>
         <p className="mt-4 max-w-2xl text-lg text-white/80">
-          Chaque cours sur e-team est financé par de généreux donateurs, qui offrent des milliers d&apos;heures d&apos;étude. Votre premier cours vous a
-          été offert. À votre tour de faire étudier quelqu&apos;un : vous étudiez, et vous faites étudier. <strong className="text-white">Vous gagnez double.</strong>
+          Chaque cours sur e-team est financé par de généreux donateurs, qui offrent des milliers d&apos;heures d&apos;étude. À votre tour de faire étudier quelqu&apos;un : vous étudiez, et vous faites étudier. <strong className="text-white">Vous gagnez double.</strong>
         </p>
       </div>
 

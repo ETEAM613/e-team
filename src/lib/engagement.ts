@@ -68,7 +68,7 @@ export const BILLING_CYCLES: { value: BillingCycle; label: string; desc: string 
 ];
 
 export const BLOCK_MESSAGE: Record<Exclude<BookingBlock, null>, string> = {
-  choice_required: "Votre premier cours a été offert grâce à nos donateurs. Pour continuer à réserver, choisissez votre engagement.",
+  choice_required: "Pour continuer à réserver, choisissez : parrainer un élève, ou vous faire parrainer.",
   first_pending: "Votre premier cours est déjà réservé. Vous pourrez en réserver d'autres après l'avoir suivi.",
   waiting: "Votre demande de parrainage est en cours d'étude. Vous pourrez réserver dès que des heures vous seront attribuées.",
   no_hours: "Vous avez utilisé toutes les heures qui vous ont été attribuées. Contactez l'équipe pour en obtenir d'autres.",

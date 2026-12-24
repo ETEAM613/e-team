@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import { Lock, Sparkles } from "lucide-react";
 import KeepForm from "@/components/KeepForm";
 import Avatar from "@/components/Avatar";
@@ -9,6 +9,7 @@ import { CALL_MODES, LANGUAGES, type Gender } from "@/lib/data";
 import { TIMEZONES } from "@/lib/time";
 import SubjectPicker from "./SubjectPicker";
 import PhotoInput from "./PhotoInput";
+import { SaveBadge, useProfileAutoSave } from "./autosave";
 import FormError from "@/components/FormError";
 import { btn, input } from "@/components/ui";
 
@@ -45,20 +46,39 @@ function Checks({ name, options, selected }: { name: string; options: { value: s
 
 const asOptions = (list: readonly string[]) => list.map((v) => ({ value: v, label: v }));
 
-export default function TeacherProfileForm({ initial, gender, approved }: { initial: Initial; gender: Gender; approved: boolean }) {
+export default function TeacherProfileForm({ initial, gender, status }: { initial: Initial; gender: Gender; status: "draft" | "pending" | "approved" | "rejected" }) {
   const [state, action, pending] = useActionState(saveTeacherProfile, undefined);
   const [name, setName] = useState(initial.name);
   const [photo, setPhoto] = useState(initial.photo);
   const [bio, setBio] = useState(initial.bio);
   const [tz, setTz] = useState(initial.timezone);
+  const formRef = useRef<HTMLFormElement>(null);
+  // En ligne ou en vérification : un texte à moitié écrit ne doit pas partir, on attend la fin de la saisie
+  const live = status === "approved" || status === "pending";
+  const auto = useProfileAutoSave(formRef, initial.photo, live);
 
   const bare = name.trim().replace(/^(ha)?rav\.?\s+/i, "");
   const shown = bare ? (gender === "homme" ? `Rav ${bare}` : bare) : "Votre nom";
   const missing = Math.max(0, MIN_BIO - bio.trim().length);
 
   return (
-    <KeepForm action={action} invalid={state?.field} message={state?.error} className="mt-8 space-y-6 rounded-[2rem] border border-line bg-white p-6 sm:p-8">
-      <PhotoInput value={photo} onChange={setPhoto} />
+    <KeepForm
+      ref={formRef}
+      noValidate
+      action={(data) => auto.settle().then(() => startTransition(() => action(data)))}
+      onChange={(e) => auto.changed(e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && ["text", "tel"].includes(e.target.type)))}
+      onBlur={auto.left}
+      invalid={state?.field} message={state?.error}
+      className="mt-8 space-y-6 rounded-[2rem] border border-line bg-white p-6 sm:p-8"
+    >
+      <SaveBadge state={auto.state} live={live} />
+      <PhotoInput
+        value={photo}
+        onChange={(v) => {
+          setPhoto(v);
+          auto.changed(false);
+        }}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
@@ -150,12 +170,12 @@ export default function TeacherProfileForm({ initial, gender, approved }: { init
       <FormError state={state} />
 
       <div className="flex flex-wrap gap-3">
-        {approved ? (
+        {live ? (
           <button name="intent" value="submit" disabled={pending} className={btn.primary}>Enregistrer les modifications</button>
         ) : (
           <>
             <button name="intent" value="submit" disabled={pending} className={btn.primary}>Envoyer pour validation</button>
-            <button name="intent" value="draft" disabled={pending} formNoValidate className={btn.outline}>Enregistrer le brouillon</button>
+            <button name="intent" value="draft" disabled={pending} className={btn.outline}>Enregistrer et finir plus tard</button>
           </>
         )}
       </div>

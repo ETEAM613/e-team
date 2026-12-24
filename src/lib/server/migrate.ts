@@ -555,6 +555,16 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
         ADD CONSTRAINT fk_conv_peer FOREIGN KEY (peer_id) REFERENCES users(id) ON DELETE CASCADE`,
     ],
   },
+  {
+    // Messagerie : « envoyé, reçu, vu », et un e-mail seulement si le message n'est pas ouvert
+    id: "022_messages_vus",
+    sql: [
+      `ALTER TABLE messages ADD COLUMN delivered_at DATETIME NULL, ADD COLUMN mailed_at DATETIME NULL, ADD INDEX idx_a_prevenir (mailed_at, created_at)`,
+      `ALTER TABLE users ADD COLUMN last_seen_at DATETIME NULL`,
+      // Les messages déjà là ont eu leur e-mail avec l'ancienne règle
+      `UPDATE messages SET mailed_at = created_at, delivered_at = read_at`,
+    ],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

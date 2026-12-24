@@ -4,6 +4,7 @@ import { MessageCircle } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Avatar from "@/components/Avatar";
 import Loading from "@/components/Loading";
+import Ticks, { TICK_LABEL, type MessageState } from "@/components/Ticks";
 import { Alert, Button, T } from "@/components/ui";
 import { shortWhen } from "@/lib/dates";
 import { useSession } from "@/lib/session";
@@ -11,13 +12,13 @@ import { C, F } from "@/lib/theme";
 import { useApi } from "@/lib/useApi";
 import { usePoll } from "@/lib/usePoll";
 
-type Conversation = { id: string; name: string; teacherSlug: string | null; last: string; lastAt: string; unread: number };
+type Conversation = { id: string; name: string; teacherSlug: string | null; last: string; lastAt: string; unread: number; /** Où en est le dernier message, s'il est de moi. */ state?: MessageState | null };
 
 export default function Messages() {
   const inset = useSafeAreaInsets();
   const teacher = useSession().home?.user.role === "enseignant";
   const { data, error, reload } = useApi<{ conversations: Conversation[] }>("messages");
-  usePoll(reload, 20);
+  usePoll(reload, 10);
   return (
     <FlatList
       style={{ backgroundColor: C.surface }}
@@ -33,7 +34,7 @@ export default function Messages() {
       renderItem={({ item: c }) => (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${c.name}. ${c.unread ? `${c.unread} message${c.unread > 1 ? "s" : ""} non lu${c.unread > 1 ? "s" : ""}. ` : ""}${c.last}`}
+          accessibilityLabel={`${c.name}. ${c.unread ? `${c.unread} message${c.unread > 1 ? "s" : ""} non lu${c.unread > 1 ? "s" : ""}. ` : ""}${c.last}${c.state ? `. ${TICK_LABEL[c.state]}` : ""}`}
           onPress={() => router.push(`/messages/${c.id}`)}
           style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 76, borderBottomWidth: 1, borderBottomColor: C.line }, pressed && { opacity: 0.7 }]}
         >
@@ -43,7 +44,8 @@ export default function Messages() {
               <T v="name" numberOfLines={1} style={{ flex: 1 }}>{c.name}</T>
               <T v="small">{shortWhen(c.lastAt)}</T>
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              {c.state ? <Ticks state={c.state} /> : null}
               <T numberOfLines={1} color={c.unread ? C.ink : C.muted} style={{ flex: 1, fontFamily: c.unread ? F.bold : F.medium }}>{c.last}</T>
               {c.unread ? (
                 <View style={{ minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: C.brand600, alignItems: "center", justifyContent: "center" }}>

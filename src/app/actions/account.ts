@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin, requireUser } from "@/lib/server/auth";
 import { execute, query } from "@/lib/server/db";
 import { addChildTo, removeChildFrom, saveProfile } from "@/lib/server/my-account";
-import { saveTeacher } from "@/lib/server/teacher-profile";
+import { saveTeacher, teacherForm } from "@/lib/server/teacher-profile";
 import { notify, siteUrl } from "@/lib/server/mail";
 import type { FormState } from "./auth";
 
@@ -26,26 +26,15 @@ export async function removeChild(childId: string) {
 
 export async function saveTeacherProfile(_: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser("/espace-enseignant");
-  const text = (k: string) => String(formData.get(k) ?? "");
-  const all = (k: string) => formData.getAll(k).map(String);
-  // « Envoyer pour validation » : tout doit être rempli. « Brouillon » : on enregistre même incomplet.
-  const r = await saveTeacher(user, {
-    submit: text("intent") === "submit",
-    name: text("name"),
-    bio: text("bio"),
-    timezone: text("timezone"),
-    photo: text("photo"),
-    kids: text("kids") === "oui",
-    subjects: all("subjects"),
-    languages: all("languages"),
-    levels: all("levels"),
-    callModes: all("callModes"),
-    phone: text("phone"),
-  });
-  if ("code" in r) return { error: r.error, field: r.field };
+  // « Envoyer pour validation » : s'il manque quelque chose, le reste est gardé. « Finir plus tard » : on enregistre même incomplet.
+  const r = await saveTeacher(user, teacherForm(formData));
+  if ("code" in r) {
+    if (r.kept) revalidatePath("/espace-enseignant");
+    return { error: r.kept ? `${r.error} Tout le reste est enregistré : vous pouvez finir plus tard.` : r.error, field: r.field };
+  }
   revalidatePath("/espace-enseignant");
   revalidatePath("/enseignants", "layout");
-  return { ok: { updated: "Profil mis à jour.", sent: "Profil envoyé ! L'équipe e-team le vérifie avant sa mise en ligne.", draft: "Brouillon enregistré." }[r.state] };
+  return { ok: { updated: "Profil mis à jour.", sent: "Profil envoyé ! L'équipe e-team le vérifie avant sa mise en ligne.", draft: "C'est enregistré. Vous pouvez finir plus tard." }[r.state] };
 }
 
 /* ---------- Administration ---------- */

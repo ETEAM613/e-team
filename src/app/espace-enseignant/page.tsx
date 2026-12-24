@@ -23,7 +23,7 @@ import { calendarOf } from "@/lib/server/agenda";
 export const metadata: Metadata = { title: "Espace enseignant" };
 
 const STATUS = {
-  draft: { icon: FileText, label: "Brouillon", text: "Complétez votre profil puis envoyez-le pour validation.", tone: "bg-surface text-ink" },
+  draft: { icon: FileText, label: "Brouillon", text: "Remplissez votre profil à votre rythme : tout s'enregistre tout seul. Quand il est prêt, envoyez-le pour validation.", tone: "bg-surface text-ink" },
   pending: { icon: Clock, label: "En cours de vérification", text: "L'équipe e-team vérifie votre profil (diplômes et antécédents). Vous serez prévenu par e-mail.", tone: "bg-amber-50 text-amber-800" },
   approved: { icon: BadgeCheck, label: "Profil en ligne", text: "Votre profil est visible par les élèves.", tone: "bg-emerald-50 text-emerald-800" },
   rejected: { icon: XCircle, label: "Profil refusé", text: "Votre profil n'a pas été validé. Modifiez-le puis renvoyez-le.", tone: "bg-rose-50 text-rose-800" },
@@ -242,7 +242,7 @@ export default async function TeacherSpacePage({ searchParams }: { searchParams:
       <div id="profil" className="scroll-mt-24" />
       <TeacherProfileForm
         gender={user.gender}
-        approved={row?.status === "approved"}
+        status={row?.status ?? "draft"}
         initial={{
           name: (teacher?.name ?? `${user.firstName} ${user.lastName}`).replace(/^Rav\s+/i, ""),
           photo: row?.photo ?? "",

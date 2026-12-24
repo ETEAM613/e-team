@@ -107,6 +107,17 @@ export function SessionProvider({ children }: PropsWithChildren) {
     return () => sub.remove();
   }, [refresh]);
 
+  // Application ouverte : elle fait signe toutes les 30 s (« en ligne ») et met à jour les pastilles
+  useEffect(() => {
+    if (!token) return;
+    const timer = setInterval(async () => {
+      if (AppState.currentState === "background") return;
+      const now = await api<{ unread: number }>("presence", { token }).catch(() => null);
+      if (now) setHome((h) => (h && h.unread !== now.unread ? { ...h, unread: now.unread } : h));
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, [token]);
+
   useEffect(() => setGuest(!token), [token]);
 
   const value = useMemo(() => ({ ready, token, home, homeError, signIn, signOut, refresh }), [ready, token, home, homeError, signIn, signOut, refresh]);

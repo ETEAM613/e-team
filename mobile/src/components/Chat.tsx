@@ -6,9 +6,10 @@ import { cap, dayKey, hour, longDay } from "@/lib/dates";
 import { C, F } from "@/lib/theme";
 import Avatar from "./Avatar";
 import Header from "./Header";
+import Ticks, { type MessageState } from "./Ticks";
 import { Alert, T } from "./ui";
 
-export type ChatMessage = { id: string; mine: boolean; body: string; at: string };
+export type ChatMessage = { id: string; mine: boolean; body: string; at: string; /** Seulement pour mes messages. */ state?: MessageState | null };
 
 type Props = { title: string; teacherSlug: string | null; messages: ChatMessage[]; onSend: (body: string) => Promise<boolean>; busy: boolean; error: string; /** Pourquoi on ne peut plus écrire. */ closed?: string | null; action?: ReactNode };
 
@@ -36,16 +37,19 @@ export default function Chat({ title, teacherSlug, messages, onSend, busy, error
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 12, width: "100%", maxWidth: 700, alignSelf: "center" }}
-        ListEmptyComponent={<T center color={C.muted} style={{ padding: 24 }}>Présente-toi et pose tes questions. {title} sera prévenu par e-mail.</T>}
+        ListEmptyComponent={<T center color={C.muted} style={{ padding: 24 }}>Présente-toi et pose tes questions. Si {title} n&apos;est pas en ligne, un e-mail lui est envoyé.</T>}
         renderItem={({ item: m, index }) => {
           const before = list[index + 1];
           const newDay = !before || dayKey(before.at) !== dayKey(m.at);
           return (
             <View style={{ paddingVertical: 4 }}>
               {newDay ? <T v="small" center style={{ paddingVertical: 10 }}>{cap(longDay(m.at))}</T> : null}
-              <View style={{ alignSelf: m.mine ? "flex-end" : "flex-start", maxWidth: "82%", borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: m.mine ? C.brand600 : C.white, borderWidth: m.mine ? 0 : 1, borderColor: C.line, ...(m.mine ? { borderBottomRightRadius: 6 } : { borderBottomLeftRadius: 6 }) }}>
-                <T selectable color={m.mine ? C.white : C.ink}>{m.body}</T>
-                <T v="small" color={m.mine ? "rgba(255,255,255,0.8)" : C.muted} style={{ fontSize: 12, lineHeight: 17, textAlign: "right" }}>{hour(m.at)}</T>
+              <View style={{ alignSelf: m.mine ? "flex-end" : "flex-start", maxWidth: "82%", borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: m.mine ? "#e6e0ff" : C.white, borderWidth: m.mine ? 0 : 1, borderColor: C.line, ...(m.mine ? { borderBottomRightRadius: 6 } : { borderBottomLeftRadius: 6 }) }}>
+                <T selectable>{m.body}</T>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 4 }}>
+                  <T v="small" style={{ fontSize: 12, lineHeight: 17 }}>{hour(m.at)}</T>
+                  {m.mine && m.state ? <Ticks state={m.state} /> : null}
+                </View>
               </View>
             </View>
           );

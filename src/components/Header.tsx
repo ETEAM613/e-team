@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Heart, Menu, MessageCircle, UserRound, X } from "lucide-react";
 import Logo from "./Logo";
+import { useUnread } from "./useUnread";
 import { logout } from "@/app/actions/auth";
 import type { Gender } from "@/lib/data";
 
@@ -25,6 +26,7 @@ const NAV: NavItem[] = [
 export default function Header({ user }: { user: HeaderUser }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const unread = useUnread(!!user, user?.unread ?? 0);
   const gender = user?.gender ?? null;
   // L'espace Femmes n'apparaît pas pour un compte homme
   const items = NAV.filter((i) => !(i.womenOnly && gender === "homme"));
@@ -69,9 +71,9 @@ export default function Header({ user }: { user: HeaderUser }) {
               )}
               <Link href="/messages" className="relative grid h-9 w-9 place-items-center rounded-full hover:bg-surface" aria-label="Messagerie">
                 <MessageCircle className="h-5 w-5" />
-                {user.unread > 0 && (
+                {unread > 0 && (
                   <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">
-                    {user.unread}
+                    {unread}
                   </span>
                 )}
               </Link>
@@ -109,9 +111,9 @@ export default function Header({ user }: { user: HeaderUser }) {
           {user && (
             <Link href="/messages" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-surface" aria-label="Messagerie">
               <MessageCircle className="h-5 w-5" />
-              {user.unread > 0 && (
+              {unread > 0 && (
                 <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">
-                  {user.unread}
+                  {unread}
                 </span>
               )}
             </Link>

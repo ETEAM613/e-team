@@ -7,7 +7,7 @@ import type { BookingCode } from "./booking";
 type Block = Exclude<BookingBlock, null>;
 
 const BLOCKS: Record<Block, string> = {
-  choice_required: "Ton premier cours a été offert grâce à nos donateurs. Pour continuer, choisis ton engagement.",
+  choice_required: "Pour continuer, choisis : parrainer un élève, ou te faire parrainer.",
   first_pending: "Ton premier cours est déjà réservé. Tu pourras en réserver d'autres après l'avoir suivi.",
   waiting: "Ta demande de parrainage est en cours d'étude. Tu pourras réserver dès que des heures te seront attribuées.",
   no_hours: "Tu as utilisé toutes tes heures d'étude. Contacte l'équipe pour en obtenir d'autres.",
@@ -62,6 +62,7 @@ const TU: Record<string, string> = {
   cycle: "Choisis quand tu veux être prélevé.",
   card_page: "Ton niveau est enregistré, mais la page de carte bancaire n'a pas pu s'ouvrir. Réessaie avec « Enregistrer ma carte ».",
   situation: "Indique ta situation.",
+  situation_phone: "Indique ton numéro de téléphone : l'équipe t'appelle pour ta demande.",
   situation_text: "Explique ta situation en quelques mots (20 caractères minimum).",
   gift_name: "Indique ton nom.",
   gift_email: "Indique une adresse e-mail valide pour recevoir ton reçu.",

@@ -190,8 +190,8 @@ export default function EngagementChoice({
             <textarea name="message" rows={4} required minLength={20} maxLength={2000} className={input} />
           </label>
           <label className="block max-w-sm">
-            <span className="mb-1.5 block text-sm font-bold">Téléphone (facultatif, pour un petit appel)</span>
-            <input name="phone" type="tel" className={input} placeholder="+33612345678" />
+            <span className="mb-1.5 block text-sm font-bold">Téléphone (obligatoire : nous vous appelons)</span>
+            <input name="phone" type="tel" required autoComplete="tel" maxLength={25} className={input} placeholder="+33612345678" />
           </label>
           <FormError state={rState} />
           <button disabled={rPending} className={btn.dark}>Envoyer ma demande</button>
