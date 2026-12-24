@@ -180,7 +180,7 @@ export default async function Home() {
 
       {/* LES 2 ESPACES DÉDIÉS : ENFANTS & FEMMES */}
       <section className="container-page relative -mt-16 lg:-mt-20">
-        <ModulesGrid hideWomen={user?.gender === "homme"} />
+        <ModulesGrid />
       </section>
 
       {/* EN CE MOMENT SUR E-TEAM : SOS (TEMPS RÉEL) + COURS EN DIRECT (GRATUIT) */}
