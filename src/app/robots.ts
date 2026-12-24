@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin", "/api/", "/mon-compte", "/mon-engagement", "/messages", "/espace-enseignant", "/cours/", "/recu/", "/recu-fiscal/", "/reinitialiser"],
+      disallow: ["/admin", "/api/", "/mon-compte", "/mon-engagement", "/paiement", "/messages", "/espace-enseignant", "/cours/", "/recu/", "/recu-fiscal/", "/reinitialiser"],
     },
     sitemap: `${SITE}/sitemap.xml`,
     host: SITE,

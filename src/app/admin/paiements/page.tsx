@@ -51,7 +51,7 @@ export default async function PaymentsAdminPage() {
       )}
       {enabled && !publishableKey() && (
         <p className="mt-3 rounded-2xl bg-amber-50 p-4 text-sm font-semibold text-amber-800">
-          Application mobile : pour payer sans quitter l&apos;application, ajoutez STRIPE_PUBLISHABLE_KEY (la clé publiable, pk_live_…) dans les variables d&apos;environnement Hostinger. En attendant, elle ouvre la page Stripe.
+          Pour payer sans quitter le site ni l&apos;application, ajoutez STRIPE_PUBLISHABLE_KEY (la clé publiable, pk_live_…) dans les variables d&apos;environnement Hostinger. En attendant, la page de Stripe s&apos;ouvre.
         </p>
       )}
       {lastError && (

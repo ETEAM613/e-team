@@ -158,7 +158,7 @@ export default function EngagementChoice({
           <p className="rounded-2xl bg-surface p-4 text-sm text-muted">
             Vous êtes prélevé uniquement selon les heures réellement étudiées (vous et vos enfants), au rythme choisi. Chaque versement est un don à
             l&apos;association, avec reçu fiscal.
-            {!hasCard && " À l’étape suivante, vous enregistrez votre carte bancaire sur la page sécurisée Stripe : aucun montant n’est débité à ce moment-là."}
+            {!hasCard && " À l’étape suivante, vous enregistrez votre carte bancaire dans le formulaire sécurisé de Stripe : aucun montant n’est débité à ce moment-là."}
           </p>
           <FormError state={sState} />
           <button disabled={sPending} className={btn.primary}>

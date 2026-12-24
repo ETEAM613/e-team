@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 // Stripe, appelé directement par son API (pas de dépendance). Clés dans les variables d'environnement :
 //   STRIPE_SECRET_KEY      (sk_test_… puis sk_live_…)
-//   STRIPE_PUBLISHABLE_KEY (pk_test_… ou pk_live_…, publique : elle sert à payer dans l'application mobile)
+//   STRIPE_PUBLISHABLE_KEY (pk_test_… ou pk_live_…, publique : elle sert à payer sans quitter le site ni l'application mobile)
 //   STRIPE_WEBHOOK_SECRET  (whsec_…, fourni par Stripe en créant le webhook)
 
 // Une clé collée dans Hostinger peut contenir un espace ou un retour à la ligne invisible : on les retire.

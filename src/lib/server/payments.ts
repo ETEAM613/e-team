@@ -17,6 +17,38 @@ export type Origin = "site" | "app";
 const back = (origin: Origin, page: string, param: string) => (origin === "app" ? `${siteUrl()}/retour-application?${param}` : `${siteUrl()}/${page}?${param}`);
 const leave = (origin: Origin, page: string) => (origin === "app" ? `${siteUrl()}/retour-application` : `${siteUrl()}/${page}`);
 
+/** Version de l'API fixée pour le formulaire affiché dans le site : « embedded » y est le nom du mode. */
+const EMBEDDED_API = "2024-06-20";
+
+/**
+ * Ouvre un paiement. Sur le site, le formulaire Stripe s'affiche dans la page /paiement ;
+ * s'il manque la clé publique, si Stripe refuse, ou depuis l'application, on ouvre la page de Stripe.
+ */
+async function openCheckout(origin: Origin, params: Record<string, string | number | boolean>, page: string, param: string): Promise<{ id: string; url: string }> {
+  if (origin === "site" && publishableKey()) {
+    try {
+      const s = await stripe<{ id: string }>("POST", "checkout/sessions", { ...params, ui_mode: "embedded", return_url: back(origin, page, param) }, undefined, EMBEDDED_API);
+      return { id: s.id, url: `/paiement/${s.id}` };
+    } catch (err) {
+      console.error("[e-team] formulaire dans le site, on passe par la page Stripe :", (err as Error).message);
+    }
+  }
+  return stripe<{ id: string; url: string }>("POST", "checkout/sessions", { ...params, success_url: back(origin, page, param), cancel_url: leave(origin, page) });
+}
+
+/** Le paiement à afficher dans la page /paiement (null : introuvable, ou carte d'une autre personne). */
+export async function embeddedCheckout(sessionId: string, userId: string | null) {
+  const key = publishableKey();
+  if (!key || !/^cs_(live|test)_\w+$/.test(sessionId)) return null;
+  const s = await stripe<{ status: string; client_secret: string | null; metadata: Record<string, string> }>("GET", `checkout/sessions/${sessionId}`, {}, undefined, EMBEDDED_API).catch(() => null);
+  if (!s) return null;
+  const purpose = s.metadata?.purpose;
+  if (purpose !== "don" && (!userId || s.metadata?.user_id !== userId)) return null;
+  const page = purpose === "don" ? "/don" : "/mon-engagement";
+  const param = purpose === "don" ? "merci" : purpose === "carte" ? "carte" : "confirme";
+  return { key, secret: s.status === "open" ? s.client_secret : null, done: s.status === "complete" ? `${page}?${param}=${sessionId}` : null, purpose, page };
+}
+
 type Customerish = { id: string; email: string; firstName: string; lastName: string };
 
 /** Client Stripe de l'utilisateur (créé à la première utilisation). */
@@ -54,18 +86,17 @@ export async function cardSetupUrl(user: Customerish, origin: Origin = "site"): 
     locale: "fr",
     "metadata[user_id]": user.id,
     "metadata[purpose]": "carte",
-    success_url: back(origin, "mon-engagement", "carte={CHECKOUT_SESSION_ID}"),
-    cancel_url: leave(origin, "mon-engagement"),
   };
+  const open = async (params: Record<string, string>) => (await openCheckout(origin, params, "mon-engagement", "carte={CHECKOUT_SESSION_ID}")).url;
   try {
-    return (await stripe<{ url: string }>("POST", "checkout/sessions", base)).url;
+    return await open(base);
   } catch (err) {
     // Filet de sécurité : si Stripe refusait les options supplémentaires, on ouvre quand même la page carte
     console.error("[e-team] page carte, nouvel essai sans options :", (err as Error).message);
     const plain: Record<string, string> = { ...base };
     delete plain["payment_method_options[card][request_three_d_secure]"];
     delete plain["custom_text[submit][message]"];
-    return (await stripe<{ url: string }>("POST", "checkout/sessions", plain)).url;
+    return open(plain);
   }
 }
 
@@ -134,7 +165,7 @@ export async function donationCheckoutUrl(d: NewDonation, origin: Origin = "site
   const id = randomUUID();
   await saveDonation(id, d, null);
   const label = donationLabel(d);
-  const s = await stripe<{ id: string; url: string }>("POST", "checkout/sessions", {
+  const s = await openCheckout(origin, {
     mode: d.monthly ? "subscription" : "payment",
     customer_email: d.email,
     locale: "fr",
@@ -148,9 +179,7 @@ export async function donationCheckoutUrl(d: NewDonation, origin: Origin = "site
     ...(d.monthly ? {} : { "payment_intent_data[metadata][donation_id]": id, submit_type: "donate" }),
     "metadata[donation_id]": id,
     "metadata[purpose]": "don",
-    success_url: back(origin, "don", "merci={CHECKOUT_SESSION_ID}"),
-    cancel_url: leave(origin, "don"),
-  });
+  }, "don", "merci={CHECKOUT_SESSION_ID}");
   await execute("UPDATE donations SET stripe_id = ? WHERE id = ?", [s.id, id]);
   return s.url;
 }
@@ -497,7 +526,7 @@ export async function sponsorConfirmUrl(user: Customerish, donationId: string, o
   );
   if (!d || d.status !== "failed") return null;
   const customer = await ensureCustomer(user);
-  const s = await stripe<{ url: string }>("POST", "checkout/sessions", {
+  const s = await openCheckout(origin, {
     mode: "payment",
     customer,
     locale: "fr",
@@ -515,9 +544,7 @@ export async function sponsorConfirmUrl(user: Customerish, donationId: string, o
     "metadata[donation_id]": donationId,
     "metadata[user_id]": user.id,
     "metadata[purpose]": "parrainage",
-    success_url: back(origin, "mon-engagement", "confirme={CHECKOUT_SESSION_ID}"),
-    cancel_url: leave(origin, "mon-engagement"),
-  });
+  }, "mon-engagement", "confirme={CHECKOUT_SESSION_ID}");
   return s.url;
 }
 

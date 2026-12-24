@@ -75,6 +75,7 @@
         }
       ],
       "./plugins/video-android",
+      "./plugins/stripe-android",
       [
         "@stripe/stripe-react-native",
         {

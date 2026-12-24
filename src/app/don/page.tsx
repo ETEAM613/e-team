@@ -81,7 +81,7 @@ export default async function DonatePage({ searchParams }: { searchParams: Promi
             <ShieldCheck className="h-7 w-7 text-emerald-500" />
             <h2 className="mt-4 text-xl font-extrabold">Un don, pas un paiement</h2>
             <p className="mt-2 text-muted">
-              Tous les versements à e-team sont des dons à l&apos;association, réglés sur la page sécurisée Stripe. Chaque don donne droit à un reçu fiscal.
+              Tous les versements à e-team sont des dons à l&apos;association, réglés par carte, de façon sécurisée par Stripe. Chaque don donne droit à un reçu fiscal.
             </p>
           </div>
           <div className="rounded-[2rem] bg-ink p-7 text-white">
