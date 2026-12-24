@@ -25,7 +25,7 @@ export default async function AdminPage() {
   ]);
   const s = (k: number) => (k > 1 ? "s" : "");
   const list = [
-    { n: todo.waiting, href: "/admin/parrainage", label: `personne${s(todo.waiting)} demande${todo.waiting > 1 ? "nt" : ""} à être parrainée${s(todo.waiting)}` },
+    { n: todo.waiting, href: "/admin/parrainage", label: `personne${s(todo.waiting)} attend${todo.waiting > 1 ? "ent" : ""} un parrainage` },
     { n: todo.teachers, href: "/admin/enseignants", label: `profil${s(todo.teachers)} d'enseignant à vérifier` },
     { n: todo.lives, href: "/admin/direct", label: `cours en direct à valider` },
     { n: todo.reports, href: "/admin/signalements", label: `signalement${s(todo.reports)} à traiter` },

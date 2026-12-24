@@ -37,7 +37,7 @@ export function situationOf(u: SituationRow): { label: string; tone: Tone } {
   if (plan?.kind === "paused") return { label: "En pause", tone: "grey" };
   if (u.engagement === "sponsored") return { label: `Gratuit · ${plan ? planLabel(plan) : "0 h"}`, tone: "green" };
   if (u.engagement === "sponsor") return { label: `Paie · ${tierOf(u.sponsor_tier)?.name ?? ""} ×${u.sponsor_tier ?? 1}${u.card_label ? "" : " · carte manquante"}`, tone: "violet" };
-  if (u.engagement === "waiting") return { label: "Demande à être parrainé", tone: "amber" };
+  if (u.engagement === "waiting") return { label: "En attente d'un parrainage", tone: "amber" };
   return { label: "N'a pas encore choisi", tone: "grey" };
 }
 
@@ -47,7 +47,7 @@ export const PEOPLE_FILTERS = [
   { id: "enseignants", label: "Enseignants", where: "u.role = 'enseignant'" },
   { id: "paient", label: "Paient", where: "u.role = 'eleve' AND u.engagement = 'sponsor'" },
   { id: "gratuits", label: "Gratuits", where: "u.role = 'eleve' AND u.engagement = 'sponsored'" },
-  { id: "attente", label: "Demandent un parrainage", where: "u.engagement = 'waiting'" },
+  { id: "attente", label: "En attente d'un parrainage", where: "u.engagement = 'waiting'" },
   { id: "choix", label: "N'ont pas choisi", where: "u.role = 'eleve' AND u.engagement = 'none'" },
   { id: "pause", label: "En pause", where: "u.plan_kind = 'paused'" },
   { id: "suspendus", label: "Suspendus", where: "u.status = 'suspended'" },
