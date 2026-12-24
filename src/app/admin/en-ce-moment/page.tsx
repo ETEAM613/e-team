@@ -16,7 +16,7 @@ export default async function NowPage() {
   return (
     <>
       <Refresh />
-      <PageTitle title="Cours en ce moment" text="Appuyez sur « Regarder » pour assister à un cours vidéo. Vous entrez caméra et micro coupés, sous le nom « Équipe e-team » : les personnes voient que l'équipe est là." />
+      <PageTitle title="Cours en ce moment" text="Tous les cours qui se passent maintenant, ceux des enfants d'abord. Appuyez sur « Regarder » pour voir et écouter : vous n'apparaissez pas dans le cours et personne ne vous entend." />
       {!dailyEnabled() && <p className="mt-6 rounded-2xl bg-amber-50 p-4 font-semibold text-amber-900">La vidéo n&apos;est pas activée sur ce site.</p>}
       <Panel>
         {list.length === 0 && <Empty>Aucun cours en ce moment. La page se met à jour toute seule.</Empty>}
@@ -24,8 +24,9 @@ export default async function NowPage() {
           {list.map((l) => (
             <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
               <div className="min-w-56 flex-1">
-                <p className="font-bold">{l.title}</p>
-                <p className="text-sm text-muted">{l.people} · <LocalTime iso={l.startsAt.toISOString()} mode="time" /> · {l.durationMin} min</p>
+                <p className="font-bold">{l.kind === "cours" ? "Élève : " : ""}{l.title}</p>
+                <p className="font-bold">Enseignant : {l.people}</p>
+                <p className="text-sm text-muted"> <LocalTime iso={l.startsAt.toISOString()} mode="time" /> · {l.durationMin} min</p>
                 {l.present.length > 0 && <p className="mt-1 text-sm font-semibold text-emerald-800">Dans la salle : {l.present.join(", ")}</p>}
               </div>
               {l.child && <Badge tone="amber">Enfant</Badge>}

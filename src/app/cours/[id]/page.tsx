@@ -11,6 +11,7 @@ import Avatar from "@/components/Avatar";
 import LocalTime from "@/components/LocalTime";
 import Unavailable from "@/components/Unavailable";
 import VideoTerms from "@/components/VideoTerms";
+import { VIDEO_NOTICE } from "@/lib/video-terms";
 import { nowMs } from "@/lib/server/clock";
 import { btn } from "@/components/ui";
 import StartPanel from "./StartPanel";
@@ -90,6 +91,7 @@ export default async function LessonPage({
             className="h-[72vh] min-h-[480px] w-full"
             title="Salle de cours e-team"
           />
+          <p className="px-4 py-2.5 text-center text-sm text-white/80">{VIDEO_NOTICE}</p>
         </div>
       )}
 

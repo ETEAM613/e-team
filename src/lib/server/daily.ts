@@ -43,27 +43,35 @@ export async function ensureRoom(
 
 export const roomUrl = async (name: string) => (await call<{ url: string }>(`/rooms/${name}`)).url;
 
+/** L'équipe qui regarde un cours : elle voit et entend, n'apparaît pas dans la salle et ne peut rien envoyer. */
+export const TEAM_NAME = "Équipe e-team";
+export const TEAM_USER = "equipe-e-team";
+const WATCH = {
+  user_id: TEAM_USER,
+  enable_prejoin_ui: false,
+  start_video_off: true,
+  start_audio_off: true,
+  permissions: { hasPresence: false, canSend: false, canReceive: { base: true }, canAdmin: false },
+};
+
 /** Jeton d'accès nominatif à la salle (le Rav est « propriétaire »). */
-export async function meetingToken(roomName: string, userName: string, isOwner: boolean, expiresAt: Date, opts: { userId?: string; quiet?: boolean } = {}) {
+export async function meetingToken(roomName: string, userName: string, isOwner: boolean, expiresAt: Date, opts: { watch?: boolean } = {}) {
   const { token } = await call<{ token: string }>("/meeting-tokens", {
     method: "POST",
     body: JSON.stringify({
-      properties: { room_name: roomName, user_name: userName, is_owner: isOwner, exp: Math.floor(expiresAt.getTime() / 1000), ...(opts.userId ? { user_id: opts.userId } : {}), ...(opts.quiet ? { start_video_off: true, start_audio_off: true } : {}) },
+      properties: { room_name: roomName, user_name: userName, is_owner: isOwner, exp: Math.floor(expiresAt.getTime() / 1000), ...(opts.watch ? WATCH : {}) },
     }),
   });
   return token;
 }
 
-/** Quand l'équipe assiste à un cours : toujours visible, sous ce nom. */
-export const TEAM_NAME = "Équipe e-team";
-export const TEAM_USER = "equipe-e-team";
 
 /** Qui est dans chaque salle en ce moment (vide si Daily ne répond pas). */
 export async function inRoomNow(): Promise<Record<string, string[]>> {
   if (!dailyEnabled()) return {};
   try {
-    const rooms = await call<Record<string, { userName?: string }[]>>("/presence");
-    return Object.fromEntries(Object.entries(rooms).map(([room, people]) => [room, people.map((p) => p.userName ?? "Quelqu'un")]));
+    const rooms = await call<Record<string, { userId?: string | null; userName?: string }[]>>("/presence");
+    return Object.fromEntries(Object.entries(rooms).map(([room, people]) => [room, people.filter((p) => p.userId !== TEAM_USER).map((p) => p.userName ?? "Quelqu'un")]));
   } catch (err) {
     console.error("[e-team] présence Daily :", err);
     return {};

@@ -1,17 +1,17 @@
 import "server-only";
 import type { CurrentUser } from "./auth";
 import { nowMs } from "./clock";
-import { dailyEnabled, inRoomNow, meetingToken, roomUrl, TEAM_NAME, TEAM_USER } from "./daily";
+import { dailyEnabled, inRoomNow, meetingToken, roomUrl, TEAM_NAME } from "./daily";
 import { execute, query } from "./db";
 import { CLOSES_AFTER, OPENS_BEFORE } from "./classroom";
 import { getLive } from "./live";
 import { lessonsWhere } from "./lessons";
 import { logAdmin } from "./plan";
 
-// Sécurité : l'équipe peut assister à un cours vidéo. Elle n'est jamais cachée :
-// elle apparaît sous le nom « Équipe e-team », et chacun l'a accepté avant sa première vidéo.
+// Sécurité : l'équipe peut regarder et écouter un cours vidéo, comme une caméra dans une classe. Elle n'apparaît pas dans
+// la salle, mais personne n'est surpris : chacun l'a accepté avant sa première vidéo, et c'est écrit pendant chaque cours.
 
-/** La personne a-t-elle accepté la présence possible de l'équipe ? `accept` : elle vient de cocher la case. */
+/** La personne a-t-elle accepté que l'équipe puisse regarder ses cours ? `accept` : elle vient de cocher la case. */
 export async function videoTerms(userId: string, accept = false) {
   if (accept) await execute("UPDATE users SET video_terms_at = COALESCE(video_terms_at, UTC_TIMESTAMP()) WHERE id = ?", [userId]);
   const [u] = await query<{ ok: number }>("SELECT video_terms_at IS NOT NULL AS ok FROM users WHERE id = ?", [userId]);
@@ -40,7 +40,7 @@ export async function lessonsNow(): Promise<Watch[]> {
         kind: "cours",
         id: l.id,
         title: l.childName ? `${l.childName} (enfant de ${l.studentName})` : l.studentName,
-        people: `avec ${l.teacherName}`,
+        people: l.teacherName,
         child: !!l.childId,
         startsAt: l.startsAt,
         durationMin: l.durationMin,
@@ -53,7 +53,7 @@ export async function lessonsNow(): Promise<Watch[]> {
   ];
 }
 
-/** L'équipe entre dans la salle, caméra et micro coupés, sous le nom « Équipe e-team ». Null si la salle n'est pas ouverte. */
+/** L'équipe regarde la salle, sans y apparaître et sans pouvoir parler. Chaque passage est noté dans l'historique. Null si la salle n'est pas ouverte. */
 export async function watchRoom(admin: CurrentUser, kind: string, id: string): Promise<{ url: string; token: string; title: string } | null> {
   if (admin.role !== "admin" || !dailyEnabled()) return null;
   let room: string | null = null;
@@ -71,7 +71,7 @@ export async function watchRoom(admin: CurrentUser, kind: string, id: string): P
     [room, title, end, studentId] = [r?.daily_room ?? null, `${l.childName ?? l.studentName} avec ${l.teacherName}`, l.startsAt.getTime() + l.durationMin * 60_000 + CLOSES_AFTER, l.studentId];
   }
   if (!room || nowMs() > end) return null;
-  const [token, url] = await Promise.all([meetingToken(room, TEAM_NAME, true, new Date(end), { userId: TEAM_USER, quiet: true }), roomUrl(room)]);
+  const [token, url] = await Promise.all([meetingToken(room, TEAM_NAME, false, new Date(end), { watch: true }), roomUrl(room)]);
   await logAdmin(admin.id, studentId, `L'équipe a suivi un cours en direct : ${title}`);
   return { url, token, title };
 }

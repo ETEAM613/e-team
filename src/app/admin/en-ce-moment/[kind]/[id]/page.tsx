@@ -22,9 +22,9 @@ export default async function WatchPage({ params }: { params: Promise<{ kind: st
       {room ? (
         <>
           <h1 className="mt-3 text-2xl font-extrabold">{room.title}</h1>
-          <p className="mt-1 text-muted">Votre caméra et votre micro sont coupés. Pour parler, ouvrez le micro dans la vidéo.</p>
+          <p className="mt-1 text-muted">Vous voyez et vous entendez. Vous n'apparaissez pas dans le cours, et personne ne peut vous voir ni vous entendre.</p>
           <div className="mt-4 overflow-hidden rounded-3xl bg-ink">
-            <iframe src={`${room.url}?t=${room.token}`} allow="camera; microphone; fullscreen; display-capture; autoplay" className="h-[72vh] min-h-[480px] w-full" title="Cours en direct" />
+            <iframe src={`${room.url}?t=${room.token}`} allow="fullscreen; autoplay" className="h-[72vh] min-h-[480px] w-full" title="Cours en direct" />
           </div>
         </>
       ) : (

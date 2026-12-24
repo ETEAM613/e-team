@@ -53,7 +53,7 @@ export const leaveLive = (user: CurrentUser, id: string) => execute("DELETE FROM
 export async function enterLive(user: CurrentUser, live: Live): Promise<{ url: string; token: string } | "terms" | null> {
   const { isTeacher, visible, canJoin, open, end } = liveFor(live, user);
   if (!visible || !canJoin || !open || !dailyEnabled()) return null;
-  // L'administration regarde un cours depuis « Cours en ce moment », sous le nom de l'équipe
+  // L'administration regarde un cours depuis « Cours en ce moment », sans y apparaître
   if (!isTeacher && !live.iAmRegistered) return null;
   if (!(await videoTerms(user.id))) return "terms";
   const r = await ensureRoom(live.id, live.startsAt, live.durationMin, { prefix: "eteam-live", maxParticipants: 200 });
