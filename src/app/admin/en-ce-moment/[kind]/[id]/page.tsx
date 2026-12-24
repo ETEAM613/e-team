@@ -24,7 +24,8 @@ export default async function WatchPage({ params }: { params: Promise<{ kind: st
           <h1 className="mt-3 text-2xl font-extrabold">{room.title}</h1>
           <p className="mt-1 text-muted">Vous voyez et vous entendez. Vous n&apos;apparaissez pas dans le cours, et personne ne peut vous voir ni vous entendre.</p>
           <div className="mt-4 overflow-hidden rounded-3xl bg-ink">
-            <iframe src={`${room.url}?t=${room.token}`} allow="fullscreen; autoplay" className="h-[72vh] min-h-[480px] w-full" title="Cours en direct" />
+            {/* Daily refuse de s'ouvrir (« Browser not supported ») sans l'accès caméra et micro ; le jeton, lui, interdit tout envoi */}
+            <iframe src={`${room.url}?t=${room.token}`} allow="camera; microphone; fullscreen; autoplay" className="h-[72vh] min-h-[480px] w-full" title="Cours en direct" />
           </div>
         </>
       ) : (

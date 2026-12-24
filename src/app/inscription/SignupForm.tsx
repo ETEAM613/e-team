@@ -141,8 +141,7 @@ export default function SignupForm({ initialRole, initialGender }: { initialRole
           <span>
             J&apos;accepte les{" "}
             <a href="/conditions" target="_blank" className="font-bold text-brand-700 underline">conditions générales</a> et la{" "}
-            <a href="/confidentialite" target="_blank" className="font-bold text-brand-700 underline">politique de confidentialité</a> d&apos;e-team
-            (dont la mesure de mes visites pour améliorer le site, et le suivi des cours vidéo par l&apos;équipe, pour la sécurité).
+            <a href="/confidentialite" target="_blank" className="font-bold text-brand-700 underline">politique de confidentialité</a> d&apos;e-team.
           </span>
         </label>
 
