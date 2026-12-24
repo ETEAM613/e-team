@@ -102,7 +102,7 @@ export default function Header({ user }: { user: HeaderUser }) {
           )}
         </div>
 
-        <div className="flex items-center gap-2 xl:hidden">
+        <div className="flex items-center gap-1.5 sm:gap-2 xl:hidden">
           {user && user.sos > 0 && (
             <Link href="/espace-enseignant#sos" className="animate-pulse rounded-full bg-rose-500 px-2.5 py-1.5 text-xs font-extrabold text-white">
               🚨 {user.sos}
@@ -118,6 +118,15 @@ export default function Header({ user }: { user: HeaderUser }) {
               )}
             </Link>
           )}
+          {/* « Ma petite tête » : l'accès direct à son compte */}
+          <Link
+            href={!user ? "/connexion" : user.role === "enseignant" ? "/espace-enseignant" : "/mon-compte"}
+            onClick={() => setOpen(false)}
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-200 hover:bg-brand-100"
+            aria-label={user ? "Mon espace" : "Connexion"}
+          >
+            <UserRound className="h-5 w-5" />
+          </Link>
           <Link
             href="/don"
             className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 px-3 py-2 text-sm font-bold text-white"

@@ -1,5 +1,6 @@
 import "server-only";
 import { asCurrency, BILLING_CYCLES, CURRENCIES, money, tierOf, type Currency } from "@/lib/engagement";
+import { dedicationText } from "@/lib/dedication";
 import { trackAction } from "./analytics";
 import type { CurrentUser } from "./auth";
 import { execute, query } from "./db";
@@ -116,7 +117,7 @@ export async function openDonation<T>(
   const [fund] = fundId ? await query<{ title: string }>("SELECT title FROM funds WHERE id = ? AND active = 1", [fundId]) : [];
   let pay: T;
   try {
-    pay = await openPay({ amountCents: amount, monthly, fundId: fund ? fundId : null, fundTitle: fund?.title ?? null, name, email, anonymous: text("anonymous") === "on", userId, currency, noReceipt: !wantsReceipt });
+    pay = await openPay({ amountCents: amount, monthly, fundId: fund ? fundId : null, fundTitle: fund?.title ?? null, name, email, anonymous: text("anonymous") === "on", userId, currency, noReceipt: !wantsReceipt, dedication: dedicationText(text("dedication_kind"), text("dedication")) });
   } catch (err) {
     console.error("[e-team] don :", err);
     return { code: "gift_page", error: "Le paiement n'a pas pu s'ouvrir. Réessayez dans un instant." };

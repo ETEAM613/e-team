@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Baby, HeartHandshake, Lock } from "lucide-react";
+import { ArrowUpRight, Baby, Compass, HeartHandshake, Lock } from "lucide-react";
 
 function Tag({ children, dark = false }: { children: React.ReactNode; dark?: boolean }) {
   return (
@@ -22,7 +22,7 @@ function Arrow() {
 }
 
 /** Les 2 espaces dédiés mis en avant juste sous le Hero (Enfants & Femmes). */
-export default function ModulesGrid() {
+export default function ModulesGrid({ hideWomen = false }: { hideWomen?: boolean }) {
   return (
     <div className="grid gap-5 md:grid-cols-2">
       {/* Espace Enfants */}
@@ -53,33 +53,62 @@ export default function ModulesGrid() {
         </div>
       </Link>
 
-      {/* Espace Femmes : toujours affiché, pour tout le monde. Son contenu reste réservé aux comptes femme (vérifié par le serveur). */}
-      <Link
-        href="/femmes"
-        className="group relative flex min-h-[290px] flex-col overflow-hidden rounded-[2rem] bg-gradient-to-br from-pink-500 via-rose-500 to-fuchsia-700 p-7 text-white shadow-xl shadow-pink-900/15 ring-1 ring-white/15 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-pink-500/25 sm:p-9"
-      >
-        <div className="absolute -right-14 -top-14 h-56 w-56 rounded-full bg-amber-200/25 blur-3xl transition duration-500 group-hover:scale-110" aria-hidden />
-        <div className="relative flex items-start justify-between gap-4">
-          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur-sm">
-            <HeartHandshake className="h-7 w-7" />
-          </span>
-          <Arrow />
-        </div>
-        <div className="relative mt-auto pt-8">
-          <Tag><Lock className="h-3 w-3" /> Réservé aux femmes</Tag>
-          <h2 className="mt-4 text-3xl font-extrabold sm:text-4xl">Espace Femmes</h2>
-          <p className="mt-2 max-w-md text-white/90">
-            Apprendre entre femmes en toute simplicité, avec des enseignantes qualifiées, y compris en journée.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2" aria-hidden>
-            {["Halakha", "Vie juive", "Paracha", "Émouna"].map((f) => (
-              <span key={f} className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold text-white ring-1 ring-white/25">
-                {f}
-              </span>
-            ))}
+      {/* Espace Femmes (masqué pour un compte homme connecté) */}
+      {hideWomen ? (
+        <Link
+          href="/enseignants"
+          className="group relative flex min-h-[290px] flex-col overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-500 via-brand-600 to-indigo-800 p-7 text-white shadow-xl shadow-brand-900/15 ring-1 ring-white/15 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-brand-600/25 sm:p-9"
+        >
+          <div className="absolute -right-14 -top-14 h-56 w-56 rounded-full bg-pink-400/25 blur-3xl transition duration-500 group-hover:scale-110" aria-hidden />
+          <div className="relative flex items-start justify-between gap-4">
+            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur-sm">
+              <Compass className="h-7 w-7" />
+            </span>
+            <Arrow />
           </div>
-        </div>
-      </Link>
+          <div className="relative mt-auto pt-8">
+            <Tag>Filtres avancés</Tag>
+            <h2 className="mt-4 text-3xl font-extrabold sm:text-4xl">Tous nos Rabbanim</h2>
+            <p className="mt-2 max-w-md text-white/85">
+              Affinez par traité de Guemara, partie de Halakha, niveau, langue et créneaux disponibles.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2" aria-hidden>
+              {["Guemara", "Halakha", "Paracha", "Moussar"].map((f) => (
+                <span key={f} className="rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-brand-700">
+                  {f}
+                </span>
+              ))}
+            </div>
+          </div>
+        </Link>
+      ) : (
+        <Link
+          href="/femmes"
+          className="group relative flex min-h-[290px] flex-col overflow-hidden rounded-[2rem] bg-gradient-to-br from-pink-500 via-rose-500 to-fuchsia-700 p-7 text-white shadow-xl shadow-pink-900/15 ring-1 ring-white/15 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-pink-500/25 sm:p-9"
+        >
+          <div className="absolute -right-14 -top-14 h-56 w-56 rounded-full bg-amber-200/25 blur-3xl transition duration-500 group-hover:scale-110" aria-hidden />
+          <div className="relative flex items-start justify-between gap-4">
+            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur-sm">
+              <HeartHandshake className="h-7 w-7" />
+            </span>
+            <Arrow />
+          </div>
+          <div className="relative mt-auto pt-8">
+            <Tag><Lock className="h-3 w-3" /> Réservé aux femmes</Tag>
+            <h2 className="mt-4 text-3xl font-extrabold sm:text-4xl">Espace Femmes</h2>
+            <p className="mt-2 max-w-md text-white/90">
+              Apprendre entre femmes en toute simplicité, avec des enseignantes qualifiées, y compris en journée.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2" aria-hidden>
+              {["Halakha", "Vie juive", "Paracha", "Émouna"].map((f) => (
+                <span key={f} className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold text-white ring-1 ring-white/25">
+                  {f}
+                </span>
+              ))}
+            </div>
+          </div>
+        </Link>
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleS
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Baby, ChevronRight, HeartHandshake, Radio, Search, Zap } from "lucide-react-native";
+import { Baby, ChevronRight, Compass, HeartHandshake, Radio, Search, Zap } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Avatar from "@/components/Avatar";
 import { LiveCard } from "@/components/Lists";
@@ -125,7 +125,11 @@ function StudentHome({ home }: { home: Home }) {
 
       <View style={{ flexDirection: "row", gap: 12 }}>
         <Tile label="Espace Enfants" text="Des bases solides" colors={["#fde68a", "#fdba74"]} dark Icon={Baby} onPress={() => router.push("/enfants")} />
-        <Tile label="Espace Femmes" text="Réservé aux femmes" colors={["#db2777", "#a21caf"]} Icon={HeartHandshake} onPress={() => router.push("/femmes")} />
+        {home.user.gender === "femme" ? (
+          <Tile label="Espace Femmes" text="Réservé aux femmes" colors={["#db2777", "#a21caf"]} Icon={HeartHandshake} onPress={() => router.push("/femmes")} />
+        ) : (
+          <Tile label="Tous nos Rabbanim" text="Par matière et par horaire" colors={["#5a33f0", "#3730a3"]} Icon={Compass} onPress={() => router.navigate("/trouver")} />
+        )}
       </View>
 
       <T v="h2" accessibilityRole="header" style={{ marginTop: 8 }}>Matières</T>

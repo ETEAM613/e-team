@@ -1,10 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { Heart } from "lucide-react";
+import { useActionState, useState, type ReactNode } from "react";
+import { Heart, Sparkles } from "lucide-react";
 import KeepForm from "@/components/KeepForm";
 import FormError from "@/components/FormError";
+import FundCards, { FundChoice, isTablet, type FundCard } from "./FundCards";
 import { startDonation } from "@/app/actions/payments";
+import { DEDICATIONS } from "@/lib/dedication";
 import { input } from "@/components/ui";
 import TaxInfoFields from "@/components/TaxInfoFields";
 import type { TaxInfo } from "@/lib/cerfa";
@@ -15,9 +17,12 @@ export default function DonationForm({
   defaults,
   defaultCurrency = "eur",
   taxInfo,
+  children,
 }: {
+  /** Colonne à droite du formulaire. */
+  children?: ReactNode;
   taxInfo?: TaxInfo | null;
-  funds: { id: string; title: string }[];
+  funds: FundCard[];
   defaults?: { name: string; email: string };
   defaultCurrency?: Currency;
 }) {
@@ -26,8 +31,11 @@ export default function DonationForm({
   const [amount, setAmount] = useState(donationPresets(defaultCurrency)[1]);
   const [custom, setCustom] = useState("");
   const [monthly, setMonthly] = useState(false);
+  const [dedication, setDedication] = useState<string>("ame");
   const [wantReceipt, setWantReceipt] = useState(true);
+  const [fund, setFund] = useState(funds[0]?.id ?? "");
 
+  const tablet = isTablet(funds.find((f) => f.id === fund)?.title ?? "");
   const symbol = CURRENCIES.find((c) => c.value === currency)?.symbol ?? "€";
   const value = custom ? Math.max(0, Number(custom) || 0) : amount;
   // Une demi-heure d'étude = la moitié du tarif horaire dans la monnaie choisie
@@ -35,7 +43,20 @@ export default function DonationForm({
   const offered = halfHours >= 2 ? `${Math.floor(halfHours / 2)} h${halfHours % 2 ? " 30" : ""}` : `${halfHours * 30} min`;
 
   return (
-    <KeepForm action={action} invalid={state?.field} message={state?.error} className="rounded-[2rem] border border-line bg-white p-7 sm:p-9">
+    <>
+    {funds.length > 0 && (
+      <section className="container-page pt-10">
+        <FundCards funds={funds} selected={fund} onSelect={setFund} />
+      </section>
+    )}
+    <section id="mon-don" className="scroll-mt-20 pb-6 pt-12">
+    <div className="container-page grid items-start gap-8 lg:grid-cols-[1.35fr_1fr]">
+    <KeepForm action={action} invalid={state?.field} message={state?.error} className="overflow-hidden rounded-[2rem] border border-line bg-white shadow-xl shadow-pink-500/10">
+      <div className="flex items-center gap-4 bg-gradient-to-r from-pink-500 to-orange-400 px-7 py-6 text-white sm:px-9">
+        <Heart className="h-9 w-9 shrink-0 fill-white" />
+        <h2 className="text-3xl font-extrabold">Mon don</h2>
+      </div>
+      <div className="p-7 sm:p-9">
       <input type="hidden" name="amount" value={value} />
       <input type="hidden" name="monthly" value={monthly ? "1" : "0"} />
       <input type="hidden" name="currency" value={currency} />
@@ -58,16 +79,6 @@ export default function DonationForm({
           </button>
         ))}
       </div>
-      {funds.length > 0 && (
-        <label className="mb-6 block">
-          <span className="mb-1.5 block text-sm font-bold">Je soutiens la cagnotte</span>
-          <select name="fund" defaultValue={funds[0].id} className={input}>
-            {funds.map((f) => (
-              <option key={f.id} value={f.id}>{f.title}</option>
-            ))}
-          </select>
-        </label>
-      )}
       <div className="grid grid-cols-2 gap-1 rounded-full bg-surface p-1">
         {[false, true].map((m) => (
           <button
@@ -115,13 +126,41 @@ export default function DonationForm({
         />
       </label>
 
-      <div className="mt-6 rounded-2xl bg-gradient-to-br from-pink-50 to-orange-50 p-5 ring-1 ring-pink-100">
-        <p className="font-display text-2xl font-extrabold text-rose-600">
+      {/* Dédicace, facultative */}
+      <fieldset className="mt-8 rounded-3xl bg-gradient-to-br from-amber-100 to-orange-200 p-5 sm:p-6">
+        <legend className="sr-only">Dédicace</legend>
+        <p className="flex items-center gap-2 font-display text-xl font-extrabold"><Sparkles className="h-6 w-6 text-orange-700" /> Dédier mon don</p>
+        <p className="mt-1 text-sm text-ink/80">Si vous le souhaitez : pour qui, ou pourquoi, offrez-vous cette étude ?</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {DEDICATIONS.map((d) => (
+            <label key={d.value} className={`cursor-pointer rounded-full px-4 py-2 text-sm font-bold transition has-[:focus-visible]:outline-2 ${dedication === d.value ? "bg-ink text-white" : "bg-white hover:bg-white/70"}`}>
+              <input type="radio" name="dedication_kind" value={d.value} checked={dedication === d.value} onChange={() => setDedication(d.value)} className="sr-only" />
+              {d.label}
+            </label>
+          ))}
+        </div>
+        <label className="mt-3 block">
+          <span className="sr-only">Votre petit mot</span>
+          <textarea name="dedication" rows={2} maxLength={300} placeholder={dedication === "autre" ? "Votre petit mot" : "Son nom, et un petit mot si vous voulez"} className={input} />
+        </label>
+      </fieldset>
+
+      {funds.length > 1 ? <FundChoice funds={funds} value={fund} onChange={setFund} /> : <input type="hidden" name="fund" value={fund} />}
+
+      {tablet ? (
+        <div className="mt-6 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-800 p-6 text-white">
+          <p className="font-display text-2xl font-extrabold">{money(value, currency)}{monthly ? " chaque mois" : ""} pour équiper un enseignant</p>
+          <p className="mt-1 text-white/90">d&apos;une tablette prête à l&apos;emploi</p>
+        </div>
+      ) : (
+      <div className="mt-6 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-800 p-6 text-white">
+        <p className="font-display text-3xl font-extrabold">
           = {offered} d&apos;étude offerte{halfHours > 2 ? "s" : ""}
           {monthly ? " chaque mois" : ""}
         </p>
-        <p className="mt-1 text-sm text-muted">à un élève qui n&apos;en a pas les moyens</p>
+        <p className="mt-1 text-white/90">à un élève qui n&apos;en a pas les moyens</p>
       </div>
+      )}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <label className="block">
@@ -134,7 +173,7 @@ export default function DonationForm({
         </label>
       </div>
       <label className="mt-4 flex items-center gap-2 text-sm">
-        <input type="checkbox" name="anonymous" className="h-4 w-4 accent-pink-500" /> Rester anonyme sur le tableau de transparence
+        <input type="checkbox" name="anonymous" className="h-4 w-4 accent-pink-500" /> Rester anonyme
       </label>
 
       {currency === "eur" ? (
@@ -167,6 +206,11 @@ export default function DonationForm({
       <p className="mt-3 text-center text-xs text-muted">
         Paiement sécurisé par Stripe · don à l&apos;association · reçu fiscal envoyé par e-mail{monthly ? " · don mensuel arrêtable à tout moment" : ""}
       </p>
+      </div>
     </KeepForm>
+    {children}
+    </div>
+    </section>
+    </>
   );
 }

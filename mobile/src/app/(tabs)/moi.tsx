@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ActivityIndicator, ScrollView, Switch, View } from "react-native";
 import { router } from "expo-router";
-import { Baby, Bell, CalendarDays, ChartColumn, CircleQuestionMark, Clock, Handshake, FileText, GraduationCap, HandHeart, HeartHandshake, Info, LogOut, MessageCircle, Radio, Scale, ShieldCheck, Trash, User, Users } from "lucide-react-native";
+import { Baby, Bell, CalendarDays, CircleQuestionMark, Clock, Handshake, FileText, GraduationCap, HandHeart, HeartHandshake, Info, LogOut, MessageCircle, Radio, Scale, ShieldCheck, Trash, User, Users } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Alert, Card, Row, T } from "@/components/ui";
 import { openPath } from "@/lib/links";
@@ -46,7 +46,6 @@ export default function Me() {
       <Notifications />
       <Card style={{ paddingVertical: 2 }}>
         <Row first icon={<HandHeart color={color} size={21} />} label="Faire un don" onPress={() => router.push("/don")} />
-        <Row icon={<ChartColumn color={color} size={21} />} label="Où vont les dons" onPress={() => router.push("/transparence")} />
       </Card>
       <Card style={{ paddingVertical: 2 }}>
         <Row first icon={<MessageCircle color={color} size={21} />} label="Nous contacter" onPress={() => router.push("/contact")} />

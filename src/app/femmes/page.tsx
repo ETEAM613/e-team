@@ -25,7 +25,7 @@ export default async function WomenPage() {
         icon={<HeartHandshake className="h-7 w-7" />}
       />
       <div className="container-page py-10">
-        {isMan ? <Unavailable title="Cet espace est réservé aux femmes" /> : <WomenSpace teachers={teachers} loggedIn={!!user} lives={lives.map(toLiveItem)} />}
+        {isMan ? <Unavailable /> : <WomenSpace teachers={teachers} loggedIn={!!user} lives={lives.map(toLiveItem)} />}
       </div>
     </>
   );

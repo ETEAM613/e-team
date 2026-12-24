@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { execute, query } from "./db";
 import { migrate } from "./migrate";
-import { notify, siteUrl } from "./mail";
+import { adminEmails, notify, siteUrl } from "./mail";
 import { afterDonationPaid } from "./receipts";
 import { cardLabel, publishableKey, stripe } from "./stripe";
 import { asCurrency, formatHours, HOUR_RATE, money, sponsorAmount, tierOf, TO_EUR, type BillingCycle, type Currency } from "@/lib/engagement";
@@ -151,12 +151,13 @@ export type NewDonation = {
   userId: string | null;
   currency: Currency;
   noReceipt?: boolean;
+  dedication?: string | null;
 };
 
 const saveDonation = (id: string, d: NewDonation, stripeId: string | null) =>
   execute(
-    "INSERT INTO donations (id, kind, user_id, name, email, fund_id, amount_cents, anonymous, currency, no_receipt, stripe_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    [id, d.monthly ? "don_mensuel" : "don", d.userId, d.name, d.email, d.fundId, d.amountCents, d.anonymous ? 1 : 0, d.currency, d.noReceipt ? 1 : 0, stripeId],
+    "INSERT INTO donations (id, kind, user_id, name, email, fund_id, amount_cents, anonymous, currency, no_receipt, stripe_id, dedication) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [id, d.monthly ? "don_mensuel" : "don", d.userId, d.name, d.email, d.fundId, d.amountCents, d.anonymous ? 1 : 0, d.currency, d.noReceipt ? 1 : 0, stripeId, d.dedication ?? null],
   );
 const donationLabel = (d: NewDonation) => (d.fundTitle ? `Don à e-team · ${d.fundTitle}` : "Don à l'association e-team");
 
@@ -208,8 +209,8 @@ export async function markPaid(donationId: string, stripeId?: string) {
     [stripeId ?? null, donationId],
   );
   if (res.affectedRows !== 1) return;
-  const [d] = await query<{ kind: string; name: string; email: string; fund_id: string | null; amount_cents: number; period: string | null; minutes: number | null; tier: number | null; currency: Currency }>(
-    "SELECT kind, name, email, fund_id, amount_cents, period, minutes, tier, currency FROM donations WHERE id = ?",
+  const [d] = await query<{ kind: string; name: string; email: string; fund_id: string | null; amount_cents: number; period: string | null; minutes: number | null; tier: number | null; currency: Currency; dedication: string | null }>(
+    "SELECT kind, name, email, fund_id, amount_cents, period, minutes, tier, currency, dedication FROM donations WHERE id = ?",
     [donationId],
   );
   if (!d) return;
@@ -228,13 +229,14 @@ export async function markPaid(donationId: string, stripeId?: string) {
     `Bonjour ${d.name},
 
 Nous avons bien reçu votre don de ${amount} à l'association e-team.
-${detail}
+${detail}${d.dedication ? `\n\nVotre dédicace :\n« ${d.dedication} »` : ""}
 
 Grâce à vous, d'autres élèves étudient la Torah.${d.currency === "eur" ? " Votre reçu fiscal vous est envoyé dans un e-mail séparé." : ""}
 
 Merci du fond du cœur,
 L'équipe e-team`,
   );
+  if (d.dedication) await notify(adminEmails(), `Don dédicacé de ${d.name}`, `${d.name} (${d.email}) a donné ${amount}.\n\nDédicace :\n« ${d.dedication} »`);
   if (d.currency === "eur") await afterDonationPaid(donationId).catch((err) => console.error("[e-team] reçu fiscal :", err));
 }
 
@@ -501,8 +503,8 @@ export async function runSponsorBilling() {
 /** Derniers versements (administration). */
 export async function recentDonations(limit = 50) {
   await migrate();
-  return query<{ id: string; kind: string; name: string; email: string; amount_cents: number; currency: Currency; status: string; period: string | null; created_at: Date; paid_at: Date | null; error: string | null }>(
-    "SELECT id, kind, name, email, amount_cents, currency, status, period, created_at, paid_at, error FROM donations ORDER BY created_at DESC LIMIT ?",
+  return query<{ id: string; kind: string; name: string; email: string; amount_cents: number; currency: Currency; status: string; period: string | null; created_at: Date; paid_at: Date | null; error: string | null; dedication: string | null }>(
+    "SELECT id, kind, name, email, amount_cents, currency, status, period, created_at, paid_at, error, dedication FROM donations ORDER BY created_at DESC LIMIT ?",
     [limit],
   );
 }

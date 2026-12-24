@@ -1,24 +1,24 @@
 import { asForm, body, json, options, str, tooMany, withVisitor } from "@/lib/server/app-api";
 import { failText } from "@/lib/server/app-texts";
+import { impactFigures } from "@/lib/server/figures";
 import { listFunds } from "@/lib/server/funds";
 import { donationCheckoutUrl, donationSheet, payFromApp } from "@/lib/server/payments";
 import { getTaxInfo } from "@/lib/server/receipts";
 import { openDonation, usualCurrency } from "@/lib/server/sponsoring";
+import { DEDICATIONS } from "@/lib/dedication";
 import { DONOR_TYPES, LEGAL_FORMS } from "@/lib/cerfa";
-import { CURRENCIES, DONATION_HOURS, eur, formatHours, HOUR_RATE, money } from "@/lib/engagement";
+import { CURRENCIES, DONATION_HOURS, formatHours, HOUR_RATE, money } from "@/lib/engagement";
 
 export const OPTIONS = options;
 
 /** Cagnottes et choix du formulaire de don (avec ou sans compte). */
 export const GET = withVisitor(async (user) => {
-  const [funds, tax] = await Promise.all([listFunds(), user ? getTaxInfo(user.email) : null]);
+  const [funds, figures, tax] = await Promise.all([listFunds(), impactFigures(), user ? getTaxInfo(user.email) : null]);
   return json({
-    funds: funds.map((f) => ({
-      id: f.id,
-      title: f.title,
-      description: f.description,
-      progress: f.goal > 0 ? { percent: Math.min(100, Math.round((f.raised / f.goal) * 100)), raised: eur(f.raised), goal: eur(f.goal) } : null,
-    })),
+    // `progress` : gardé vide pour les anciennes versions de l'application
+    funds: funds.map((f) => ({ id: f.id, title: f.title, description: f.description, progress: null })),
+    dedications: DEDICATIONS,
+    figures,
     currency: usualCurrency(user?.timezone),
     currencies: CURRENCIES.map((c) => ({
       ...c,

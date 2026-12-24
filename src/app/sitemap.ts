@@ -6,7 +6,7 @@ const SITE = (process.env.SITE_URL ?? "https://e-team.fr").replace(/\/$/, "");
 
 // Liste des pages publiques pour Google (avec les profils des enseignants validés).
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages = ["", "/enseignants", "/cours-en-direct", "/sos", "/binome", "/enfants", "/femmes", "/comment-ca-marche", "/a-propos", "/don", "/transparence", "/devenir-enseignant", "/contact", "/inscription"];
+  const pages = ["", "/enseignants", "/cours-en-direct", "/sos", "/binome", "/enfants", "/femmes", "/comment-ca-marche", "/a-propos", "/don", "/devenir-enseignant", "/contact", "/inscription"];
   let teachers: { slug: string }[] = [];
   try {
     await migrate();

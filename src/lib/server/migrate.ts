@@ -565,6 +565,11 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
       `UPDATE messages SET mailed_at = created_at, delivered_at = read_at`,
     ],
   },
+  {
+    // Dédicace d'un don (élévation de l'âme, guérison…)
+    id: "023_dedicace",
+    sql: [`ALTER TABLE donations ADD COLUMN dedication VARCHAR(400) NULL`],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

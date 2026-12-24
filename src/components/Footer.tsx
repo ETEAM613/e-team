@@ -17,7 +17,6 @@ const OTHER_COLUMNS = [
     title: "Soutenir",
     links: [
       { href: "/don", label: "Faire un don" },
-      { href: "/transparence", label: "Transparence" },
       { href: "/comment-ca-marche#sponsoring", label: "Sponsoring" },
     ],
   },

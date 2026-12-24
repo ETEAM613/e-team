@@ -8,11 +8,12 @@ import { useSession } from "@/lib/session";
 import { C, F } from "@/lib/theme";
 import { useApi } from "@/lib/useApi";
 import { LiveCard, type LiveSummary } from "./Lists";
+import Figures, { type Figure } from "./Figures";
 import Question from "./Question";
 import TeacherCard, { type TeacherSummary } from "./TeacherCard";
 import { Button, Card, LinkText, T } from "./ui";
 
-type Data = { teachers: TeacherSummary[]; live: LiveSummary | null; figures: { v: string; l: string }[]; faq: { q: string; a: string }[] };
+type Data = { teachers: TeacherSummary[]; live: LiveSummary | null; figures: Figure[]; faq: { q: string; a: string }[] };
 
 const STEPS = [
   { Icon: Compass, t: "Explore", d: "Parcours les enseignants et les cours librement, sans créer de compte.", c: ["#6d4aff", "#4f46e5"] },
@@ -25,12 +26,6 @@ const VALUES = [
   [HeartHandshake, "Exprimer ses doutes", "Un espace de confiance, sans jugement."],
   [Star, "Une réponse personnalisée", "Un enseignant qui te connaît."],
   [TrendingUp, "Échanger et progresser", "Un suivi régulier pour avancer vraiment."],
-] as const;
-const TILES = [
-  { c: ["#6d4aff", "#4520c9"], t: C.white },
-  { c: ["#db2777", "#e11d48"], t: C.white },
-  { c: ["#0f8a7e", "#0369a1"], t: C.white },
-  { c: ["#fde68a", "#fdba74"], t: C.ink },
 ] as const;
 
 const Title = ({ children }: { children: ReactNode }) => <T v="h2" accessibilityRole="header" style={{ marginTop: 10 }}>{children}</T>;
@@ -55,7 +50,7 @@ export default function Showcase() {
         <>
           <Title>Des enseignants vérifiés</Title>
           {data?.teachers.map((t) => <TeacherCard key={t.slug} t={t} />)}
-          <Button kind="soft" label="Voir tous les enseignants" onPress={() => router.push("/decouvrir")} />
+          <Button label="Voir tous les enseignants" onPress={() => router.push("/decouvrir")} />
         </>
       ) : null}
 
@@ -92,18 +87,8 @@ export default function Showcase() {
       {home?.user.role === "eleve" ? <Button kind="soft" label="Mon engagement" onPress={() => router.push("/engagement")} /> : null}
 
       <Title>100 % des dons vont aux élèves</Title>
-      {data ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-          {data.figures.map((f, i) => (
-            <LinearGradient key={f.l} colors={TILES[i].c} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexGrow: 1, flexBasis: "46%", borderRadius: 22, padding: 16 }}>
-              <T v="title" color={TILES[i].t}>{f.v}</T>
-              <T v="small" color={TILES[i].t}>{f.l}</T>
-            </LinearGradient>
-          ))}
-        </View>
-      ) : null}
+      {data ? <Figures figures={data.figures} /> : null}
       <Button label="Faire un don" onPress={() => router.push("/don")} />
-      <LinkText label="Voir où vont les dons" onPress={() => router.push("/transparence")} />
 
       <LinearGradient colors={["#3a1fb8", C.ink]} style={{ borderRadius: 22, padding: 18, gap: 14 }}>
         <T v="h2" color={C.white} accessibilityRole="header">Étudier la Torah, l&apos;intérioriser, la vivre</T>

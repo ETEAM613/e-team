@@ -24,12 +24,13 @@ import {
   Zap,
 } from "lucide-react";
 import { FAQ } from "@/lib/data";
-import { transparencyFigures } from "@/lib/server/transparency";
+import { impactFigures, someTeachers } from "@/lib/server/figures";
 import { listTeachers } from "@/lib/server/teachers";
 import { upcomingLives } from "@/lib/server/live";
 import { toLiveItem } from "@/lib/live-item";
 import { getCurrentUser } from "@/lib/server/auth";
 import { subjectLabels } from "@/lib/subjects";
+import ImpactTiles from "@/components/ImpactTiles";
 import ModulesGrid from "@/components/ModulesGrid";
 import HeroSearch from "@/components/HeroSearch";
 import Avatar from "@/components/Avatar";
@@ -37,19 +38,16 @@ import LocalTime from "@/components/LocalTime";
 import Reveal from "@/components/Reveal";
 import { btn, chip, eyebrow } from "@/components/ui";
 
-const eur = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
-
 export default async function Home() {
   const user = await getCurrentUser();
-  const [TRANSPARENCY, allTeachers, rawLives] = await Promise.all([
-    transparencyFigures(),
+  const [figures, allTeachers, rawLives] = await Promise.all([
+    impactFigures(),
     listTeachers(user?.gender ?? null),
     upcomingLives(user ? { id: user.id, gender: user.gender } : null),
   ]);
-  const featuredTeachers = allTeachers.slice(0, 3);
-  const sosTeachers = allTeachers.filter((t) => t.availableNow);
+  const featuredTeachers = someTeachers(allTeachers, 3);
+  const sosCount = allTeachers.filter((t) => t.availableNow).length;
   const nextLive = rawLives[0] ? toLiveItem(rawLives[0]) : null;
-  const showLiveTransparency = TRANSPARENCY.collected >= 500;
 
   return (
     <>
@@ -180,7 +178,7 @@ export default async function Home() {
 
       {/* LES 2 ESPACES DÉDIÉS : ENFANTS & FEMMES */}
       <section className="container-page relative -mt-16 lg:-mt-20">
-        <ModulesGrid />
+        <ModulesGrid hideWomen={user?.gender === "homme"} />
       </section>
 
       {/* EN CE MOMENT SUR E-TEAM : SOS (TEMPS RÉEL) + COURS EN DIRECT (GRATUIT) */}
@@ -210,23 +208,17 @@ export default async function Home() {
                   Choisissez 30 minutes ou 1 heure : le premier enseignant disponible lance la visio avec vous immédiatement.
                 </p>
 
-                {/* Enseignants réellement prêts pour SOS */}
-                <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-surface p-4">
-                  {sosTeachers.length > 0 ? (
+                {/* Nombre d'enseignants réellement prêts pour SOS */}
+                <div className="mt-5 flex items-center gap-4 rounded-2xl bg-rose-50 p-4">
+                  {sosCount > 0 ? (
                     <>
-                      <div className="flex -space-x-2">
-                        {sosTeachers.slice(0, 4).map((t) => (
-                          <div key={t.id} className="rounded-xl ring-2 ring-white">
-                            <Avatar name={t.name} gradient={t.gradient} size={38} photo={t.photo} />
-                          </div>
-                        ))}
-                      </div>
-                      <p className="text-sm font-bold text-ink">
-                        {sosTeachers.length} enseignant{sosTeachers.length > 1 ? "s" : ""} prêt{sosTeachers.length > 1 ? "s" : ""} maintenant
+                      <span className="font-display text-4xl font-extrabold leading-none text-rose-600">{sosCount}</span>
+                      <p className="font-bold text-ink">
+                        enseignant{sosCount > 1 ? "s" : ""} disponible{sosCount > 1 ? "s" : ""}
                       </p>
                     </>
                   ) : (
-                    <p className="text-sm font-semibold text-muted">
+                    <p className="text-sm font-semibold text-ink/75">
                       Les enseignants disponibles sont prévenus dès que vous lancez une demande.
                     </p>
                   )}
@@ -311,9 +303,6 @@ export default async function Home() {
                 <p className={eyebrow}>Enseignants vérifiés</p>
                 <h2 className="mt-3 text-4xl font-extrabold sm:text-5xl">Étudiez avec un enseignant qui vous correspond</h2>
               </div>
-              <Link href="/enseignants" className={`${btn.outline} !py-2.5 text-sm`}>
-                Voir tous les enseignants <ArrowRight className="h-4 w-4" />
-              </Link>
             </div>
 
             <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -351,6 +340,11 @@ export default async function Home() {
                   </span>
                 </Link>
               ))}
+            </div>
+            <div className="mt-10 text-center">
+              <Link href="/enseignants" className={`${btn.primary} !px-9 !py-4 text-lg`}>
+                Voir tous les enseignants <ArrowRight className="h-5 w-5" />
+              </Link>
             </div>
           </Reveal>
         </section>
@@ -446,44 +440,23 @@ export default async function Home() {
         </Reveal>
       </section>
 
-      {/* TRANSPARENCE */}
+      {/* DONS : heures étudiées et élèves en attente */}
       <section className="container-page py-24">
         <Reveal>
           <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
             <div>
-              <p className={eyebrow}>Dons & transparence</p>
+              <p className={eyebrow}>Dons</p>
               <h2 className="mt-3 text-4xl font-extrabold sm:text-5xl">100 % des dons vont aux élèves</h2>
               <p className="mt-4 text-lg text-muted">
-                Chaque don alimente la cagnotte qui finance l&apos;étude des élèves parrainés. Les comptes sont publics, mis à jour en temps réel.
+                Chaque don alimente la cagnotte qui finance l&apos;étude des élèves parrainés.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/don" className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 px-6 py-3 font-bold text-white shadow-lg shadow-pink-500/30 transition hover:brightness-110">
+                <Link href="/don" className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 px-7 py-3.5 font-bold text-white shadow-lg shadow-pink-500/30 transition hover:brightness-110">
                   <Heart className="h-5 w-5 fill-white" /> Faire un don
                 </Link>
-                <Link href="/transparence" className={btn.outline}>Voir le tableau de transparence</Link>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              {(showLiveTransparency
-                ? [
-                    { v: eur.format(TRANSPARENCY.collected), l: "collectés depuis le lancement", c: "from-brand-500 to-indigo-700 text-white", sub: "text-white/85" },
-                    { v: String(TRANSPARENCY.sponsoredStudents), l: "élèves parrainés", c: "from-pink-500 to-rose-500 text-white", sub: "text-white/85" },
-                    { v: TRANSPARENCY.fundedLessons.toLocaleString("fr-FR"), l: "cours financés", c: "from-teal-500 to-sky-700 text-white", sub: "text-white/85" },
-                    { v: String(TRANSPARENCY.donors), l: "donateurs", c: "from-amber-200 to-orange-300 text-ink", sub: "text-ink/80" },
-                  ]
-                : [
-                    { v: "100 %", l: "des dons reversés aux cours", c: "from-brand-500 to-indigo-700 text-white", sub: "text-white/85" },
-                    { v: "26 €", l: "= 1 heure d'étude offerte", c: "from-pink-500 to-rose-500 text-white", sub: "text-white/85" },
-                    { v: "66 %", l: "déductibles d'impôt (CERFA)", c: "from-teal-500 to-sky-700 text-white", sub: "text-white/85" },
-                    { v: "Public", l: "comptes vérifiables à tout moment", c: "from-amber-200 to-orange-300 text-ink", sub: "text-ink/80" },
-                  ]
-              ).map((s) => (
-                <div key={s.l} className={`rounded-3xl bg-gradient-to-br p-6 shadow-md transition-all duration-300 hover:-translate-y-1 ${s.c}`}>
-                  <p className="font-display text-3xl font-extrabold sm:text-4xl">{s.v}</p>
-                  <p className={`mt-1 text-sm font-medium ${s.sub}`}>{s.l}</p>
-                </div>
-              ))}
-            </div>
+            <ImpactTiles figures={figures} />
           </div>
         </Reveal>
       </section>

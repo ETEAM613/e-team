@@ -7,9 +7,9 @@ import { studentLessons, teacherLessons } from "@/lib/server/lessons";
 import { upcomingLives } from "@/lib/server/live";
 import { unreadCount } from "@/lib/server/messages";
 import { openSosForTeacher } from "@/lib/server/sos";
+import { someTeachers } from "@/lib/server/figures";
 import { getTeacherRowByUser, listTeachers } from "@/lib/server/teachers";
 import { CATALOG } from "@/lib/subjects";
-import { byAvailability } from "@/lib/teacher-filters";
 
 export const OPTIONS = options;
 
@@ -35,7 +35,8 @@ export const GET = withUser(async (user) => {
     lessons: upcoming.slice(0, teacher ? 10 : 3).map((l) => lessonCard(l, teacher)),
     live: lives[0] ? liveCard(lives[0]) : null,
     subjects: CATALOG[user.gender].subjects.slice(0, HOME_SUBJECTS).map((s) => ({ id: s.id, label: s.label })),
-    teachers: teachers.sort(byAvailability).slice(0, 3).map(teacherCard),
+    // Pas toujours les mêmes : le tirage change toutes les heures
+    teachers: someTeachers(teachers, 3, new Date().toISOString().slice(0, 13)).map(teacherCard),
     // Ce qui empêche de réserver et que l'élève peut régler lui-même
     todo: engagement?.block && blockText(engagement.block).path ? blockText(engagement.block) : null,
     unread,
