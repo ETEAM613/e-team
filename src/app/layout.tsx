@@ -5,6 +5,8 @@ import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import JsonLd from "@/components/JsonLd";
+import { SITE } from "@/lib/site";
 import Tracker from "@/components/Tracker";
 import { getCurrentUser } from "@/lib/server/auth";
 import { unreadCount } from "@/lib/server/messages";
@@ -24,7 +26,6 @@ const bricolage = Bricolage_Grotesque({
   weight: ["500", "600", "700", "800"],
 });
 
-const SITE = (process.env.SITE_URL ?? "https://e-team.fr").replace(/\/$/, "");
 const DESCRIPTION =
   "Étudiez la Torah en direct avec un Rav ou une enseignante qualifiée. Association : l'étude offerte à tous, cours en direct gratuits, cours immédiats (SOS) et binômes d'étude.";
 
@@ -44,7 +45,7 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image", title: "e-team — La Torah Connectée", description: DESCRIPTION },
   title: {
-    default: "e-team — La Torah Connectée",
+    default: "Cours de Torah en ligne avec un Rav · e-team",
     template: "%s · e-team",
   },
   description: DESCRIPTION,
@@ -62,26 +63,23 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       {/* Personne connectée : Clarity voit les clics, jamais les textes (messages, noms, enfants) */}
       <body data-clarity-mask={user ? "true" : undefined} className="min-h-full flex flex-col">
         {/* Pour Google : nom et logo de l'organisation (affichés dans les résultats de recherche) */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "Organization",
-              name: "e-team",
-              legalName: ASSOCIATION.name,
-              alternateName: "e-team — La Torah Connectée",
-              email: "contact@e-team.fr",
-              address: {
-                "@type": "PostalAddress",
-                streetAddress: ASSOCIATION.address,
-                postalCode: ASSOCIATION.postal_code,
-                addressLocality: ASSOCIATION.city,
-                addressCountry: "FR",
+        <JsonLd
+          data={{
+            "@graph": [
+              {
+                "@type": "EducationalOrganization",
+                "@id": `${SITE}/#association`,
+                name: "e-team",
+                legalName: ASSOCIATION.name,
+                alternateName: "e-team — La Torah Connectée",
+                description: DESCRIPTION,
+                email: "contact@e-team.fr",
+                address: { "@type": "PostalAddress", streetAddress: ASSOCIATION.address, postalCode: ASSOCIATION.postal_code, addressLocality: ASSOCIATION.city, addressCountry: "FR" },
+                url: SITE,
+                logo: `${SITE}/icon-512.png`,
               },
-              url: SITE,
-              logo: `${SITE}/icon-512.png`,
-            }),
+              { "@type": "WebSite", "@id": `${SITE}/#site`, name: "e-team", alternateName: ["e-team Torah", "e-team.fr"], url: SITE, inLanguage: "fr", publisher: { "@id": `${SITE}/#association` } },
+            ],
           }}
         />
         <Header user={user ? { firstName: user.firstName, gender: user.gender, role: user.role, unread, sos } : null} />

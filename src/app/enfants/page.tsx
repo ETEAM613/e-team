@@ -4,7 +4,7 @@ import PageHero from "@/components/PageHero";
 import ChildrenSpace from "./ChildrenSpace";
 import { listKidsTeachers } from "@/lib/server/teachers";
 
-export const metadata: Metadata = { title: "Espace Enfants", description: "Kodech, lecture, Paracha, Bar et Bat-Mitsva : des cours adaptés à chaque enfant, avec un suivi pour les parents." };
+export const metadata: Metadata = { title: "Cours de Torah pour enfants en ligne", description: "Kodech, lecture, Paracha, Bar et Bat-Mitsva : des cours adaptés à chaque enfant, avec un suivi pour les parents." };
 
 export default async function ChildrenPage() {
   const teachers = await listKidsTeachers();

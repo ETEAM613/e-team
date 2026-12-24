@@ -5,6 +5,7 @@ import Logo from "./Logo";
 
 const STUDY_LINKS = [
   { href: "/enseignants", label: "Trouver un enseignant" },
+  { href: "/etudier", label: "Toutes les matières" },
   { href: "/cours-en-direct", label: "Cours en live" },
   { href: "/sos", label: "SOS — tout de suite" },
   { href: "/enfants", label: "Enfants" },

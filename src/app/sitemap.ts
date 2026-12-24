@@ -1,12 +1,13 @@
 import type { MetadataRoute } from "next";
 import { query } from "@/lib/server/db";
 import { migrate } from "@/lib/server/migrate";
+import { SITE } from "@/lib/site";
+import { TOPICS } from "@/lib/topics";
 
-const SITE = (process.env.SITE_URL ?? "https://e-team.fr").replace(/\/$/, "");
 
 // Liste des pages publiques pour Google (avec les profils des enseignants validés).
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages = ["", "/enseignants", "/cours-en-direct", "/sos", "/binome", "/enfants", "/femmes", "/comment-ca-marche", "/a-propos", "/don", "/devenir-enseignant", "/contact", "/inscription"];
+  const pages = ["", "/enseignants", "/cours-en-direct", "/sos", "/binome", "/enfants", "/femmes", "/comment-ca-marche", "/a-propos", "/don", "/devenir-enseignant", "/contact", "/inscription", "/etudier", ...TOPICS.map((t) => `/etudier/${t.slug}`)];
   let teachers: { slug: string }[] = [];
   try {
     await migrate();

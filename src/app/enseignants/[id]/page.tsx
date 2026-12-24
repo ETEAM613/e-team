@@ -3,6 +3,8 @@ import Link from "next/link";
 import { BadgeCheck, ChevronLeft, GraduationCap, Languages } from "lucide-react";
 import { getCurrentUser } from "@/lib/server/auth";
 import { getTeacherForViewer } from "@/lib/server/teachers";
+import JsonLd from "@/components/JsonLd";
+import { breadcrumb, SITE } from "@/lib/site";
 import Avatar from "@/components/Avatar";
 import Unavailable from "@/components/Unavailable";
 import { chip } from "@/components/ui";
@@ -61,6 +63,10 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
           <Unavailable />
         ) : (
           <div className="grid gap-10 lg:grid-cols-[1fr_420px]">
+            <JsonLd data={{ "@graph": [
+              { "@type": "ProfilePage", mainEntity: { "@type": "Person", name: t.name, url: `${SITE}/enseignants/${t.id}`, knowsAbout: subjectLabels(t.subjects), knowsLanguage: t.languages, worksFor: { "@id": `${SITE}/#association` } } },
+              breadcrumb(["Enseignants", "/enseignants"], [t.name, `/enseignants/${t.id}`]),
+            ] }} />
             <div className="min-w-0">
               <div className="flex flex-col gap-6 rounded-[2rem] border border-line bg-white p-6 sm:flex-row sm:p-8">
                 <Avatar name={t.name} gradient={t.gradient} size={140} photo={t.photo} />

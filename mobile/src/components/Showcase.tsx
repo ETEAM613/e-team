@@ -31,6 +31,27 @@ const VALUES = [
 const Title = ({ children }: { children: ReactNode }) => <T v="h2" accessibilityRole="header" style={{ marginTop: 10 }}>{children}</T>;
 
 /** Le reste de la page d'accueil du site : binôme, étapes, parrainage, dons, valeurs, questions. Pour tous, avec ou sans compte. */
+/** Même texte que sur l'accueil du site : la Torah reçue en direct, du maître à l'élève. */
+function LivingTorah() {
+  const soft = "rgba(255,255,255,0.86)";
+  return (
+    <LinearGradient colors={["#2b1f7a", "#1a1436", "#5a1846"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 28, padding: 24, gap: 18, marginTop: 8 }}>
+      <T v="small" color="#fcd34d">La Torah vivante</T>
+      <T accessibilityRole="header" color={C.white} style={{ fontFamily: F.title, fontSize: 28, lineHeight: 34 }}>
+        La Torah n&apos;est pas un savoir que l&apos;on consulte. <T color="#f9a8d4" style={{ fontFamily: F.title, fontSize: 28, lineHeight: 34 }}>C&apos;est une parole que l&apos;on reçoit.</T>
+      </T>
+      <View>
+        <T v="h2" color={C.white}>Un livre instruit.</T>
+        <T v="h2" color={C.white}>Une vidéo explique.</T>
+        <T v="h2" color="#fcd34d">Seul un maître transmet.</T>
+      </View>
+      <T color={soft}>Entre le maître et l&apos;élève passe ce qu&apos;aucun enregistrement ne garde : un regard, un silence, une question qui en éveille une autre.</T>
+      <T color={soft}>C&apos;est dans cette rencontre que la Torah prend vie. Et c&apos;est là qu&apos;elle devient la tienne.</T>
+      <T v="small" color="rgba(255,255,255,0.75)">« Moché reçut la Torah au Sinaï et la transmit à Yehochoua… » Pirkei Avot 1, 1</T>
+    </LinearGradient>
+  );
+}
+
 export default function Showcase() {
   const { token, home } = useSession();
   const guest = !token;
@@ -48,6 +69,7 @@ export default function Showcase() {
       ) : null}
       {guest ? (
         <>
+          <LivingTorah />
           <Title>Des enseignants vérifiés</Title>
           {data?.teachers.map((t) => <TeacherCard key={t.slug} t={t} />)}
           <Button label="Voir tous les enseignants" onPress={() => router.push("/decouvrir")} />

@@ -8,7 +8,7 @@ import { binomeSubjects, listBinomes, myBinome } from "@/lib/server/binome";
 import BinomeBoard from "./BinomeBoard";
 
 export const metadata: Metadata = {
-  title: "Binôme — partenaire d'étude",
+  title: "Trouver une havrouta, un binôme d'étude de Torah",
   description: "Trouvez un partenaire d'étude (havruta) de votre niveau, aux horaires qui vous conviennent. Gratuit.",
 };
 

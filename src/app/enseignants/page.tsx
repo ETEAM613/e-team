@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/server/auth";
 import { listTeachers } from "@/lib/server/teachers";
 
 export const metadata: Metadata = {
-  title: "Trouver un enseignant",
+  title: "Trouver un Rav ou une enseignante de Torah",
   description: "Trouvez votre enseignant de Torah. Affinez avec les filtres : matière, niveau, horaires…",
 };
 

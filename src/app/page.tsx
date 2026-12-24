@@ -31,6 +31,7 @@ import { toLiveItem } from "@/lib/live-item";
 import { getCurrentUser } from "@/lib/server/auth";
 import { subjectLabels } from "@/lib/subjects";
 import ImpactTiles from "@/components/ImpactTiles";
+import LivingTorah from "@/components/LivingTorah";
 import ModulesGrid from "@/components/ModulesGrid";
 import HeroSearch from "@/components/HeroSearch";
 import Avatar from "@/components/Avatar";
@@ -292,6 +293,11 @@ export default async function Home() {
             </div>
           </div>
         </Reveal>
+      </section>
+
+      {/* CE QUI NOUS REND DIFFÉRENTS : LA TRANSMISSION EN DIRECT */}
+      <section className="container-page pt-20">
+        <Reveal><LivingTorah woman={user?.gender === "femme"} /></Reveal>
       </section>
 
       {/* APERÇU ENSEIGNANTS */}
