@@ -4,7 +4,7 @@ import { ArrowRight, BadgeCheck, CalendarClock, Globe, Radio, Video, Wallet } fr
 import PageHero from "@/components/PageHero";
 import { btn } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Devenir enseignant" };
+export const metadata: Metadata = { title: "Devenir enseignant", description: "Rav, Avrekh, enseignante ou Morah : rejoignez e-team et créez des liens d'étude durables avec vos élèves." };
 
 const BENEFITS = [
   { icon: CalendarClock, title: "Vos horaires", text: "Vous définissez vos disponibilités et choisissez si vous donnez des cours immédiats (SOS).", c: "from-brand-400 to-brand-600" },

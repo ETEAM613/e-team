@@ -31,6 +31,8 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   // Adresse du site : sert à fabriquer les liens complets de l'image d'aperçu (WhatsApp, Google…)
   metadataBase: new URL(SITE),
+  // Une seule adresse officielle par page pour Google (www. ou paramètres : même page)
+  alternates: { canonical: "./" },
   applicationName: "e-team",
   openGraph: {
     type: "website",

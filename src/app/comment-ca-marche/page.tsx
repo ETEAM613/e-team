@@ -17,7 +17,7 @@ import {
 import PageHero from "@/components/PageHero";
 import { btn, eyebrow } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Comment ça marche" };
+export const metadata: Metadata = { title: "Comment ça marche", description: "Fixez votre créneau. Trouvez votre enseignant. Entamez votre parcours. Le reste — liens de cours, rappels, suivi — est automatique." };
 
 const STEPS = [
   { icon: Compass, t: "Explorez librement", d: "Parcourez les enseignants, les cours en direct et les binômes sans créer de compte.", c: "from-brand-400 to-brand-600" },

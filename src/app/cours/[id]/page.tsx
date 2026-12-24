@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import VideoFrame from "@/components/VideoFrame";
 import Link from "next/link";
 import { CalendarDays, CheckCircle2, Clock, MessageCircle, Phone, Video, XCircle } from "lucide-react";
 import { requireUser } from "@/lib/server/auth";
@@ -84,12 +85,7 @@ export default async function LessonPage({
       {entry === "terms" && <VideoTerms path={`/cours/${l.id}`} />}
       {room && (
         <div className="mb-6 overflow-hidden rounded-[2rem] border border-line bg-ink">
-          <iframe
-            src={`${room.url}?t=${room.token}`}
-            allow="camera; microphone; fullscreen; display-capture; autoplay"
-            className="h-[72vh] min-h-[480px] w-full"
-            title="Salle de cours e-team"
-          />
+          <VideoFrame src={`${room.url}?t=${room.token}`} title="Salle de cours e-team" />
         </div>
       )}
 

@@ -11,7 +11,7 @@ import { stripeEnabled } from "@/lib/server/stripe";
 import { syncDonationSession } from "@/lib/server/payments";
 import { getTaxInfo } from "@/lib/server/receipts";
 
-export const metadata: Metadata = { title: "Cagnottes et dons" };
+export const metadata: Metadata = { title: "Cagnottes et dons", description: "e-team est une association : chaque heure d'étude est financée par des donateurs. Choisissez la cagnotte que vous souhaitez soutenir. Chaque don donne droit à un reçu fiscal." };
 
 export default async function DonatePage({ searchParams }: { searchParams: Promise<{ merci?: string }> }) {
   const { merci } = await searchParams;

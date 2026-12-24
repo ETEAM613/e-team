@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/server/auth";
 import { whatsappLink } from "@/lib/site";
 import ContactForm from "./ContactForm";
 
-export const metadata: Metadata = { title: "Contact" };
+export const metadata: Metadata = { title: "Contact", description: "Une question sur la plateforme, un conseil pour choisir votre enseignant, une demande de parrainage ? Nous vous répondons rapidement." };
 
 export default async function ContactPage() {
   const user = await getCurrentUser();

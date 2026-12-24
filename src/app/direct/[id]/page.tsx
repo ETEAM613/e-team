@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import VideoFrame from "@/components/VideoFrame";
 import Link from "next/link";
 import { CalendarDays, CheckCircle2, ChevronLeft, Clock, Radio, Users, Video } from "lucide-react";
 import { getCurrentUser } from "@/lib/server/auth";
@@ -52,12 +53,7 @@ export default async function LivePage({
       {entry === "terms" && <VideoTerms path={`/direct/${live.id}`} />}
       {room && (
         <div className="mt-6 overflow-hidden rounded-[2rem] border border-line bg-ink">
-          <iframe
-            src={`${room.url}?t=${room.token}`}
-            allow="camera; microphone; fullscreen; display-capture; autoplay"
-            className="h-[72vh] min-h-[480px] w-full"
-            title="Cours en direct e-team"
-          />
+          <VideoFrame src={`${room.url}?t=${room.token}`} title="Cours en direct e-team" />
         </div>
       )}
 

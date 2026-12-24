@@ -5,6 +5,7 @@ import { listTeachers } from "@/lib/server/teachers";
 
 export const metadata: Metadata = {
   title: "Trouver un enseignant",
+  description: "Trouvez votre enseignant de Torah. Affinez avec les filtres : matière, niveau, horaires…",
 };
 
 export default async function TeachersPage({ searchParams }: { searchParams: Promise<{ matiere?: string }> }) {

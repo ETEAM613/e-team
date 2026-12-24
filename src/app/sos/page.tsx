@@ -12,7 +12,7 @@ import { nowMs } from "@/lib/server/clock";
 import { cancelSos } from "@/app/actions/sos";
 import LaunchSosForm from "./LaunchSosForm";
 
-export const metadata: Metadata = { title: "SOS — un cours tout de suite" };
+export const metadata: Metadata = { title: "SOS — un cours tout de suite", description: "Pas besoin de chercher une date ni une heure : choisissez 30 minutes ou 1 heure, et le premier enseignant disponible commence le cours avec vous tout de suite, en vidéo sur e-team." };
 
 export default async function SosPage() {
   const user = await getCurrentUser();

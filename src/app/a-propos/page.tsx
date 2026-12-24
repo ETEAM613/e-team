@@ -5,7 +5,7 @@ import PageHero from "@/components/PageHero";
 import { btn, eyebrow } from "@/components/ui";
 import { ASSOCIATION } from "@/lib/cerfa";
 
-export const metadata: Metadata = { title: "Qui sommes-nous ?" };
+export const metadata: Metadata = { title: "Qui sommes-nous ?", description: "Pour que chacun puisse trouver « son Rav, son moment, son étude »." };
 
 export default function AboutPage() {
   return (

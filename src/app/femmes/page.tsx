@@ -8,7 +8,7 @@ import WomenSpace from "./WomenSpace";
 import { upcomingLives } from "@/lib/server/live";
 import { toLiveItem } from "@/lib/live-item";
 
-export const metadata: Metadata = { title: "Espace Femmes" };
+export const metadata: Metadata = { title: "Espace Femmes", description: "Halakha, histoire juive, vie juive quotidienne : des enseignantes qualifiées, des moments d'étude accessibles même en journée." };
 
 export default async function WomenPage() {
   const user = await getCurrentUser();

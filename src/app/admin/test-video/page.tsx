@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import VideoFrame from "@/components/VideoFrame";
 import { requireAdmin } from "@/lib/server/auth";
 import { dailyEnabled, ensureRoom, meetingToken } from "@/lib/server/daily";
 import { nowMs } from "@/lib/server/clock";
@@ -46,12 +47,7 @@ export default async function TestVideoPage() {
       ) : (
         room && (
           <div className="mt-6 overflow-hidden rounded-[2rem] border border-line bg-ink">
-            <iframe
-              src={`${room.url}?t=${room.token}`}
-              allow="camera; microphone; fullscreen; display-capture; autoplay"
-              className="h-[72vh] min-h-[480px] w-full"
-              title="Test vidéo e-team"
-            />
+            <VideoFrame src={`${room.url}?t=${room.token}`} title="Test vidéo e-team" team />
           </div>
         )
       )}

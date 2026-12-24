@@ -14,8 +14,14 @@ import { query } from "@/lib/server/db";
 import { freeSlots } from "@/lib/server/lessons";
 import { getTeacherRowBySlug } from "@/lib/server/messages";
 
-// Titre neutre : le nom n'est pas exposé aux profils qui n'ont pas accès à la fiche
-export const metadata: Metadata = { title: "Profil enseignant" };
+/** Titre neutre pour les profils qui n'ont pas accès à la fiche ; sinon le nom, pour Google et les partages. */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const t = await getTeacherForViewer(id, (await getCurrentUser())?.gender ?? null);
+  if (!t) return { title: "Profil enseignant" };
+  const subjects = subjectLabels(t.subjects).join(", ");
+  return { title: t.name, description: `Étudiez la Torah en direct avec ${t.name}${subjects ? ` : ${subjects}` : ""}.`.slice(0, 200) };
+}
 
 export default async function TeacherPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
