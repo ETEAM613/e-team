@@ -192,56 +192,13 @@ export default async function Home() {
           </div>
 
           <div className="grid gap-5 lg:grid-cols-2">
-            {/* Panneau SOS — service temps réel */}
-            <div className="relative flex flex-col justify-between overflow-hidden rounded-[2rem] border border-rose-200/80 bg-white p-7 shadow-lg shadow-rose-500/5 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-rose-500/10 sm:p-8">
-              <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-rose-500/10 blur-3xl" aria-hidden />
-              <div className="relative">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-600 ring-1 ring-rose-200/80">
-                    <span className="live-dot !h-2 !w-2" /> SOS · 1:1 sans rendez-vous
-                  </span>
-                  <span className="text-xs font-semibold text-muted">Réponse immédiate</span>
-                </div>
-
-                <h3 className="mt-5 text-2xl font-extrabold sm:text-3xl">Besoin d&apos;un cours tout de suite ?</h3>
-                <p className="mt-2 text-muted">
-                  Choisissez 30 minutes ou 1 heure : le premier enseignant disponible lance la visio avec vous immédiatement.
-                </p>
-
-                {/* Nombre d'enseignants réellement prêts pour SOS */}
-                <div className="mt-5 flex items-center gap-4 rounded-2xl bg-rose-50 p-4">
-                  {sosCount > 0 ? (
-                    <>
-                      <span className="font-display text-4xl font-extrabold leading-none text-rose-600">{sosCount}</span>
-                      <p className="font-bold text-ink">
-                        enseignant{sosCount > 1 ? "s" : ""} disponible{sosCount > 1 ? "s" : ""}
-                      </p>
-                    </>
-                  ) : (
-                    <p className="text-sm font-semibold text-ink/75">
-                      Les enseignants disponibles sont prévenus dès que vous lancez une demande.
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="relative mt-6 flex flex-wrap items-center gap-3">
-                <Link
-                  href="/sos"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-rose-500 to-orange-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-rose-500/25 transition hover:brightness-110"
-                >
-                  <Zap className="h-4 w-4 fill-white" /> Lancer un SOS (30 min ou 1 h)
-                </Link>
-              </div>
-            </div>
-
             {/* Panneau Cours en direct — gratuit */}
             <div className="relative flex flex-col justify-between overflow-hidden rounded-[2rem] border border-teal-200/80 bg-white p-7 shadow-lg shadow-teal-500/5 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-teal-500/10 sm:p-8">
               <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-teal-500/10 blur-3xl" aria-hidden />
               <div className="relative">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3.5 py-1.5 text-xs font-bold text-teal-700 ring-1 ring-teal-200/80">
-                    <Radio className="h-3.5 w-3.5" /> Cours en direct · 100 % gratuit
+                    <Radio className="h-3.5 w-3.5" /> Cours en live · 100 % gratuit
                   </span>
                   <span className="text-xs font-semibold text-muted">Ouvert à tous</span>
                 </div>
@@ -288,6 +245,49 @@ export default async function Home() {
                     Tout le programme
                   </Link>
                 )}
+              </div>
+            </div>
+
+            {/* Panneau SOS — service temps réel */}
+            <div className="relative flex flex-col justify-between overflow-hidden rounded-[2rem] border border-rose-200/80 bg-white p-7 shadow-lg shadow-rose-500/5 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-rose-500/10 sm:p-8">
+              <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-rose-500/10 blur-3xl" aria-hidden />
+              <div className="relative">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-600 ring-1 ring-rose-200/80">
+                    <span className="live-dot !h-2 !w-2" /> SOS · 1:1 sans rendez-vous
+                  </span>
+                  <span className="text-xs font-semibold text-muted">Réponse immédiate</span>
+                </div>
+
+                <h3 className="mt-5 text-2xl font-extrabold sm:text-3xl">Besoin d&apos;un cours tout de suite ?</h3>
+                <p className="mt-2 text-muted">
+                  Choisissez 30 minutes ou 1 heure : le premier enseignant disponible lance la visio avec vous immédiatement.
+                </p>
+
+                {/* Nombre d'enseignants réellement prêts pour SOS */}
+                <div className="mt-5 flex items-center gap-4 rounded-2xl bg-rose-50 p-4">
+                  {sosCount > 0 ? (
+                    <>
+                      <span className="font-display text-4xl font-extrabold leading-none text-rose-600">{sosCount}</span>
+                      <p className="font-bold text-ink">
+                        enseignant{sosCount > 1 ? "s" : ""} disponible{sosCount > 1 ? "s" : ""}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-sm font-semibold text-ink/75">
+                      Les enseignants disponibles sont prévenus dès que vous lancez une demande.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="relative mt-6 flex flex-wrap items-center gap-3">
+                <Link
+                  href="/sos"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-rose-500 to-orange-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-rose-500/25 transition hover:brightness-110"
+                >
+                  <Zap className="h-4 w-4 fill-white" /> Lancer un SOS (30 min ou 1 h)
+                </Link>
               </div>
             </div>
           </div>

@@ -16,7 +16,7 @@ type NavItem = { href: string; label: string; badge?: "live" | "sos"; womenOnly?
 
 const NAV: NavItem[] = [
   { href: "/enseignants", label: "Enseignants" },
-  { href: "/cours-en-direct", label: "Cours en direct", badge: "live" },
+  { href: "/cours-en-direct", label: "Cours en live", badge: "live" },
   { href: "/sos", label: "SOS", badge: "sos" },
   { href: "/binome", label: "Binôme" },
   { href: "/enfants", label: "Enfants" },

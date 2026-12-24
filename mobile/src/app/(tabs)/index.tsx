@@ -107,29 +107,15 @@ function StudentHome({ home }: { home: Home }) {
         )}
       </Card>
 
-      <LinearGradient colors={[C.sos, C.orange]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.sos}>
-        <View style={{ flex: 1 }}>
-          <T v="name" color={C.white}>Un cours maintenant</T>
-          <T v="small" color={C.white}>Sans rendez-vous, 30 min ou 1 h</T>
-        </View>
-        <Button label="SOS" small kind="white" icon={<Zap color={C.sosDark} fill={C.sosDark} size={16} />} onPress={() => router.navigate("/sos")} />
-      </LinearGradient>
-
-      <LinearGradient colors={["#0f8a7e", "#0369a1"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.sos}>
-        <View style={{ flex: 1 }}>
-          <T v="name" color={C.white}>Cours en direct</T>
-          <T v="small" color={C.white}>En groupe, 100 % gratuit</T>
-        </View>
-        <Button label="Voir" small kind="soft" icon={<Radio color={C.ink} size={16} />} onPress={() => router.push("/direct")} />
-      </LinearGradient>
-
-      <View style={{ flexDirection: "row", gap: 12 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         <Tile label="Espace Enfants" text="Des bases solides" colors={["#fde68a", "#fdba74"]} dark Icon={Baby} onPress={() => router.push("/enfants")} />
         {home.user.gender === "femme" ? (
           <Tile label="Espace Femmes" text="Réservé aux femmes" colors={["#db2777", "#a21caf"]} Icon={HeartHandshake} onPress={() => router.push("/femmes")} />
         ) : (
           <Tile label="Tous nos Rabbanim" text="Par matière et par horaire" colors={["#5a33f0", "#3730a3"]} Icon={Compass} onPress={() => router.navigate("/trouver")} />
         )}
+        <Tile label="Cours en live" text="En groupe, gratuit" colors={["#0f8a7e", "#0369a1"]} Icon={Radio} onPress={() => router.push("/direct")} />
+        <Tile label="SOS" text="Un cours maintenant" colors={["#e11d48", "#ea580c"]} Icon={Zap} onPress={() => router.navigate("/sos")} />
       </View>
 
       <T v="h2" accessibilityRole="header" style={{ marginTop: 8 }}>Matières</T>
@@ -209,6 +195,5 @@ function Live({ home }: { home: Home }) {
 const s = StyleSheet.create({
   wrap: { width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: 18, gap: 14 },
   search: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, borderRadius: 18, paddingHorizontal: 16, backgroundColor: C.white },
-  sos: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 22, padding: 16 },
   row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 60, borderTopWidth: 1, borderTopColor: C.line },
 });

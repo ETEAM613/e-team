@@ -26,7 +26,7 @@ export default function LiveScreen() {
   const { data: l, error, reload } = useApi<LivePage>(path, { open: true });
   usePoll(reload, 20);
   const { send, busy, error: failed } = useSend();
-  if (!l) return <View style={{ flex: 1, backgroundColor: C.surface }}><Header title="Cours en direct" /><Loading error={error} retry={reload} /></View>;
+  if (!l) return <View style={{ flex: 1, backgroundColor: C.surface }}><Header title="Cours en live" /><Loading error={error} retry={reload} /></View>;
 
   const join = async (on: boolean) => {
     // Il faut un compte pour avoir sa place et le rappel
@@ -37,7 +37,7 @@ export default function LiveScreen() {
   };
   return (
     <View style={{ flex: 1, backgroundColor: C.surface }}>
-      <Header title="Cours en direct" />
+      <Header title="Cours en live" />
       <ScrollView contentContainerStyle={{ width: "100%", maxWidth: 600, alignSelf: "center", padding: 18, paddingTop: 8, paddingBottom: inset.bottom + 32, gap: 14 }}>
         <Card style={{ gap: 14 }}>
           <T v="title" accessibilityRole="header">{l.title}</T>

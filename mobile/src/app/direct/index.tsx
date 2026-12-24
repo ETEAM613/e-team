@@ -14,7 +14,7 @@ export default function Lives() {
   usePoll(reload, 60);
   return (
     <View style={{ flex: 1, backgroundColor: C.surface }}>
-      <Header title="Cours en direct" />
+      <Header title="Cours en live" />
       {!data ? (
         <Loading error={error} retry={reload} />
       ) : (
