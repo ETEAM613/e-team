@@ -10,6 +10,9 @@ const SCREENS: Record<string, Href> = {
   "/supprimer-mon-compte": "/supprimer",
   "/contact": "/contact",
   "/don": "/don",
+  "/enfants": "/enfants",
+  "/femmes": "/femmes",
+  "/cours-en-direct": "/direct",
   "/binome": "/binome",
   "/transparence": "/transparence",
 };
@@ -22,7 +25,7 @@ export const setGuest = (on: boolean) => void (guest = on);
 /** Ouvre l'écran qui correspond à une adresse du site (les autres sont des pages d'information). */
 export function openPath(path: string) {
   if (!path.startsWith("/")) return void Linking.openURL(path);
-  router.push((guest ? GUEST[path] : undefined) ?? SCREENS[path] ?? { pathname: "/infos/[page]", params: { page: path.slice(1) } });
+  router.push((guest ? GUEST[path] : undefined) ?? SCREENS[path] ?? { pathname: "/infos/[page]", params: { page: path.slice(1).replace("/", "-") } });
 }
 
 /**

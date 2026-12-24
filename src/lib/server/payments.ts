@@ -6,6 +6,7 @@ import { adminEmails, notify, siteUrl } from "./mail";
 import { afterDonationPaid } from "./receipts";
 import { cardLabel, publishableKey, stripe } from "./stripe";
 import { asCurrency, formatHours, HOUR_RATE, money, sponsorAmount, tierOf, TO_EUR, type BillingCycle, type Currency } from "@/lib/engagement";
+import { pushTeam } from "./push-team";
 
 // Paiements e-team (tout versement est un don à l'association) :
 //  1. Le parrain enregistre sa carte une fois (« empreinte bancaire » via Stripe Checkout, rien n'est débité).
@@ -236,6 +237,7 @@ Grâce à vous, d'autres élèves étudient la Torah.${d.currency === "eur" ? " 
 Merci du fond du cœur,
 L'équipe e-team`,
   );
+  pushTeam(d.kind === "parrainage" ? "Don de parrainage reçu" : d.kind === "don_mensuel" ? "Don mensuel reçu" : "Nouveau don", "/admin/paiements", { body: `${amount} de ${d.name}${d.dedication ? ", avec une dédicace" : ""}` });
   if (d.dedication) await notify(adminEmails(), `Don dédicacé de ${d.name}`, `${d.name} (${d.email}) a donné ${amount}.\n\nDédicace :\n« ${d.dedication} »`);
   if (d.currency === "eur") await afterDonationPaid(donationId).catch((err) => console.error("[e-team] reçu fiscal :", err));
 }
@@ -406,6 +408,7 @@ export async function chargeSponsor(userId: string, force = false): Promise<"pai
 
   const fail = async (message: string, needsAuth = false) => {
     await execute("UPDATE donations SET status = 'failed', error = ? WHERE id = ?", [message.slice(0, 300), donationId]);
+    pushTeam("Un prélèvement a échoué", "/admin/paiements", { body: `${u.first_name} ${u.last_name} : ${money(amount, currency)}. La personne est prévenue par e-mail.` });
     if (needsAuth) {
       // Rare : la banque veut une confirmation pour ce prélèvement. Un clic suffit, avec la carte déjà enregistrée.
       await notify(

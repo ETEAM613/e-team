@@ -2,6 +2,7 @@ import { execute, query } from "@/lib/server/db";
 import { verifyWebhook } from "@/lib/server/stripe";
 import { markPaid, recordRecurringDonation, syncCardSession, syncDonationSession, syncIntent, syncSponsorConfirm } from "@/lib/server/payments";
 import { notify, siteUrl } from "@/lib/server/mail";
+import { pushTeam } from "@/lib/server/push-team";
 
 // Stripe prévient le site ici (à déclarer dans Stripe : Développeurs → Webhooks → https://e-team.fr/api/stripe/webhook).
 export async function POST(req: Request) {
@@ -38,6 +39,7 @@ export async function POST(req: Request) {
           const res = await execute("UPDATE donations SET status = 'failed', error = ? WHERE id = ? AND status = 'pending' AND kind <> 'parrainage'", [err.slice(0, 300), id]);
           if (res.affectedRows === 1) {
             const [d] = await query<{ email: string; name: string }>("SELECT email, name FROM donations WHERE id = ?", [id]);
+            if (d) pushTeam("Un don n'a pas pu être prélevé", "/admin/paiements", { body: d.name });
             if (d) await notify(d.email, "Votre don n'a pas pu être prélevé", `Bonjour ${d.name},\n\nVotre don n'a pas pu être prélevé (${err}).\nMerci de vérifier votre carte ici :\n${siteUrl()}/mon-engagement\n\nL'équipe e-team`);
           }
         }

@@ -15,6 +15,8 @@ export type Home = {
   teachers: TeacherSummary[];
   /** Ce qui manque à l'élève pour réserver, et la page où le faire. */
   todo: { message: string; path: string | null } | null;
+  /** Équipe e-team : nombre de choses à traiter dans l'administration (null pour les autres comptes). */
+  admin?: number | null;
   /** Messages non lus, et demandes SOS en attente (enseignant). */
   unread: number;
   sos: number;

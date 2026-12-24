@@ -8,10 +8,25 @@ const never = () => () => {};
 // C'est le cas quand le site est ouvert à l'intérieur d'une autre application (Instagram, Google, Gmail…).
 const canVideo = () => !!navigator.mediaDevices?.getUserMedia && typeof MediaStreamTrack !== "undefined";
 
+type AppWindow = Window & { ReactNativeWebView?: { postMessage: (message: string) => void } };
+const inApp = () => !!(window as AppWindow).ReactNativeWebView;
+
+/** Administration ouverte dans l'application : la vidéo s'ouvre avec la salle de l'application. */
+function AppVideo({ src, team }: { src: string; team: boolean }) {
+  const open = () => (window as AppWindow).ReactNativeWebView?.postMessage(JSON.stringify({ video: src, watch: team }));
+  return (
+    <div className="p-6 text-center">
+      <button type="button" className={btn.light} onClick={open}>Ouvrir la vidéo</button>
+    </div>
+  );
+}
+
 /** Salle vidéo intégrée. Si ce navigateur ne peut pas l'ouvrir, une explication simple la remplace. `team` : page de l'équipe. */
 export default function VideoFrame({ src, title, screen = true, team = false }: { src: string; title: string; screen?: boolean; team?: boolean }) {
   const ok = useSyncExternalStore(never, canVideo, () => true);
+  const app = useSyncExternalStore(never, inApp, () => false);
   const [copied, setCopied] = useState(false);
+  if (app) return <AppVideo src={src} team={!screen} />;
   if (ok) {
     return (
       <>

@@ -1,3 +1,4 @@
+import { adminTodo } from "@/lib/server/admin";
 import { json, options, withUser } from "@/lib/server/app-api";
 import { lessonCard, liveCard, teacherCard } from "@/lib/server/app-cards";
 import { blockText } from "@/lib/server/app-texts";
@@ -19,7 +20,7 @@ const HOME_SUBJECTS = 6;
 export const GET = withUser(async (user) => {
   const teacher = user.role === "enseignant";
   const now = nowMs();
-  const [lessons, lives, profile, unread, sos, teachers, engagement] = await Promise.all([
+  const [lessons, lives, profile, unread, sos, teachers, engagement, todo] = await Promise.all([
     teacher ? teacherLessons(user.id) : studentLessons(user.id),
     // Les comptes de démonstration ne voient pas les vrais cours collectifs
     user.isTest ? [] : upcomingLives(user),
@@ -28,6 +29,7 @@ export const GET = withUser(async (user) => {
     teacher ? openSosForTeacher(user) : [],
     teacher ? [] : listTeachers(user.gender),
     user.role === "eleve" ? engagementOf(user) : null,
+    user.role === "admin" ? adminTodo() : null,
   ]);
   const upcoming = lessons.filter((l) => l.status === "booked" && l.startsAt.getTime() + l.durationMin * 60_000 > now);
   return json({
@@ -39,6 +41,8 @@ export const GET = withUser(async (user) => {
     teachers: someTeachers(teachers, 3, new Date().toISOString().slice(0, 13)).map(teacherCard),
     // Ce qui empêche de réserver et que l'élève peut régler lui-même
     todo: engagement?.block && blockText(engagement.block).path ? blockText(engagement.block) : null,
+    // Équipe : nombre de choses à traiter (comme dans le menu de l'administration)
+    admin: todo ? Object.values({ ...todo, confirm: 0 }).reduce((a, b) => a + b, 0) : null,
     unread,
     sos: sos.length,
     teacherStatus: teacher ? (profile?.status ?? "draft") : null,

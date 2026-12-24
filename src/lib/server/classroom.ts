@@ -8,6 +8,7 @@ import { execute, query } from "./db";
 import type { lessonForUser } from "./lessons";
 import { migrate } from "./migrate";
 import { videoTerms } from "./watch";
+import { pushTeam } from "./push-team";
 
 // Déroulement d'un cours (commencer, salle vidéo, fin, avis) : mêmes règles pour le site et pour l'application mobile.
 
@@ -100,6 +101,7 @@ export async function finish(user: CurrentUser, lessonId: string, outcome: strin
 
   const who = l.teacher_user === user.id ? "teacher" : "student";
   await execute(`UPDATE lessons SET ${who}_outcome = ?, ${who}_minutes = ? WHERE id = ?`, [outcome, minutes, lessonId]);
+  if (outcome === "student_absent" || outcome === "teacher_absent") pushTeam(outcome === "student_absent" ? "Un élève était absent" : "Un enseignant était absent", "/admin/cours", { body: `Signalé par ${user.firstName} ${user.lastName}`, test: user.isTest });
   for (const path of [`/cours/${lessonId}`, "/mon-compte", "/espace-enseignant", "/admin"]) revalidatePath(path);
   return { ok: true };
 }
@@ -122,6 +124,7 @@ export async function review(user: CurrentUser, lessonId: string, input: { stars
      ON DUPLICATE KEY UPDATE stars = VALUES(stars), comment = VALUES(comment), platform = VALUES(platform)`,
     [lessonId, user.id, l.teacher_profile_id, stars, clean(input.comment), clean(input.platform)],
   );
+  pushTeam(`Nouvel avis : ${stars} sur 5`, "/admin/avis", { body: `De ${user.firstName} ${user.lastName}`, test: user.isTest });
   revalidatePath(`/cours/${lessonId}`);
   revalidatePath("/admin", "layout");
   return { ok: true };

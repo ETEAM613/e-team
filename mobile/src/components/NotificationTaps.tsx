@@ -3,6 +3,7 @@ import * as Notifications from "expo-notifications";
 import { router, type Href } from "expo-router";
 import { keepRegistered } from "@/lib/push";
 
+const ADMIN = /^\/admin(\/[\w-]{1,60}){0,3}$/;
 // Seuls ces écrans peuvent être ouverts par une notification
 const ALLOWED = /^\/(sos|(messages|cours)\/[\w-]{1,60})$/;
 
@@ -18,6 +19,7 @@ export default function NotificationTaps({ token }: { token: string }) {
     const path = response.notification.request.content.data?.path;
     Notifications.clearLastNotificationResponseAsync().catch(() => {});
     if (typeof path === "string" && ALLOWED.test(path)) router.navigate(path as Href);
+    else if (typeof path === "string" && ADMIN.test(path)) router.navigate({ pathname: "/admin", params: { vers: path } });
   }, [response]);
   return null;
 }

@@ -7,6 +7,7 @@ import { execute } from "./db";
 import { getLive, LIVE_OPEN_BEFORE_MIN, type Live } from "./live";
 import { notify, siteUrl } from "./mail";
 import { videoTerms } from "./watch";
+import { pushTeam } from "./push-team";
 
 // Suivre un cours en direct (collectif) : mêmes règles pour le site et pour l'application mobile.
 
@@ -39,6 +40,7 @@ export async function joinLive(user: CurrentUser, id: string): Promise<{ ok: tru
   if (liveFor(live, user).finished) return { code: "finished", error: "Ce cours est terminé." };
   if (live.iAmRegistered) return { ok: true };
   await execute("INSERT IGNORE INTO live_registrations (live_id, user_id) VALUES (?, ?)", [id, user.id]);
+  pushTeam("Inscription à un cours en direct", "/admin/direct", { body: `${user.firstName} ${user.lastName} : ${live.title}` });
   await notify(
     user.email,
     `Inscription confirmée : ${live.title}`,

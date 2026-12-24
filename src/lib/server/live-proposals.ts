@@ -6,6 +6,7 @@ import type { Fail } from "./fail";
 import { execute, query } from "./db";
 import { getLive, LIVE_DURATIONS } from "./live";
 import { adminEmails, notify, siteUrl } from "./mail";
+import { pushTeam } from "./push-team";
 import { getTeacherRowByUser } from "./teachers";
 
 // Cours en direct proposés par les enseignants : mêmes règles pour le site et pour l'application mobile.
@@ -38,6 +39,7 @@ export async function proposeLiveCourse(user: CurrentUser, p: { title: string; d
     "INSERT INTO live_courses (id, teacher_profile_id, audience, title, description, starts_at, duration_min) VALUES (?, ?, ?, ?, ?, ?, ?)",
     [randomUUID(), row.id, row.gender, title, description, start, duration],
   );
+  pushTeam("Un cours en direct est à valider", "/admin/direct", { body: `${title}, avec ${row.display_name}` });
   await notify(
     adminEmails(),
     `Nouveau cours en direct à valider : ${title}`,

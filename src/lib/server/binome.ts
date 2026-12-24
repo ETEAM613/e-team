@@ -6,6 +6,7 @@ import type { CurrentUser } from "./auth";
 import { no, type Fail } from "./fail";
 import { execute, query } from "./db";
 import { adminEmails, notify, siteUrl } from "./mail";
+import { pushTeam } from "./push-team";
 import { migrate } from "./migrate";
 import { blockState, hasInsult, INSULT_MESSAGE } from "./safety";
 import { MOMENTS, type Gender } from "@/lib/data";
@@ -81,6 +82,7 @@ export async function saveBinome(user: CurrentUser, p: { subject: string; level:
   );
   if (!before) {
     await trackAction("Demande de binôme publiée", user.id);
+    pushTeam("Nouvelle demande de binôme", "/admin/signalements", { body: `De ${user.firstName} ${user.lastName}`, test: user.isTest });
     if (!user.isTest)
       await notify(
         adminEmails(),
@@ -136,6 +138,7 @@ export async function reportBinome(user: CurrentUser, p: { id: string; reason: s
     [randomUUID(), user.id, r.user_id, me, other, r.id, p.reason, details, `Demande de binôme : ${r.text}`],
   );
   if (p.block && !(await blockState(user.id, r.user_id))) await execute("INSERT IGNORE INTO user_blocks (blocker_id, blocked_id) VALUES (?, ?)", [user.id, r.user_id]);
+  pushTeam("Une demande de binôme est signalée", "/admin/signalements");
   await notify(adminEmails(), `🚩 Signalement d'une demande de binôme : ${p.reason}`, `${me} a signalé la demande de ${other}.\n\n« ${r.text} »${details ? `\n\n${details}` : ""}\n\nDécider :\n${siteUrl()}/admin/signalements`);
   revalidatePath("/admin", "layout");
   revalidatePath("/binome");

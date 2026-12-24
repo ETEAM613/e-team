@@ -1,6 +1,7 @@
 import "server-only";
 import { ASSOCIATION } from "@/lib/cerfa";
 import type { Block } from "@/lib/legal";
+import { TOPICS } from "@/lib/topics";
 
 // Pages d'information de l'application (elle tutoie). Elles viennent du site :
 // les modifier ici change l'application tout de suite, sans la republier.
@@ -109,3 +110,71 @@ export const APP_PAGES: Record<string, Page> = {
     ],
   },
 };
+
+/** Pages « Étudier … » du site, en tutoyant. */
+const TU: [string, string][] = [
+  [
+    "seul avec votre enseignant",
+    "seul avec ton enseignant"
+  ],
+  [
+    "Vous choisissez la matière",
+    "Tu choisis la matière"
+  ],
+  [
+    "à votre niveau",
+    "à ton niveau"
+  ],
+  [
+    "commence le cours avec vous",
+    "commence le cours avec toi"
+  ],
+  [
+    "Votre propre Rav, à l'heure qui vous convient. Vous posez vos questions, il s'adapte à votre niveau.",
+    "Ton propre Rav, à l'heure qui te convient. Tu poses tes questions, il s'adapte à ton niveau."
+  ],
+  [
+    "Votre rythme",
+    "Ton rythme"
+  ],
+  [
+    "De chez vous",
+    "De chez toi"
+  ],
+  [
+    "répond à vos questions",
+    "répond à tes questions"
+  ],
+  [
+    "de votre choix",
+    "de ton choix"
+  ],
+  [
+    "vous choisissez.",
+    "tu choisis."
+  ],
+  [
+    "que vous fixez",
+    "que tu fixes"
+  ],
+  [
+    "qui vous accompagne",
+    "qui t'accompagne"
+  ]
+];
+const tu = (text: string) => TU.reduce((t, [a, b]) => t.replace(a, b), text);
+
+APP_PAGES.etudier = {
+  title: "Toutes les matières",
+  blocks: [{ p: "Choisis ce que tu veux étudier, avec un enseignant, en direct." }, ...TOPICS.map((t) => ({ button: { label: t.label, to: `/etudier/${t.slug}` } }))],
+};
+for (const t of TOPICS)
+  APP_PAGES[`etudier-${t.slug}`] = {
+    title: t.label,
+    blocks: [
+      { h2: t.h1 },
+      { p: tu(t.text) },
+      { steps: t.points.map((x) => ({ t: tu(x.t), d: tu(x.d) })) },
+      { button: { label: "Choisir un enseignant", to: t.kids ? "/enfants" : "/enseignants" } },
+    ],
+  };

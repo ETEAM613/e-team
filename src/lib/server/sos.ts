@@ -11,6 +11,7 @@ import { migrate } from "./migrate";
 import { push } from "./push";
 import { hasInsult, INSULT_MESSAGE } from "./safety";
 import { BLOCK_MESSAGE } from "@/lib/engagement";
+import { pushTeam } from "./push-team";
 
 // SOS = cours immédiat : la demande (30 min ou 1 h) est envoyée à TOUS les enseignants SOS libres
 // (même genre que l'élève). Le premier qui accepte crée le cours, qui démarre aussitôt.
@@ -146,6 +147,7 @@ export async function askSos(user: CurrentUser, minutes: number, text: string): 
     );
   }
 
+  pushTeam("Demande SOS", "/admin/en-ce-moment", { body: `${user.firstName} ${user.lastName} veut un cours maintenant. Enseignants prévenus : ${teachers.length}.`, test: user.isTest, ttl: SOS_EXPIRE_MINUTES * 60 });
   await trackAction("Demande SOS", user.id);
   revalidatePath("/sos");
   return { teachers: teachers.length };
@@ -183,6 +185,7 @@ export async function acceptSos(user: CurrentUser, requestId: string): Promise<{
   );
   await execute("UPDATE sos_requests SET lesson_id = ? WHERE id = ?", [lessonId, requestId]);
 
+  pushTeam("SOS accepté", "/admin/en-ce-moment", { body: `${user.firstName} ${user.lastName} commence un cours avec ${student?.first_name ?? "un élève"}.`, test: user.isTest, ttl: req.duration_min * 60 });
   if (student) {
     push([req.student_id], { title: `${user.firstName} t'attend pour ton cours`, body: "Ton cours commence maintenant.", path: `/cours/${lessonId}`, ttl: req.duration_min * 60 });
     await notify(

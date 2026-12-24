@@ -72,6 +72,8 @@ export default function Showcase() {
         </>
       ) : null}
 
+      <LinkText label="Toutes les matières" onPress={() => openPath("/etudier")} />
+
       <Pressable accessibilityRole="button" onPress={() => (guest ? join() : router.push("/binome"))} style={({ pressed }) => pressed && { opacity: 0.8 }}>
         <LinearGradient colors={["#0f9d6b", "#0f766e"]} style={{ borderRadius: 22, padding: 16, flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Users color={C.white} size={26} />

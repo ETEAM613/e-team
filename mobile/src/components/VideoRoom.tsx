@@ -9,7 +9,7 @@ import { C, F } from "@/lib/theme";
 import { useAwake } from "@/lib/useAwake";
 import { Button, T } from "./ui";
 
-export type VideoRoomProps = { room: { url: string; token: string }; title: string; /** Cours en groupe : on entre micro et caméra coupés. */ quiet?: boolean; onLeave: () => void };
+export type VideoRoomProps = { room: { url: string; token: string }; title: string; /** Cours en groupe : on entre micro et caméra coupés. */ quiet?: boolean; /** Équipe : voit et entend, sans caméra ni micro, et sans apparaître. */ watch?: boolean; onLeave: () => void };
 
 // Cours en groupe : on n'affiche que quelques personnes, pour ne pas ralentir le téléphone
 const MAX_SMALL = 6;
@@ -21,7 +21,7 @@ const track = (p: DailyParticipant, kind: "video" | "audio" | "screenVideo" | "s
 };
 
 /** Salle de cours : la même que sur le site (l'un peut être sur le site, l'autre dans l'application). */
-export default function VideoRoom({ room, title, quiet, onLeave }: VideoRoomProps) {
+export default function VideoRoom({ room, title, quiet, watch, onLeave }: VideoRoomProps) {
   useAwake("cours");
   const inset = useSafeAreaInsets();
   const call = useRef<DailyCall | null>(null);
@@ -45,7 +45,7 @@ export default function VideoRoom({ room, title, quiet, onLeave }: VideoRoomProp
       const old = Daily.getCallInstance();
       if (old && !old.isDestroyed()) await old.destroy();
       if (!on) return;
-      const c = Daily.createCallObject({ startVideoOff: !!quiet, startAudioOff: !!quiet });
+      const c = Daily.createCallObject(watch ? { videoSource: false, audioSource: false } : { startVideoOff: !!quiet, startAudioOff: !!quiet });
       mine = c;
       call.current = c;
       const sync = () => {
@@ -73,7 +73,7 @@ export default function VideoRoom({ room, title, quiet, onLeave }: VideoRoomProp
       call.current = null;
       if (mine && !mine.isDestroyed()) mine.destroy().catch(() => {});
     };
-  }, [url, token, attempt, quiet]);
+  }, [url, token, attempt, quiet, watch]);
 
   const me = people.find((p) => p.local);
   const others = people.filter((p) => !p.local);
@@ -87,7 +87,7 @@ export default function VideoRoom({ room, title, quiet, onLeave }: VideoRoomProp
         <T v="h2" center color={C.white}>La connexion à la salle est coupée</T>
         <T center color="rgba(255,255,255,0.8)">Vérifie Internet, puis réessaie. Si l&apos;heure du cours est passée, la salle est fermée.</T>
         <Button label="Réessayer" kind="white" onPress={() => { setPeople([]); setPhase("joining"); setAttempt((n) => n + 1); }} />
-        <Button label="Retour au cours" kind="soft" onPress={onLeave} />
+        <Button label="Retour" kind="soft" onPress={onLeave} />
       </Message>
     );
 
@@ -99,7 +99,7 @@ export default function VideoRoom({ room, title, quiet, onLeave }: VideoRoomProp
       ) : (
         <Message>
           <ActivityIndicator color={C.white} />
-          <T center color={C.white}>{phase === "joining" ? "Ouverture de la salle…" : `On attend ${title}`}</T>
+          <T center color={C.white}>{phase === "joining" ? "Ouverture de la salle…" : watch ? "Personne n'a encore ouvert sa caméra" : `On attend ${title}`}</T>
         </Message>
       )}
 
@@ -117,13 +117,17 @@ export default function VideoRoom({ room, title, quiet, onLeave }: VideoRoomProp
             </ScrollView>
           ) : null}
         </View>
-        {me ? <Person p={me} style={[s.small, s.me]} front /> : null}
+        {me && !watch ? <Person p={me} style={[s.small, s.me]} front /> : null}
       </View>
 
       <View style={{ position: "absolute", left: 0, right: 0, bottom: inset.bottom + 20, flexDirection: "row", justifyContent: "center", gap: 14 }}>
-        <Control label={mic ? "Couper le micro" : "Ouvrir le micro"} off={!mic} onPress={() => call.current?.setLocalAudio(!mic)}>{mic ? <Mic color={C.white} size={24} /> : <MicOff color={C.ink} size={24} />}</Control>
-        <Control label={cam ? "Couper la caméra" : "Ouvrir la caméra"} off={!cam} onPress={() => call.current?.setLocalVideo(!cam)}>{cam ? <Video color={C.white} size={24} /> : <VideoOff color={C.ink} size={24} />}</Control>
-        <Control label="Changer de caméra" onPress={() => call.current?.cycleCamera().catch(() => {})}><SwitchCamera color={C.white} size={24} /></Control>
+        {watch ? null : (
+          <>
+            <Control label={mic ? "Couper le micro" : "Ouvrir le micro"} off={!mic} onPress={() => call.current?.setLocalAudio(!mic)}>{mic ? <Mic color={C.white} size={24} /> : <MicOff color={C.ink} size={24} />}</Control>
+            <Control label={cam ? "Couper la caméra" : "Ouvrir la caméra"} off={!cam} onPress={() => call.current?.setLocalVideo(!cam)}>{cam ? <Video color={C.white} size={24} /> : <VideoOff color={C.ink} size={24} />}</Control>
+            <Control label="Changer de caméra" onPress={() => call.current?.cycleCamera().catch(() => {})}><SwitchCamera color={C.white} size={24} /></Control>
+          </>
+        )}
         <Control label="Quitter le cours" red onPress={() => leave.current()}><PhoneOff color={C.white} size={24} /></Control>
       </View>
     </View>

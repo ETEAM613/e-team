@@ -8,7 +8,7 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import JsonLd from "@/components/JsonLd";
 import { SITE } from "@/lib/site";
 import Tracker from "@/components/Tracker";
-import { getCurrentUser } from "@/lib/server/auth";
+import { getCurrentUser, insideApp } from "@/lib/server/auth";
 import { unreadCount } from "@/lib/server/messages";
 import { openSosForTeacher } from "@/lib/server/sos";
 import { engagementOf, sendChoiceEmailOnce } from "@/lib/server/engagement";
@@ -53,6 +53,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
+  const inApp = await insideApp();
   const unread = user ? await unreadCount(user.id) : 0;
   const sos = user?.role === "enseignant" ? (await openSosForTeacher(user)).length : 0;
   // Après le premier cours : alerte dans le compte + un e-mail explicatif (une seule fois)
@@ -82,7 +83,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             ],
           }}
         />
-        <Header user={user ? { firstName: user.firstName, gender: user.gender, role: user.role, unread, sos } : null} />
+        {!inApp && <Header user={user ? { firstName: user.firstName, gender: user.gender, role: user.role, unread, sos } : null} />}
         {eng?.block === "choice_required" && (
           <div className="bg-gradient-to-r from-brand-600 to-indigo-700 px-4 py-3 text-center text-sm font-semibold text-white">
             Pour continuer à réserver, choisissez : parrainer un élève, ou vous faire parrainer.{" "}
@@ -90,8 +91,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         )}
         <main className="flex-1">{children}</main>
-        <Footer hideWomen={user?.gender === "homme"} />
-        <WhatsAppButton />
+        {!inApp && <Footer hideWomen={user?.gender === "homme"} />}
+        {!inApp && <WhatsAppButton />}
         <Tracker skip={user?.role === "admin"} userId={user?.id ?? null} role={user?.role ?? null} />
       </body>
     </html>

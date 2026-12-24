@@ -4,6 +4,7 @@ import { CONTACT_SUBJECTS } from "@/lib/site";
 import { trackAction } from "./analytics";
 import { execute } from "./db";
 import { adminEmails, notify, siteUrl } from "./mail";
+import { pushTeam } from "./push-team";
 import { migrate } from "./migrate";
 
 // Message à l'équipe : mêmes règles pour le site et pour l'application mobile.
@@ -24,6 +25,7 @@ export async function contactTeam(p: { name: string; email: string; phone: strin
     await execute("INSERT INTO contact_messages (id, name, email, phone, subject, message) VALUES (?, ?, ?, ?, ?, ?)", [randomUUID(), name, email, phone || null, subject, message]);
   }
   const team = [...new Set([process.env.SMTP_USER, ...adminEmails()].filter((e): e is string => !!e))];
+  pushTeam("Nouveau message de la page Contact", "/admin/messages", { body: `De ${name}` });
   await notify(
     team,
     `📩 Contact e-team : ${subject} (${name})`,

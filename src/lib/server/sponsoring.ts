@@ -5,6 +5,7 @@ import { trackAction } from "./analytics";
 import type { CurrentUser } from "./auth";
 import { execute, query } from "./db";
 import { adminEmails, notify, siteUrl } from "./mail";
+import { pushTeam } from "./push-team";
 import type { NewDonation } from "./payments";
 import { readTaxInfo, saveTaxInfo } from "./receipts";
 import { stripeEnabled } from "./stripe";
@@ -37,6 +38,7 @@ export async function becomeSponsor<T>(
     "UPDATE users SET engagement = 'sponsor', sponsor_tier = ?, billing_cycle = COALESCE(?, billing_cycle), currency = COALESCE(?, currency), engagement_at = IF(?, UTC_TIMESTAMP(), COALESCE(engagement_at, UTC_TIMESTAMP())), plan_kind = IF(plan_kind = 'paused', 'paused', NULL) WHERE id = ?",
     [tier.level, p.cycle, currency, before?.engagement === "sponsored" ? 1 : 0, user.id],
   );
+  if (!changed) pushTeam("Nouveau parrain", `/admin/personnes/${user.id}`, { body: `${user.firstName} ${user.lastName}, niveau ${tier.name}`, test: user.isTest });
   const done = { tier: tier.name, changed, hasCard: !!before?.card_label, card: null };
   // Changement de niveau, ou carte déjà connue : rien à ouvrir chez Stripe
   if (changed || done.hasCard || !stripeEnabled()) return done;
@@ -66,6 +68,7 @@ export async function askSponsorship(user: CurrentUser, p: { situation: string; 
     JSON.stringify({ situation: p.situation, message, phone, at: new Date().toISOString() }),
     user.id,
   ]);
+  pushTeam("Nouvelle demande de parrainage", "/admin/parrainage", { test: user.isTest });
   await notify(
     adminEmails(),
     "Nouvelle demande de parrainage",

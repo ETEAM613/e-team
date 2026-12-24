@@ -5,6 +5,7 @@ import { router, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Baby, ChevronRight, Compass, HeartHandshake, Radio, Search, Zap } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AdminCard from "@/components/AdminCard";
 import Avatar from "@/components/Avatar";
 import { LiveCard } from "@/components/Lists";
 import Showcase from "@/components/Showcase";
@@ -68,6 +69,7 @@ export default function HomeScreen() {
             <Button label="Réessayer" small onPress={refresh} />
           </Card>
         ) : null}
+        <AdminCard home={home} />
         {!home ? error ? null : <Card><ActivityIndicator color={C.brand600} accessibilityLabel="Chargement" /></Card> : teacher ? <TeacherHome home={home} /> : <StudentHome home={home} />}
       </View>
     </ScrollView>

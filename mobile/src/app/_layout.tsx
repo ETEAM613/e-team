@@ -48,6 +48,8 @@ function Screens() {
         <Stack.Screen name="engagement" />
         <Stack.Screen name="ma-fiche" />
         <Stack.Screen name="mes-directs" />
+        <Stack.Screen name="admin/index" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="admin/regarder" options={{ gestureEnabled: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!token} redirectTo="/">
         <Stack.Screen name="bienvenue" />

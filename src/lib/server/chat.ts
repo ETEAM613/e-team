@@ -6,6 +6,7 @@ import { startBinomeChat } from "./binome";
 import { execute, query } from "./db";
 import { no, type Fail } from "./fail";
 import { adminEmails, notify, siteUrl } from "./mail";
+import { pushTeam } from "./push-team";
 import { canMessageTeacher, getConversationForUser, getTeacherRowBySlug } from "./messages";
 import { push } from "./push";
 import { blockState, hasInsult, INSULT_MESSAGE } from "./safety";
@@ -68,6 +69,8 @@ export async function sendChat(user: CurrentUser, input: { conversationId: strin
   if (recipientId && Number(pending) === 0 && !isWatching(recipientId, conversationId)) {
     push([recipientId], { title: `Nouveau message de ${user.firstName}`, body: "Ouvre l'application pour le lire.", path: `/messages/${conversationId}` });
   }
+  // Réponse à l'équipe : toute l'équipe est prévenue
+  if (!recipientId && conv.student_id === user.id && Number(pending) === 0) pushTeam(`${user.firstName} ${user.lastName} a écrit à l'équipe`, `/admin/messagerie/${user.id}`, { body: "Touche pour lire et répondre.", test: user.isTest });
   revalidatePath("/messages");
   return { id: conversationId };
 }
@@ -134,6 +137,7 @@ export async function reportChat(user: CurrentUser, input: { conversationId: str
     [randomUUID(), user.id, other, nameOf(user.id), nameOf(other), conversationId, reason, details, excerpt],
   );
   if (input.block) await block(user.id, other);
+  pushTeam("Une conversation est signalée", "/admin/signalements");
   await notify(
     adminEmails(),
     `🚩 Signalement : ${reason}`,

@@ -66,11 +66,19 @@ export async function issueSession(userId: string) {
 
 /** Jeton de la requête : cookie du site, ou en-tête « Authorization: Bearer » envoyé par l'application mobile. */
 export async function requestToken() {
-  const cookie = (await cookies()).get(COOKIE)?.value;
-  if (cookie) return cookie;
   const auth = (await headers()).get("authorization") ?? "";
-  return auth.startsWith("Bearer ") ? auth.slice(7).trim() || undefined : undefined;
+  if (auth.startsWith("Bearer ") && auth.length > 7) return auth.slice(7).trim();
+  return (await cookies()).get(COOKIE)?.value;
 }
+
+/** Pose le cookie du site avec la session de l'application (administration ouverte dans l'application). Il s'efface quand on la ferme. */
+export async function openCookie(jar: Awaited<ReturnType<typeof cookies>>) {
+  const token = await requestToken();
+  if (token) jar.set(COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" });
+}
+
+/** Page du site affichée à l'intérieur de l'application (qui a déjà son propre menu). */
+export const insideApp = async () => ((await headers()).get("user-agent") ?? "").includes("eteam-app");
 
 export async function createSession(userId: string) {
   const { token, expires } = await issueSession(userId);

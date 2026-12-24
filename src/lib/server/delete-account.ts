@@ -3,6 +3,7 @@ import { pool, query } from "./db";
 import { adminEmails, notify, siteUrl } from "./mail";
 import { stripe, stripeEnabled } from "./stripe";
 import type { CurrentUser } from "./auth";
+import { pushTeam } from "./push-team";
 
 // Suppression d'un compte par la personne elle-même.
 // Les données personnelles sont effacées. La ligne du compte reste, vidée de toute identité, pour ne pas casser
@@ -134,6 +135,7 @@ export async function deleteAccount(user: CurrentUser) {
     );
   for (const l of lives)
     await notify(l.email, `Cours en direct annulé : ${l.title}`, `Bonjour ${l.first_name},\n\nLe cours en direct « ${l.title} » avec ${who} est annulé. Nous sommes désolés.\n\nL'équipe e-team`);
+  pushTeam(profile ? "Un enseignant a supprimé son compte" : "Un compte est supprimé", "/admin", { body: who, test: user.isTest });
   if (profile && !user.isTest)
     await notify(
       adminEmails(),

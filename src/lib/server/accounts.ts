@@ -8,6 +8,7 @@ import { migrate } from "./migrate";
 import { notify, siteUrl, TEST_DOMAIN } from "./mail";
 import { ensureDemoLesson } from "./test-accounts";
 import { normalizeTz } from "@/lib/time";
+import { pushTeam } from "./push-team";
 
 // Inscription, connexion et mot de passe oublié : règles communes au site et à l'application mobile.
 // L'ouverture de la session (cookie ou jeton) est faite par l'appelant.
@@ -47,9 +48,10 @@ export async function createAccount(raw: Record<string, unknown>): Promise<Accou
 
 /** Après l'ouverture de la session : statistiques et e-mail de bienvenue. */
 export async function welcome(userId: string, teacher: boolean) {
-  const [u] = await query<{ email: string; first_name: string; role: Role }>("SELECT email, first_name, role FROM users WHERE id = ?", [userId]);
+  const [u] = await query<{ email: string; first_name: string; last_name: string; role: Role; is_test: number }>("SELECT email, first_name, last_name, role, is_test FROM users WHERE id = ?", [userId]);
   if (!u) return;
   await trackAction("Inscription", userId, u.role === "enseignant" ? "Enseignant" : "Élève");
+  if (u.role !== "admin") pushTeam(u.role === "enseignant" ? "Nouvelle inscription : enseignant" : "Nouvelle inscription", `/admin/personnes/${userId}`, { body: `${u.first_name} ${u.last_name}`, test: !!u.is_test });
   await notify(
     u.email,
     teacher ? "Bienvenue parmi les enseignants e-team !" : "Bienvenue sur e-team !",

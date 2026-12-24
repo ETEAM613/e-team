@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { Baby, Bell, CalendarDays, CircleQuestionMark, Clock, Handshake, FileText, GraduationCap, HandHeart, HeartHandshake, Info, LogOut, MessageCircle, Radio, Scale, ShieldCheck, Trash, User, Users } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Alert, Card, Row, T } from "@/components/ui";
+import AdminCard from "@/components/AdminCard";
 import { openPath } from "@/lib/links";
 import { useSession } from "@/lib/session";
 import { C, F } from "@/lib/theme";
@@ -26,6 +27,7 @@ export default function Me() {
           <T v="small">{home.user.role === "enseignant" && home.user.gender === "femme" ? "Enseignante" : ROLE[home.user.role]} · {home.user.email}</T>
         </Card>
       ) : null}
+      <AdminCard home={home} />
       <Card style={{ paddingVertical: 2 }}>
         <Row first icon={<CalendarDays color={C.brand600} size={21} />} label="Mes cours" onPress={() => router.push("/mes-cours")} />
         <Row icon={<Handshake color={color} size={21} />} label="Trouver un binôme" onPress={() => router.push("/binome")} />
@@ -43,7 +45,7 @@ export default function Me() {
           </>
         )}
       </Card>
-      <Notifications />
+      <Notifications team={home?.user.role === "admin"} />
       <Card style={{ paddingVertical: 2 }}>
         <Row first icon={<HandHeart color={color} size={21} />} label="Faire un don" onPress={() => router.push("/don")} />
       </Card>
@@ -76,7 +78,7 @@ export default function Me() {
   );
 }
 
-function Notifications() {
+function Notifications({ team }: { team: boolean }) {
   const { state, busy, error, toggle } = usePush();
   if (!state || state === "unavailable") return null;
   return (
@@ -86,7 +88,7 @@ function Notifications() {
         <T style={{ flex: 1, fontFamily: F.semi }}>Notifications</T>
         <Switch accessibilityLabel="Notifications" value={state === "on"} disabled={busy} trackColor={{ true: C.brand600, false: "#c9c3e0" }} thumbColor={C.white} onValueChange={toggle} />
       </View>
-      <T v="small">Rappels de cours, messages et SOS. Jamais pendant Chabbat et les fêtes.</T>
+      <T v="small">{team ? "Inscriptions, messages, cours, SOS, dons : tout ce qui se passe sur e-team." : "Rappels de cours, messages et SOS."} Jamais pendant Chabbat et les fêtes.</T>
       {state === "refused" ? <T v="small">Elles sont bloquées dans les réglages de ton téléphone.</T> : null}
       {error ? <Alert>{error}</Alert> : null}
     </Card>

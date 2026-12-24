@@ -8,6 +8,7 @@ import type { CurrentUser } from "./auth";
 import type { Fail } from "./fail";
 import { execute } from "./db";
 import { adminEmails, notify, siteUrl } from "./mail";
+import { pushTeam } from "./push-team";
 import { PHOTO_MAX, PHOTO_RE } from "./my-account";
 import { getTeacherRowByUser } from "./teachers";
 
@@ -124,6 +125,7 @@ export async function saveTeacher(user: CurrentUser, p: TeacherInput, byTeam = f
   }
   if (photo) await execute("UPDATE teacher_profiles SET photo = ? WHERE user_id = ?", [photo, user.id]);
   if (sending && existing?.status !== "approved" && existing?.status !== "pending") {
+    pushTeam("Un profil enseignant est à vérifier", "/admin/enseignants", { body: displayName, test: user.isTest });
     await notify(
       adminEmails(),
       "Nouveau profil enseignant à vérifier",

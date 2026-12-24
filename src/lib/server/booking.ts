@@ -13,6 +13,7 @@ import { blockState } from "./safety";
 import { toTeacher } from "./teachers";
 import { BLOCK_MESSAGE, type BookingBlock } from "@/lib/engagement";
 import { isTimezone } from "@/lib/time";
+import { pushTeam } from "./push-team";
 
 // Réserver et annuler un cours : mêmes règles pour le site et pour l'application mobile.
 
@@ -90,6 +91,7 @@ export async function book(user: Student, input: BookingInput, team?: { offered:
     `Cours réservé avec ${t.name}`,
     `Bonjour ${user.firstName},\n\n${team ? "L'équipe e-team a réservé ce cours pour vous" : "Votre cours est réservé"} :\n• ${t.name}\n• ${fmt(start, studentTz)}\n• ${what}\n\nLe jour J, rejoignez le cours depuis e-team :\n${siteUrl()}/cours/${lessonId}\n\nL'équipe e-team`,
   );
+  if (!team) pushTeam("Cours réservé", "/admin/cours", { body: `${who} avec ${t.name}, ${fmt(start, "Europe/Paris")} (heure de Paris)`, test: user.isTest });
   const [teacherUser] = await query<{ email: string; first_name: string }>("SELECT email, first_name FROM users WHERE id = ?", [row.user_id]);
   if (teacherUser) {
     push([row.user_id], { title: `Nouveau cours réservé : ${childName ?? user.firstName}`, body: fmt(start, row.timezone), path: `/cours/${lessonId}` });
@@ -124,6 +126,8 @@ export async function cancel(user: CurrentUser, lessonId: string): Promise<"ok" 
   if (!allowed || new Date(l.starts_at).getTime() < Date.now()) return "denied";
 
   await execute("UPDATE lessons SET status = 'cancelled', cancelled_by = ? WHERE id = ?", [user.id, lessonId]);
+
+  if (user.role !== "admin") pushTeam("Cours annulé", "/admin/cours", { body: `Par ${user.firstName} ${user.lastName}. Il était prévu le ${fmt(new Date(l.starts_at), "Europe/Paris")} (heure de Paris).`, test: user.isTest });
 
   // Prévenir l'autre personne (les deux, si c'est l'équipe qui annule)
   for (const otherId of [l.student_id, l.teacher_user]) {
