@@ -17,7 +17,7 @@ function safeNext(value: FormDataEntryValue | null, fallback: string) {
 
 export async function signup(_: FormState, formData: FormData): Promise<FormState> {
   if (!process.env.DATABASE_URL) return { error: "Les inscriptions ouvrent très bientôt." };
-  const raw = Object.fromEntries(["role", "gender", "firstName", "lastName", "email", "password", "terms", "sos", "tz"].map((k) => [k, formData.get(k) ?? undefined]));
+  const raw = Object.fromEntries(["role", "gender", "firstName", "lastName", "email", "password", "terms", "video", "sos", "tz"].map((k) => [k, formData.get(k) ?? undefined]));
   const fields = { firstName: String(raw.firstName ?? ""), lastName: String(raw.lastName ?? ""), email: String(raw.email ?? "") };
   const res = await createAccount(raw);
   if ("error" in res) return { ...res, fields };

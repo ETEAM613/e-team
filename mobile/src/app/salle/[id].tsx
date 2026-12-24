@@ -13,7 +13,7 @@ import { useSend } from "@/lib/useSend";
 
 type Room = { url: string; token: string };
 /** Case à cocher une seule fois, avant la première vidéo (texte envoyé par le site). */
-type Terms = { title: string; text: string; check: string; missing: string };
+type Terms = { title: string; check: string; missing: string };
 
 /** Salle vidéo du cours. */
 export default function RoomScreen() {
@@ -42,7 +42,6 @@ export default function RoomScreen() {
         <ScrollView contentContainerStyle={{ width: "100%", maxWidth: 600, alignSelf: "center", padding: 18, paddingTop: 8, paddingBottom: inset.bottom + 32, gap: 14 }}>
           <Card style={{ gap: 14 }}>
             <T v="h2" accessibilityRole="header">{terms.title}</T>
-            <T>{terms.text}</T>
             <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: ok }} aria-checked={ok} accessibilityLabel={terms.check} onPress={() => { setOk(!ok); setMissing(false); }} style={{ flexDirection: "row", gap: 12, alignItems: "flex-start", minHeight: 48 }}>
               {ok ? <SquareCheckBig color={C.brand600} size={26} /> : <Square color={C.brand600} size={26} />}
               <T style={{ flex: 1 }}>{terms.check}</T>

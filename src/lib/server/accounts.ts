@@ -22,6 +22,8 @@ const signupSchema = z.object({
   email: z.string({ message: "Adresse e-mail invalide." }).trim().toLowerCase().email("Adresse e-mail invalide.").max(190),
   password: z.string({ message: "Choisissez un mot de passe." }).min(8, "Le mot de passe doit faire au moins 8 caractères.").max(200),
   terms: z.literal("on", { message: "Merci d'accepter les conditions d'utilisation." }),
+  /** La case acceptée parle aussi du suivi des cours vidéo (les anciennes versions de l'application ne l'envoient pas). */
+  video: z.string().optional(),
 });
 
 /** Crée un compte. `raw` : les réponses du formulaire, vérifiées ici. */
@@ -37,8 +39,8 @@ export async function createAccount(raw: Record<string, unknown>): Promise<Accou
   const id = randomUUID();
   const role: Role = isAdminEmail(d.email) ? "admin" : d.role;
   await execute(
-    "INSERT INTO users (id, email, password_hash, first_name, last_name, gender, role, sos_opt_in, timezone) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    [id, d.email, await hashPassword(d.password), d.firstName, d.lastName, d.gender, role, d.role === "enseignant" && raw.sos === "oui" ? 1 : 0, normalizeTz(String(raw.tz ?? ""))],
+    "INSERT INTO users (id, email, password_hash, first_name, last_name, gender, role, sos_opt_in, timezone, video_terms_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, IF(?, UTC_TIMESTAMP(), NULL))",
+    [id, d.email, await hashPassword(d.password), d.firstName, d.lastName, d.gender, role, d.role === "enseignant" && raw.sos === "oui" ? 1 : 0, normalizeTz(String(raw.tz ?? "")), d.video === "on" ? 1 : 0],
   );
   return { userId: id, role, teacher: d.role === "enseignant" };
 }

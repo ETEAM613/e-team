@@ -10,7 +10,6 @@ import Avatar from "@/components/Avatar";
 import LocalTime from "@/components/LocalTime";
 import Unavailable from "@/components/Unavailable";
 import VideoTerms from "@/components/VideoTerms";
-import { VIDEO_NOTICE } from "@/lib/video-terms";
 import { btn } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Cours en direct" };
@@ -59,7 +58,6 @@ export default async function LivePage({
             className="h-[72vh] min-h-[480px] w-full"
             title="Cours en direct e-team"
           />
-          <p className="px-4 py-2.5 text-center text-sm text-white/80">{VIDEO_NOTICE}</p>
         </div>
       )}
 

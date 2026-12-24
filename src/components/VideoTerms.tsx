@@ -2,7 +2,6 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
 import { acceptVideoTerms } from "@/app/actions/video";
 import FormError from "@/components/FormError";
 import KeepForm from "@/components/KeepForm";
@@ -14,11 +13,10 @@ export default function VideoTerms({ path }: { path: string }) {
   const [state, action, pending] = useActionState(acceptVideoTerms.bind(null, path), undefined);
   const t = VIDEO_TERMS.vous;
   return (
-    <KeepForm action={action} className="mb-6 mt-6 space-y-4 rounded-[2rem] border-2 border-brand-300 bg-white p-6 sm:p-8">
-      <h2 className="flex items-center gap-2 text-2xl font-extrabold"><ShieldCheck className="h-7 w-7 shrink-0 text-brand-600" /> {t.title}</h2>
-      <p>{t.text}</p>
-      <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-surface p-4 font-semibold">
-        <input type="checkbox" name="ok" className="mt-0.5 h-6 w-6 shrink-0 accent-brand-600" />
+    <KeepForm action={action} className="mb-6 mt-6 space-y-4 rounded-[2rem] border border-line bg-white p-6">
+      <h2 className="text-xl font-extrabold">{t.title}</h2>
+      <label className="flex cursor-pointer items-start gap-3">
+        <input type="checkbox" name="ok" className="h-6 w-6 shrink-0 accent-brand-600" />
         <span>{t.check}</span>
       </label>
       <FormError state={state} />

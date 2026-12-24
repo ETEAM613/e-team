@@ -43,7 +43,7 @@ export default function Signup() {
     setError("");
     try {
       const tz = getCalendars()[0]?.timeZone ?? "";
-      const { token } = await api<{ token: string }>("inscription", { body: { role, gender, firstName, lastName, email, password, sos: teacher ? sos : undefined, terms, tz } });
+      const { token } = await api<{ token: string }>("inscription", { body: { role, gender, firstName, lastName, email, password, sos: teacher ? sos : undefined, terms, video: true, tz } });
       await signIn(token);
     } catch (err) {
       if (err instanceof ApiError) {
@@ -70,11 +70,11 @@ export default function Signup() {
       ) : null}
 
       <View style={{ gap: 4 }}>
-        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: terms }} accessibilityLabel="J'accepte les conditions générales et la politique de confidentialité" onPress={() => setTerms(!terms)} style={{ flexDirection: "row", gap: 12, alignItems: "center", minHeight: 48 }}>
+        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: terms }} accessibilityLabel="J'accepte les conditions générales et la politique de confidentialité, dont le suivi des cours vidéo par l'équipe, pour la sécurité" onPress={() => setTerms(!terms)} style={{ flexDirection: "row", gap: 12, alignItems: "center", minHeight: 48 }}>
           <View style={{ width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: errors.terms && !terms ? C.sos : terms ? C.brand600 : "#b9b1da", backgroundColor: terms ? C.brand600 : C.white, alignItems: "center", justifyContent: "center" }}>
             {terms ? <Check color={C.white} size={17} strokeWidth={3} /> : null}
           </View>
-          <T style={{ flex: 1 }}>J&apos;accepte les conditions générales et la politique de confidentialité d&apos;e-team.</T>
+          <T style={{ flex: 1 }}>J&apos;accepte les conditions générales et la politique de confidentialité d&apos;e-team (dont le suivi des cours vidéo par l&apos;équipe, pour la sécurité).</T>
         </Pressable>
         <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 18 }}>
           <LinkText label="Lire les conditions" onPress={() => openPath("/conditions")} />

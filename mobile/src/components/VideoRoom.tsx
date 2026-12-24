@@ -120,14 +120,11 @@ export default function VideoRoom({ room, title, quiet, onLeave }: VideoRoomProp
         {me ? <Person p={me} style={[s.small, s.me]} front /> : null}
       </View>
 
-      <View style={{ position: "absolute", left: 0, right: 0, bottom: inset.bottom + 52, flexDirection: "row", justifyContent: "center", gap: 14 }}>
+      <View style={{ position: "absolute", left: 0, right: 0, bottom: inset.bottom + 20, flexDirection: "row", justifyContent: "center", gap: 14 }}>
         <Control label={mic ? "Couper le micro" : "Ouvrir le micro"} off={!mic} onPress={() => call.current?.setLocalAudio(!mic)}>{mic ? <Mic color={C.white} size={24} /> : <MicOff color={C.ink} size={24} />}</Control>
         <Control label={cam ? "Couper la caméra" : "Ouvrir la caméra"} off={!cam} onPress={() => call.current?.setLocalVideo(!cam)}>{cam ? <Video color={C.white} size={24} /> : <VideoOff color={C.ink} size={24} />}</Control>
         <Control label="Changer de caméra" onPress={() => call.current?.cycleCamera().catch(() => {})}><SwitchCamera color={C.white} size={24} /></Control>
         <Control label="Quitter le cours" red onPress={() => leave.current()}><PhoneOff color={C.white} size={24} /></Control>
-      </View>
-      <View pointerEvents="none" style={{ position: "absolute", left: 14, right: 14, bottom: inset.bottom + 6, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: "rgba(15,10,46,0.6)" }}>
-        <T center color={C.white} maxFontSizeMultiplier={1.2} style={{ fontSize: 12, lineHeight: 16 }}>Pour la sécurité de tous, l&apos;équipe e-team peut voir et écouter ce cours en direct.</T>
       </View>
     </View>
   );

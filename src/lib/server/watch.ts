@@ -9,7 +9,7 @@ import { lessonsWhere } from "./lessons";
 import { logAdmin } from "./plan";
 
 // Sécurité : l'équipe peut regarder et écouter un cours vidéo, comme une caméra dans une classe. Elle n'apparaît pas dans
-// la salle, mais personne n'est surpris : chacun l'a accepté avant sa première vidéo, et c'est écrit pendant chaque cours.
+// la salle, mais chacun l'a accepté : à l'inscription, ou avant sa première vidéo pour les comptes plus anciens.
 
 /** La personne a-t-elle accepté que l'équipe puisse regarder ses cours ? `accept` : elle vient de cocher la case. */
 export async function videoTerms(userId: string, accept = false) {
