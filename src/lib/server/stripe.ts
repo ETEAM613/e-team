@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 // Stripe, appelé directement par son API (pas de dépendance). Clés dans les variables d'environnement :
 //   STRIPE_SECRET_KEY      (sk_test_… puis sk_live_…)
+//   STRIPE_PUBLISHABLE_KEY (pk_test_… ou pk_live_…, publique : elle sert à payer dans l'application mobile)
 //   STRIPE_WEBHOOK_SECRET  (whsec_…, fourni par Stripe en créant le webhook)
 
 // Une clé collée dans Hostinger peut contenir un espace ou un retour à la ligne invisible : on les retire.
@@ -11,6 +12,12 @@ const webhookSecret = () => (process.env.STRIPE_WEBHOOK_SECRET ?? "").replace(/\
 
 export const stripeEnabled = () => !!secretKey();
 export const stripeTestMode = () => /^(sk|rk)_test_/.test(secretKey());
+
+/** Clé publique, donnée à l'application pour afficher le paiement. Vide si elle manque ou n'est pas du même mode que la clé secrète. */
+export function publishableKey() {
+  const key = (process.env.STRIPE_PUBLISHABLE_KEY ?? "").replace(/\s+/g, "");
+  return stripeEnabled() && key.startsWith(stripeTestMode() ? "pk_test_" : "pk_live_") ? key : "";
+}
 
 /** Dernière erreur renvoyée par Stripe (affichée dans l'admin pour diagnostiquer). */
 const g = globalThis as unknown as { __eteamStripeError?: { at: string; path: string; message: string } };
@@ -38,6 +45,7 @@ export async function stripe<T = Record<string, unknown>>(
   path: string,
   params: Params = {},
   idempotencyKey?: string,
+  version?: string,
 ): Promise<T> {
   const key = secretKey();
   if (!key) throw new Error("Stripe non configuré");
@@ -50,6 +58,7 @@ export async function stripe<T = Record<string, unknown>>(
       Authorization: `Bearer ${key}`,
       "Content-Type": "application/x-www-form-urlencoded",
       ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+      ...(version ? { "Stripe-Version": version } : {}),
     },
     body: method === "POST" ? body : undefined,
     cache: "no-store",

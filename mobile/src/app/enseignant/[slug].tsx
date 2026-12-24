@@ -9,6 +9,7 @@ import { Button, Card, Chip, T } from "@/components/ui";
 import { openPath } from "@/lib/links";
 import { when } from "@/lib/dates";
 import { useTeacher, type TeacherPage } from "@/lib/teacher";
+import { useSession } from "@/lib/session";
 import { C } from "@/lib/theme";
 
 const MODES = { video: "vidéo", whatsapp: "WhatsApp", phone: "téléphone" };
@@ -60,6 +61,7 @@ export default function TeacherScreen() {
 
 /** Bas de la fiche : réserver, ou pourquoi ce n'est pas possible maintenant. */
 function Foot({ page, child }: { page: TeacherPage; child?: string }) {
+  const { token } = useSession();
   const { block, bookable, who, slots, teacher } = page;
   if (!bookable) return <T center color={C.muted}>La réservation n&apos;est pas ouverte pour cette fiche.</T>;
   if (block) {
@@ -70,6 +72,7 @@ function Foot({ page, child }: { page: TeacherPage; child?: string }) {
       </>
     );
   }
+  if (!token) return <Button label="Créer mon compte pour réserver" onPress={() => router.push("/inscription")} />;
   if (!who.length) {
     return (
       <>

@@ -8,13 +8,13 @@ export const OPTIONS = options;
 export const GET = withUser(async (user) => {
   const list = await listConversations(user);
   return json({
-    conversations: list.map((c) => ({ id: c.id, name: c.otherName, teacherSlug: c.iAmStudent ? c.teacherSlug : null, last: c.lastBody?.slice(0, 120) ?? "", lastAt: c.lastAt.toISOString(), unread: c.unread })),
+    conversations: list.map((c) => ({ id: c.id, name: c.otherName, teacherSlug: (c.iAmStudent && c.teacherSlug) || null, last: c.lastBody?.slice(0, 120) ?? "", lastAt: c.lastAt.toISOString(), unread: c.unread })),
   });
 });
 
-/** Envoie un message : dans une conversation, ou le premier à un enseignant. */
+/** Envoie un message : dans une conversation, ou le premier à un enseignant ou à un binôme. */
 export const POST = withUser(async (user, request) => {
   const b = await body(request);
-  const r = await sendChat(user, { conversationId: str(b.conversation), teacher: str(b.teacher), body: str(b.body) });
+  const r = await sendChat(user, { conversationId: str(b.conversation), teacher: str(b.teacher), binome: str(b.binome), body: str(b.body) });
   return "code" in r ? json({ error: failText(r), code: r.code }, 400) : json(r);
 });

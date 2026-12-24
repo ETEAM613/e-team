@@ -4,7 +4,7 @@ import { execute, query } from "./db";
 import { migrate } from "./migrate";
 import { notify, siteUrl } from "./mail";
 import { afterDonationPaid } from "./receipts";
-import { cardLabel, stripe } from "./stripe";
+import { cardLabel, publishableKey, stripe } from "./stripe";
 import { asCurrency, formatHours, HOUR_RATE, money, sponsorAmount, tierOf, TO_EUR, type BillingCycle, type Currency } from "@/lib/engagement";
 
 // Paiements e-team (tout versement est un don à l'association) :
@@ -86,19 +86,30 @@ export async function syncCardSession(sessionId: string, expectedUserId?: string
   if (expectedUserId && userId !== expectedUserId) return false;
   const pm = s.setup_intent?.payment_method;
   if (!pm) return false;
-  await stripe("POST", `customers/${s.customer}`, { "invoice_settings[default_payment_method]": pm.id });
-  await execute("UPDATE users SET card_label = ?, stripe_customer_id = ? WHERE id = ?", [cardLabel(pm) ?? "Carte enregistrée", s.customer, userId]);
+  await keepCard(userId, s.customer, pm);
+  await retryFailed(userId);
+  return true;
+}
+
+type Card = { id: string; card?: { brand?: string; last4?: string } };
+
+/** Cette carte devient celle des prochains prélèvements. */
+async function keepCard(userId: string, customer: string, pm: Card) {
+  await stripe("POST", `customers/${customer}`, { "invoice_settings[default_payment_method]": pm.id });
+  await execute("UPDATE users SET card_label = ?, stripe_customer_id = ? WHERE id = ?", [cardLabel(pm) ?? "Carte enregistrée", customer, userId]);
+}
+
+async function retryFailed(userId: string) {
   // Un prélèvement avait échoué : on le relance avec la nouvelle carte
   if (await hasFailedSponsorCharge(userId)) {
     await releaseFailedCharges(userId);
     await chargeSponsor(userId).catch((err) => console.error("[e-team] relance prélèvement :", err));
   }
-  return true;
 }
 
 /* ---------------- Dons libres (page Cagnottes) ---------------- */
 
-export async function donationCheckoutUrl(d: {
+export type NewDonation = {
   amountCents: number;
   monthly: boolean;
   fundId: string | null;
@@ -109,14 +120,20 @@ export async function donationCheckoutUrl(d: {
   userId: string | null;
   currency: Currency;
   noReceipt?: boolean;
-}, origin: Origin = "site"): Promise<string> {
+};
+
+const saveDonation = (id: string, d: NewDonation, stripeId: string | null) =>
+  execute(
+    "INSERT INTO donations (id, kind, user_id, name, email, fund_id, amount_cents, anonymous, currency, no_receipt, stripe_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [id, d.monthly ? "don_mensuel" : "don", d.userId, d.name, d.email, d.fundId, d.amountCents, d.anonymous ? 1 : 0, d.currency, d.noReceipt ? 1 : 0, stripeId],
+  );
+const donationLabel = (d: NewDonation) => (d.fundTitle ? `Don à e-team · ${d.fundTitle}` : "Don à l'association e-team");
+
+export async function donationCheckoutUrl(d: NewDonation, origin: Origin = "site"): Promise<string> {
   await migrate();
   const id = randomUUID();
-  await execute(
-    "INSERT INTO donations (id, kind, user_id, name, email, fund_id, amount_cents, anonymous, currency, no_receipt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    [id, d.monthly ? "don_mensuel" : "don", d.userId, d.name, d.email, d.fundId, d.amountCents, d.anonymous ? 1 : 0, d.currency, d.noReceipt ? 1 : 0],
-  );
-  const label = d.fundTitle ? `Don à e-team · ${d.fundTitle}` : "Don à l'association e-team";
+  await saveDonation(id, d, null);
+  const label = donationLabel(d);
   const s = await stripe<{ id: string; url: string }>("POST", "checkout/sessions", {
     mode: d.monthly ? "subscription" : "payment",
     customer_email: d.email,
@@ -523,9 +540,138 @@ export async function syncSponsorConfirm(sessionId: string, expectedUserId?: str
   if (s.status !== "complete" || s.payment_status !== "paid") return false;
   await markPaid(id, s.payment_intent?.id);
   const pm = s.payment_intent?.payment_method;
-  if (pm && s.customer) {
-    await stripe("POST", `customers/${s.customer}`, { "invoice_settings[default_payment_method]": pm.id });
-    await execute("UPDATE users SET card_label = ? WHERE id = ?", [cardLabel(pm) ?? "Carte enregistrée", userId]);
-  }
+  if (pm && s.customer) await keepCard(userId, s.customer, pm);
   return true;
+}
+
+/* ---------------- Paiement dans l'application mobile (formulaire Stripe natif, sans page web) ---------------- */
+
+/** Ce que l'application ouvre : le formulaire de carte Stripe, ou la page Stripe si le formulaire n'est pas possible. */
+export type Sheet = { key: string; secret: string; kind: "setup" | "payment"; id: string };
+export type Pay = { sheet: Sheet } | { url: string };
+
+/** Essaie le formulaire natif ; s'il manque la clé publique ou une autorisation chez Stripe, ouvre la page Stripe. */
+export async function payFromApp(native: boolean, sheet: () => Promise<Sheet>, url: () => Promise<string>): Promise<Pay> {
+  if (native && publishableKey()) {
+    try {
+      return { sheet: await sheet() };
+    } catch (err) {
+      console.error("[e-team] paiement dans l'application, on passe par la page Stripe :", (err as Error).message);
+    }
+  }
+  return { url: await url() };
+}
+
+type Intent = { id: string; client_secret: string };
+const toSheet = (kind: Sheet["kind"], i: Intent): Sheet => ({ key: publishableKey(), secret: i.client_secret, kind, id: i.id });
+
+/** Enregistrer (ou changer) la carte, sans aucun débit. */
+export async function cardSheet(user: Customerish): Promise<Sheet> {
+  const customer = await ensureCustomer(user);
+  return toSheet(
+    "setup",
+    await stripe<Intent>("POST", "setup_intents", {
+      customer,
+      usage: "off_session",
+      "payment_method_types[0]": "card",
+      // La banque valide la carte une fois, maintenant : c'est ce qui permet de prélever ensuite sans redemander de code
+      "payment_method_options[card][request_three_d_secure]": "any",
+      description: "Parrainage e-team : dons prélevés selon les heures étudiées",
+      "metadata[user_id]": user.id,
+      "metadata[purpose]": "carte",
+    }),
+  );
+}
+
+/** Don libre, une fois ou chaque mois. */
+export async function donationSheet(d: NewDonation): Promise<Sheet> {
+  await migrate();
+  const id = randomUUID();
+  if (!d.monthly) {
+    const pi = await stripe<Intent>("POST", "payment_intents", {
+      amount: d.amountCents,
+      currency: d.currency,
+      "payment_method_types[0]": "card",
+      description: donationLabel(d),
+      "metadata[donation_id]": id,
+      "metadata[purpose]": "don",
+    });
+    await saveDonation(id, d, pi.id);
+    return toSheet("payment", pi);
+  }
+  // Don mensuel : un abonnement, qui ne commence que si le premier paiement passe
+  const customer = await stripe<{ id: string }>("POST", "customers", { email: d.email, name: d.name });
+  const price = await stripe<{ id: string }>("POST", "prices", { currency: d.currency, unit_amount: d.amountCents, "recurring[interval]": "month", "product_data[name]": donationLabel(d) });
+  // Version de l'API fixée : c'est elle qui décide où se trouve le premier paiement dans la réponse
+  const sub = await stripe<{ id: string; latest_invoice: { payment_intent: Intent } }>(
+    "POST",
+    "subscriptions",
+    {
+      customer: customer.id,
+      "items[0][price]": price.id,
+      payment_behavior: "default_incomplete",
+      "payment_settings[save_default_payment_method]": "on_subscription",
+      "payment_settings[payment_method_types][0]": "card",
+      "metadata[donation_id]": id,
+      "expand[0]": "latest_invoice.payment_intent",
+    },
+    undefined,
+    "2024-06-20",
+  );
+  const pi = sub.latest_invoice.payment_intent;
+  await stripe("POST", `payment_intents/${pi.id}`, { "metadata[donation_id]": id, "metadata[purpose]": "don" });
+  await saveDonation(id, d, sub.id);
+  return toSheet("payment", pi);
+}
+
+/** Régler soi-même un don de parrainage qui n'est pas passé. */
+export async function sponsorConfirmSheet(user: Customerish, donationId: string): Promise<Sheet> {
+  const [d] = await query<{ amount_cents: number; currency: Currency; period: string | null }>(
+    "SELECT amount_cents, currency, period FROM donations WHERE id = ? AND user_id = ? AND kind = 'parrainage' AND status = 'failed'",
+    [donationId, user.id],
+  );
+  if (!d) throw new Error("don déjà réglé");
+  return toSheet(
+    "payment",
+    await stripe<Intent>("POST", "payment_intents", {
+      amount: d.amount_cents,
+      currency: d.currency,
+      customer: await ensureCustomer(user),
+      "payment_method_types[0]": "card",
+      // La carte utilisée ici devient la carte des prochains prélèvements
+      setup_future_usage: "off_session",
+      description: `Parrainage e-team · ${d.period ?? ""}`,
+      "metadata[donation_id]": donationId,
+      "metadata[user_id]": user.id,
+      "metadata[purpose]": "parrainage",
+    }),
+  );
+}
+
+/** Résultat d'un paiement fait dans l'application (appelé par elle ET par le webhook). Renvoie le don concerné, s'il y en a un. */
+export async function syncIntent(intentId: string, expectedUserId?: string | null): Promise<{ done: boolean; donationId?: string }> {
+  const setup = intentId.startsWith("seti_");
+  const i = await stripe<{ id: string; status: string; customer: string | null; metadata: Record<string, string>; payment_method: Card | null }>(
+    "GET",
+    `${setup ? "setup_intents" : "payment_intents"}/${encodeURIComponent(intentId)}`,
+    { "expand[0]": "payment_method" },
+  );
+  const { purpose, user_id: userId, donation_id: donationId } = i.metadata;
+  if (purpose !== (setup ? "carte" : "parrainage")) {
+    if (setup || purpose !== "don" || !donationId) return { done: false };
+    if (i.status === "succeeded") await markPaid(donationId);
+    return { done: i.status === "succeeded", donationId };
+  }
+  if (i.status !== "succeeded" || !userId || !i.customer || !i.payment_method) return { done: false };
+  if (expectedUserId !== undefined && userId !== expectedUserId) return { done: false };
+  if (!setup && donationId) await markPaid(donationId, i.id);
+  await keepCard(userId, i.customer, i.payment_method);
+  if (setup) await retryFailed(userId);
+  return { done: true, donationId };
+}
+
+/** Un don, pour le remerciement affiché. */
+export async function donationSummary(id: string) {
+  const [row] = await query<{ amount_cents: number; kind: string; status: string; currency: Currency }>("SELECT amount_cents, kind, status, currency FROM donations WHERE id = ?", [id]);
+  return row ?? null;
 }

@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import Hero from "@/components/Hero";
 import { LessonCard, type LessonSummary } from "@/components/Lists";
 import Loading from "@/components/Loading";
@@ -8,6 +8,7 @@ import Sheet from "@/components/Sheet";
 import TeacherCard, { type TeacherSummary } from "@/components/TeacherCard";
 import { Alert, Button, Card, Chip, Choice, Field, LinkText, T, wrap } from "@/components/ui";
 import { when } from "@/lib/dates";
+import { useSession } from "@/lib/session";
 import { C } from "@/lib/theme";
 import { useApi } from "@/lib/useApi";
 import { useSend } from "@/lib/useSend";
@@ -18,12 +19,13 @@ type Kids = { children: Child[]; levels: string[]; subjects: { id: string; label
 
 /** Espace Enfants, géré par le parent : l'enfant n'a pas de compte à lui. */
 export default function KidsScreen() {
-  const { data, error, reload } = useApi<Kids>("enfants");
+  const { data, error, reload } = useApi<Kids>("enfants", { open: true });
   useFocusEffect(
     useCallback(() => {
       reload();
     }, [reload]),
   );
+  const { token } = useSession();
   const [picked, setPicked] = useState("");
   const [subject, setSubject] = useState("");
   const [sheet, setSheet] = useState<"add" | "remove" | null>(null);
@@ -55,7 +57,7 @@ export default function KidsScreen() {
                 <>
                   <T v="h2">Ajoute ton enfant</T>
                   <T color={C.muted}>Tu pourras ensuite réserver ses cours avec un enseignant adapté.</T>
-                  <Button label="Ajouter un enfant" onPress={() => setSheet("add")} />
+                  <Button label={token ? "Ajouter un enfant" : "Créer mon compte"} onPress={() => (token ? setSheet("add") : router.push("/inscription"))} />
                 </>
               )}
             </Card>

@@ -16,7 +16,7 @@ const THANKS: Record<string, (r: Result) => string> = {
   merci: (r) => `Merci ! Ton don${r.amount ? ` de ${r.amount}` : ""}${r.monthly ? " par mois" : ""} est bien reçu. Un e-mail de confirmation t'est envoyé.`,
 };
 
-/** Retour de la page de paiement Stripe (lien eteam://retour). */
+/** Résultat d'un paiement : fait dans l'application, ou retour de la page Stripe (lien eteam://retour). */
 export default function Back() {
   const { kind = "", id = "" } = useLocalSearchParams<{ kind?: string; id?: string }>();
   const { token, refresh } = useSession();

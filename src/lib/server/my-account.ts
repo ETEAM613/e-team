@@ -4,7 +4,7 @@ import { z } from "zod";
 import { STUDENT_LANGUAGES } from "@/lib/data";
 import { normalizeTz } from "@/lib/time";
 import { verifyPassword, type CurrentUser } from "./auth";
-import type { Fail } from "./chat";
+import type { Fail } from "./fail";
 import { execute, query } from "./db";
 import { deleteAccount } from "./delete-account";
 

@@ -530,6 +530,31 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
       `ALTER TABLE lessons ADD COLUMN push_reminded TINYINT(1) NOT NULL DEFAULT 0`,
     ],
   },
+  {
+    // Binôme : une demande par personne ; les conversations entre binômes n'ont pas d'enseignant mais un « peer »
+    id: "021_binome",
+    sql: [
+      `CREATE TABLE IF NOT EXISTS binome_requests (
+        id CHAR(36) PRIMARY KEY,
+        user_id CHAR(36) NOT NULL UNIQUE,
+        subject VARCHAR(80) NOT NULL,
+        level VARCHAR(40) NOT NULL,
+        moments VARCHAR(100) NOT NULL,
+        text VARCHAR(500) NOT NULL,
+        status ENUM('open','paused','removed') NOT NULL DEFAULT 'open',
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX (status, updated_at),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+      // En une seule instruction : tout passe, ou rien
+      `ALTER TABLE conversations
+        MODIFY teacher_profile_id CHAR(36) NULL,
+        ADD COLUMN peer_id CHAR(36) NULL,
+        ADD UNIQUE KEY uniq_peer (student_id, peer_id),
+        ADD CONSTRAINT fk_conv_peer FOREIGN KEY (peer_id) REFERENCES users(id) ON DELETE CASCADE`,
+    ],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

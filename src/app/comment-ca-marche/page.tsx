@@ -30,7 +30,7 @@ const STEPS = [
 const RULES = [
   { icon: Zap, type: "SOS (cours immédiat)", access: "1:1, sans rendez-vous", cost: "Comme un cours particulier", cond: "Engagement choisi après le premier cours", c: "text-rose-600 bg-rose-50" },
   { icon: Radio, type: "Cours en direct", access: "Groupe", cost: "Gratuit", cond: "Aucune", c: "text-teal-700 bg-teal-50" },
-  { icon: Users, type: "Binôme", access: "Pair-à-pair", cost: "Gratuit", cond: "Compte vérifié", c: "text-emerald-700 bg-emerald-50" },
+  { icon: Users, type: "Binôme", access: "Pair-à-pair", cost: "Gratuit", cond: "Compte e-team", c: "text-emerald-700 bg-emerald-50" },
 ];
 
 export default function HowItWorksPage() {

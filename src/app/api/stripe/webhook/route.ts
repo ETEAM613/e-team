@@ -1,6 +1,6 @@
 import { execute, query } from "@/lib/server/db";
 import { verifyWebhook } from "@/lib/server/stripe";
-import { markPaid, recordRecurringDonation, syncCardSession, syncDonationSession, syncSponsorConfirm } from "@/lib/server/payments";
+import { markPaid, recordRecurringDonation, syncCardSession, syncDonationSession, syncIntent, syncSponsorConfirm } from "@/lib/server/payments";
 import { notify, siteUrl } from "@/lib/server/mail";
 
 // Stripe prévient le site ici (à déclarer dans Stripe : Développeurs → Webhooks → https://e-team.fr/api/stripe/webhook).
@@ -22,10 +22,16 @@ export async function POST(req: Request) {
         else await syncDonationSession(o.id);
         break;
       case "payment_intent.succeeded":
-        if (o.metadata?.donation_id) await markPaid(o.metadata.donation_id);
+        // « purpose » : payé dans l'application mobile
+        if (o.metadata?.purpose) await syncIntent(o.id);
+        else if (o.metadata?.donation_id) await markPaid(o.metadata.donation_id);
+        break;
+      case "setup_intent.succeeded":
+        if (o.metadata?.purpose === "carte") await syncIntent(o.id);
         break;
       case "payment_intent.payment_failed": {
-        const id = o.metadata?.donation_id;
+        // Dans l'application, la personne voit l'erreur tout de suite et peut réessayer : pas d'e-mail
+        const id = o.metadata?.purpose ? null : o.metadata?.donation_id;
         if (id) {
           const err = (o.last_payment_error as { message?: string } | null)?.message ?? "paiement refusé";
           // Les prélèvements de parrainage gèrent eux-mêmes l'échec (e-mail adapté) : rien à faire ici

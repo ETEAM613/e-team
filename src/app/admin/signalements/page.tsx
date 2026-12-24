@@ -4,6 +4,8 @@ import { requireAdmin } from "@/lib/server/auth";
 import { query } from "@/lib/server/db";
 import { setReportHandled } from "@/app/actions/safety";
 import { setUserStatus } from "@/app/actions/account";
+import { setBinomeRemoved } from "@/app/actions/binome";
+import { adminBinomes } from "@/lib/server/binome";
 import { btn } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Signalements" };
@@ -15,11 +17,12 @@ export default async function ReportsPage() {
   const rows = await query<{ id: string; reported_id: string; reporter_name: string; reported_name: string; reason: string; details: string; excerpt: string; handled: number; created_at: Date; status: string | null; deleted_at: Date | null; role: string | null }>(
     "SELECT r.*, u.status, u.deleted_at, u.role FROM message_reports r LEFT JOIN users u ON u.id = r.reported_id ORDER BY r.handled, r.created_at DESC LIMIT 100",
   );
+  const binomes = await adminBinomes();
   return (
     <div className="container-page max-w-4xl py-12">
       <Link href="/admin" className="text-sm font-semibold text-muted hover:text-ink">← Administration</Link>
       <h1 className="mt-3 text-4xl font-extrabold">🚩 Signalements</h1>
-      <p className="mt-2 text-muted">Personnes signalées dans la messagerie. À traiter vite, si possible sous 24 heures.</p>
+      <p className="mt-2 text-muted">Personnes signalées dans la messagerie ou dans les demandes de binôme. À traiter vite, si possible sous 24 heures.</p>
       {!rows.length && <p className="mt-8 rounded-[1.5rem] border border-line bg-white p-6 text-muted">Aucun signalement.</p>}
       <div className="mt-8 space-y-4">
         {rows.map((r) => (
@@ -44,6 +47,21 @@ export default async function ReportsPage() {
                 </form>
               ) : null}
             </div>
+          </article>
+        ))}
+      </div>
+
+      <h2 id="binomes" className="mt-12 scroll-mt-24 text-2xl font-extrabold">Demandes de binôme</h2>
+      <p className="mt-1 text-muted">Une demande retirée n&apos;est plus visible, et la personne ne peut plus en publier.</p>
+      {!binomes.length && <p className="mt-4 rounded-[1.5rem] border border-line bg-white p-6 text-muted">Aucune demande.</p>}
+      <div className="mt-4 space-y-3">
+        {binomes.map((b) => (
+          <article key={b.id} className={`rounded-[1.5rem] border border-line bg-white p-5 ${b.status === "open" ? "" : "opacity-60"}`}>
+            <p className="font-bold">{b.name} <span className="font-normal text-muted">· {b.subject} · {b.level}{b.status === "paused" ? " · en pause" : b.status === "removed" ? " · retirée" : ""}</span></p>
+            <p className="mt-1 whitespace-pre-wrap break-words text-sm">« {b.text} »</p>
+            <form action={setBinomeRemoved.bind(null, b.id, b.status !== "removed")} className="mt-2">
+              <button className={`text-sm font-bold hover:underline ${b.status === "removed" ? "text-emerald-600" : "text-rose-600"}`}>{b.status === "removed" ? "Remettre en ligne" : "Retirer"}</button>
+            </form>
           </article>
         ))}
       </div>

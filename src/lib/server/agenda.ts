@@ -1,7 +1,7 @@
 import "server-only";
 import type { ResultSetHeader } from "mysql2";
 import type { CurrentUser } from "./auth";
-import type { Fail } from "./chat";
+import type { Fail } from "./fail";
 import { pool } from "./db";
 import { nowMs } from "./clock";
 import { getAvailability, getDayOverrides, type LessonItem } from "./lessons";

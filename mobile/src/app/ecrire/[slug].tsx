@@ -8,10 +8,10 @@ import { C } from "@/lib/theme";
 import { useApi } from "@/lib/useApi";
 import { useSend } from "@/lib/useSend";
 
-/** Écrire à un enseignant : ouvre la conversation existante, ou en commence une nouvelle. */
+/** Écrire à un enseignant (ou à l'auteur d'une demande de binôme) : ouvre la conversation existante, ou en commence une nouvelle. */
 export default function Write() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { data, error, reload } = useApi<{ id: string | null; name: string }>(`messages/avec/${encodeURIComponent(slug)}`);
+  const { slug, binome } = useLocalSearchParams<{ slug: string; binome?: string }>();
+  const { data, error, reload } = useApi<{ id: string | null; name: string }>(`${binome ? "binome" : "messages/avec"}/${encodeURIComponent(slug)}`);
   const { send, busy, error: sendError } = useSend();
   const existing = data?.id;
   useEffect(() => {
@@ -22,12 +22,12 @@ export default function Write() {
   return (
     <Chat
       title={data.name}
-      teacherSlug={slug}
+      teacherSlug={binome ? null : slug}
       messages={[]}
       busy={busy}
       error={sendError}
       onSend={async (body) => {
-        const r = await send<{ id: string }>("messages", { teacher: slug, body });
+        const r = await send<{ id: string }>("messages", { [binome ? "binome" : "teacher"]: slug, body });
         if (r) router.replace(`/messages/${r.id}`);
         return !!r;
       }}

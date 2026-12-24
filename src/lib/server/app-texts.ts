@@ -35,6 +35,13 @@ export const bookingText = (code: BookingCode) => (code in BLOCKS ? BLOCKS[code 
 
 // Autres messages que le site écrit avec « vous » ; ceux qui ne sont pas ici se lisent bien dans les deux cas.
 const TU: Record<string, string> = {
+  b_subject: "Choisis une matière.",
+  b_level: "Choisis ton niveau.",
+  b_moments: "Choisis au moins un moment.",
+  b_text: "Explique ce que tu cherches en quelques mots (20 caractères minimum).",
+  b_contact: "N'écris pas de numéro, d'e-mail ni de lien ici : tu les donneras en privé, dans la messagerie.",
+  b_removed: "L'équipe a retiré ta demande. Écris-nous pour en savoir plus.",
+  b_many: "Tu as déjà écrit à beaucoup de personnes aujourd'hui. Réessaie demain.",
   empty: "Écris un message.",
   denied: "Tu ne peux pas écrire à cet enseignant.",
   blocked: "Tu ne peux plus écrire dans cette conversation.",

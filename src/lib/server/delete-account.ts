@@ -22,7 +22,7 @@ async function stopMonthlyDonations(userId: string) {
   for (const { stripe_id } of subs) {
     try {
       const s = await stripe<{ status: string; cancel_at_period_end: boolean }>("GET", `subscriptions/${stripe_id}`);
-      if (s.status === "canceled" || s.status === "incomplete_expired" || s.cancel_at_period_end) continue;
+      if (s.status === "canceled" || s.status === "incomplete" || s.status === "incomplete_expired" || s.cancel_at_period_end) continue;
       await stripe("POST", `subscriptions/${stripe_id}`, { cancel_at_period_end: true });
     } catch (err) {
       if ((err as { code?: string }).code === "resource_missing") continue;
@@ -83,12 +83,13 @@ export async function deleteAccount(user: CurrentUser) {
     await run("UPDATE lesson_feedback SET comment = '' WHERE student_id = ?", [id]);
     await run("DELETE FROM messages WHERE sender_id = ?", [id]);
     await run(
-      `DELETE c FROM conversations c JOIN teacher_profiles t ON t.id = c.teacher_profile_id
-        WHERE (c.student_id = ? OR t.user_id = ?) AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id)`,
-      [id, id],
+      `DELETE c FROM conversations c LEFT JOIN teacher_profiles t ON t.id = c.teacher_profile_id
+        WHERE (c.student_id = ? OR t.user_id = ? OR c.peer_id = ?) AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id)`,
+      [id, id, id],
     );
     for (const sql of [
       "DELETE FROM children WHERE parent_id = ?",
+      "DELETE FROM binome_requests WHERE user_id = ?",
       "DELETE FROM live_registrations WHERE user_id = ?",
       "DELETE FROM user_blocks WHERE blocker_id = ?",
       "DELETE FROM user_blocks WHERE blocked_id = ?",

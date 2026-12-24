@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ActivityIndicator, ScrollView, Switch, View } from "react-native";
 import { router } from "expo-router";
-import { Baby, Bell, CalendarDays, ChartColumn, CircleQuestionMark, Clock, FileText, GraduationCap, HandHeart, HeartHandshake, Info, LogOut, MessageCircle, Radio, Scale, ShieldCheck, Trash, User, Users } from "lucide-react-native";
+import { Baby, Bell, CalendarDays, ChartColumn, CircleQuestionMark, Clock, Handshake, FileText, GraduationCap, HandHeart, HeartHandshake, Info, LogOut, MessageCircle, Radio, Scale, ShieldCheck, Trash, User, Users } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Alert, Card, Row, T } from "@/components/ui";
 import { openPath } from "@/lib/links";
@@ -28,6 +28,7 @@ export default function Me() {
       ) : null}
       <Card style={{ paddingVertical: 2 }}>
         <Row first icon={<CalendarDays color={C.brand600} size={21} />} label="Mes cours" onPress={() => router.push("/mes-cours")} />
+        <Row icon={<Handshake color={color} size={21} />} label="Trouver un binôme" onPress={() => router.push("/binome")} />
         {teacher ? (
           <>
             <Row icon={<User color={color} size={21} />} label="Ma fiche" onPress={() => router.push("/ma-fiche")} />

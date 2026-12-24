@@ -11,4 +11,4 @@ export type TeacherPage = {
   block: { message: string; path: string | null } | null;
 };
 
-export const useTeacher = (slug: string) => useApi<TeacherPage>(`enseignants/${encodeURIComponent(slug)}`);
+export const useTeacher = (slug: string) => useApi<TeacherPage>(`enseignants/${encodeURIComponent(slug)}`, { open: true });

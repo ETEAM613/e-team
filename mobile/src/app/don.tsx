@@ -4,10 +4,9 @@ import Loading from "@/components/Loading";
 import Page from "@/components/Page";
 import TaxFields, { taxForm, type TaxChoices, type TaxInfo } from "@/components/TaxFields";
 import { Alert, Button, Card, Choice, Field, Pick, T, Tick } from "@/components/ui";
-import { openPayment } from "@/lib/links";
 import { C } from "@/lib/theme";
 import { useApi } from "@/lib/useApi";
-import { useSend } from "@/lib/useSend";
+import { usePay } from "@/lib/usePay";
 
 type Currency = "eur" | "usd" | "ils";
 type Gift = TaxChoices & {
@@ -20,7 +19,7 @@ type Gift = TaxChoices & {
 };
 
 export default function GiftScreen() {
-  const { data, error, reload } = useApi<Gift>("don");
+  const { data, error, reload } = useApi<Gift>("don", { open: true });
   return <Page title="Faire un don">{data ? <Form g={data} /> : <Loading error={error} retry={reload} />}</Page>;
 }
 
@@ -36,7 +35,7 @@ function Form({ g }: { g: Gift }) {
   const [receipt, setReceipt] = useState(true);
   const [first, ...last] = g.name.split(" ");
   const [tax, setTax] = useState(() => taxForm(g.tax, first, last.join(" ")));
-  const { send, busy, error } = useSend();
+  const { pay, busy, error } = usePay();
 
   const c = g.currencies.find((x) => x.value === currency) ?? g.currencies[0];
   const amount = custom ? Number(custom.replace(",", ".")) || 0 : c.presets[preset].value;
@@ -83,12 +82,11 @@ function Form({ g }: { g: Gift }) {
         label={monthly ? "Donner chaque mois" : "Donner"}
         busy={busy}
         disabled={amount <= 0}
-        onPress={async () => {
-          const r = await send<{ url: string }>("don", { ...tax, amount, monthly: monthly ? "1" : "0", currency, fund, name, email, anonymous: anonymous ? "on" : "", want_receipt: receipt ? "1" : "0" });
-          if (r) await openPayment(r.url, true);
-        }}
+        onPress={() =>
+          pay("don", { ...tax, amount, monthly: monthly ? "1" : "0", currency, fund, name, email, anonymous: anonymous ? "on" : "", want_receipt: receipt ? "1" : "0" }, { kind: "merci", button: monthly ? "Donner chaque mois" : "Donner", email })
+        }
       />
-      <T v="small" center>Le paiement se fait sur la page sécurisée de Stripe.{monthly ? " Tu peux arrêter à tout moment, en nous écrivant." : ""}</T>
+      <T v="small" center>Paiement sécurisé par Stripe : e-team ne voit jamais ton numéro de carte.{monthly ? " Tu peux arrêter à tout moment, en nous écrivant." : ""}</T>
     </>
   );
 }

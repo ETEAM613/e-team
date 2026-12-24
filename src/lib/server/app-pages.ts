@@ -60,6 +60,7 @@ export const APP_PAGES: Record<string, Page> = {
           { t: "Cours particulier", d: "Avec un enseignant, au jour et à l'heure choisis." },
           { t: "SOS", d: "Un cours tout de suite, sans rendez-vous. Mêmes conditions qu'un cours particulier." },
           { t: "Cours en direct", d: "En groupe, gratuit et ouvert à tous." },
+          { t: "Binôme", d: "Entre pairs : trouve une personne de ton niveau pour étudier ensemble. Gratuit." },
         ],
       },
       { button: { label: "Une question ? Écris-nous", to: "/contact" } },

@@ -301,29 +301,6 @@ export const LIVE_SESSIONS: LiveSession[] = [
   { id: "l8", title: "Emouna au quotidien", teacherId: "rabbanit-sarah-levy", audience: ["femme"], dayOffset: 6, time: "11:00", duration: 45, subject: "Emouna", enrolled: 33, capacity: 80 },
 ];
 
-/** Binôme : demandes de partenaires d'étude entre pairs (comptes vérifiés uniquement). */
-export type BinomeRequest = {
-  id: string;
-  firstName: string;
-  city: string;
-  audience: "homme" | "femme";
-  subject: string;
-  level: string;
-  moments: Moment[];
-  text: string;
-  initials: string;
-  gradient: string;
-};
-
-export const BINOME_REQUESTS: BinomeRequest[] = [
-  { id: "b1", firstName: "Ariel", city: "Paris", audience: "homme", subject: "Guemara", level: "Intermédiaire", moments: ["soir"], text: "Je cherche une havruta pour avancer dans Berakhot, 3 soirs par semaine.", initials: "A", gradient: "from-violet-500 to-indigo-600" },
-  { id: "b2", firstName: "Elie", city: "Lyon", audience: "homme", subject: "Michna", level: "Débutant", moments: ["matin"], text: "Débutant motivé, 20 minutes chaque matin avant le travail.", initials: "E", gradient: "from-sky-500 to-blue-600" },
-  { id: "b3", firstName: "Nathan", city: "Jérusalem", audience: "homme", subject: "Moussar", level: "Avancé", moments: ["soir"], text: "Messilat Yecharim, un chapitre par semaine, avec échange de réflexions.", initials: "N", gradient: "from-teal-400 to-emerald-600" },
-  { id: "b4", firstName: "Déborah", city: "Marseille", audience: "femme", subject: "Paracha", level: "Débutant", moments: ["apres-midi"], text: "J'aimerais préparer la Paracha de la semaine avec une autre maman.", initials: "D", gradient: "from-pink-500 to-rose-500" },
-  { id: "b5", firstName: "Sarah", city: "Montréal", audience: "femme", subject: "Étude des Meguillot", level: "Intermédiaire", moments: ["soir"], text: "Lecture suivie du livre de Ruth, deux fois par semaine.", initials: "S", gradient: "from-fuchsia-500 to-purple-600" },
-  { id: "b6", firstName: "Rivka", city: "Bruxelles", audience: "femme", subject: "Lois de la maison juive", level: "Intermédiaire", moments: ["matin", "apres-midi"], text: "Étude des lois de Chabbat avec le Kitsour, à mon rythme.", initials: "R", gradient: "from-orange-400 to-pink-500" },
-];
-
 /** Tableau de transparence de la cagnotte de dons (exemple). */
 export const TRANSPARENCY = {
   collected: 18450,

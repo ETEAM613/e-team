@@ -3,12 +3,13 @@ import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleS
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Baby, ChartColumn, ChevronRight, CircleQuestionMark, HandHeart, HeartHandshake, Info, Search, Zap } from "lucide-react-native";
+import { Baby, ChevronRight, HeartHandshake, Search, Zap } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Avatar from "@/components/Avatar";
 import { LiveCard } from "@/components/Lists";
+import Showcase from "@/components/Showcase";
 import TeacherCard from "@/components/TeacherCard";
-import { Alert, Button, Card, Chip, LinkText, Row, T } from "@/components/ui";
+import { Alert, Button, Card, Chip, LinkText, T } from "@/components/ui";
 import { duration, hour, isToday, when } from "@/lib/dates";
 import { openPath } from "@/lib/links";
 import { useSession, type Home } from "@/lib/session";
@@ -134,23 +135,7 @@ function StudentHome({ home }: { home: Home }) {
           <LinkText label="Tous les enseignants" onPress={() => router.navigate("/trouver")} />
         </>
       ) : null}
-      <About />
-    </>
-  );
-}
-
-/** L'association : comment ça marche, dons, transparence. */
-function About() {
-  const color = C.brand600;
-  return (
-    <>
-      <T v="h2" accessibilityRole="header" style={{ marginTop: 8 }}>e-team, l&apos;étude offerte à tous</T>
-      <Card style={{ paddingVertical: 2 }}>
-        <Row first icon={<Info color={color} size={21} />} label="Comment ça marche" onPress={() => openPath("/comment-ca-marche")} />
-        <Row icon={<CircleQuestionMark color={color} size={21} />} label="Questions fréquentes" onPress={() => openPath("/questions")} />
-        <Row icon={<HandHeart color={color} size={21} />} label="Faire un don" onPress={() => router.push("/don")} />
-        <Row icon={<ChartColumn color={color} size={21} />} label="Où vont les dons" onPress={() => router.push("/transparence")} />
-      </Card>
+      <Showcase />
     </>
   );
 }
@@ -204,6 +189,7 @@ function TeacherHome({ home }: { home: Home }) {
         )}
       </Card>
       <Live home={home} />
+      <Showcase />
     </>
   );
 }

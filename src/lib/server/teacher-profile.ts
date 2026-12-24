@@ -5,7 +5,7 @@ import { audienceOf, subjectIds, teacherCatalogs, validTokens } from "@/lib/subj
 import { LEVELS } from "@/lib/teacher-filters";
 import { normalizeTz, TIMEZONES } from "@/lib/time";
 import type { CurrentUser } from "./auth";
-import type { Fail } from "./chat";
+import type { Fail } from "./fail";
 import { execute } from "./db";
 import { adminEmails, notify, siteUrl } from "./mail";
 import { PHOTO_MAX, PHOTO_RE } from "./my-account";

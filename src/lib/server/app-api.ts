@@ -45,6 +45,9 @@ export const withUser = <P = object>(fn: (user: CurrentUser, request: Request, p
     return user ? fn(user, request, params) : json({ error: "Session terminée, il faut se reconnecter." }, 401);
   });
 
+/** Accès avec ou sans compte (`user` vaut null pour un visiteur, comme sur le site). */
+export const withVisitor = <P = object>(fn: (user: CurrentUser | null, request: Request, params: P) => Promise<Response>) => open<P>(async (request, params) => fn(await getCurrentUser(), request, params));
+
 /** Ouvre la session et renvoie ce que l'application garde. */
 export async function sessionReply(userId: string) {
   const { token } = await issueSession(userId);

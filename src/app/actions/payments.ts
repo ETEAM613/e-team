@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentUser, requireAdmin, requireUser } from "@/lib/server/auth";
 import { stripeEnabled } from "@/lib/server/stripe";
-import { cardSetupUrl, chargeSponsor, releaseFailedCharges } from "@/lib/server/payments";
+import { cardSetupUrl, chargeSponsor, donationCheckoutUrl, releaseFailedCharges } from "@/lib/server/payments";
 import { openDonation, saveCurrency, saveCycle } from "@/lib/server/sponsoring";
 import type { FormState } from "./auth";
 
@@ -30,9 +30,9 @@ export async function setCurrency(formData: FormData) {
 /** Don libre depuis la page Cagnottes : redirige vers le paiement sécurisé Stripe. */
 export async function startDonation(_: FormState, formData: FormData): Promise<FormState> {
   const user = await getCurrentUser();
-  const r = await openDonation(formData, user?.id ?? null);
+  const r = await openDonation(formData, user?.id ?? null, (d) => donationCheckoutUrl(d));
   if ("code" in r) return { error: r.error, field: r.field, fields: { name: String(formData.get("name") ?? "").trim(), email: String(formData.get("email") ?? "").trim() } };
-  redirect(r.url);
+  redirect(r.pay);
 }
 
 /* ---------- Administration ---------- */

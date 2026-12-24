@@ -370,7 +370,7 @@ export default async function Home() {
               <h2 className="text-xl font-extrabold sm:text-2xl">Binôme — trouvez votre partenaire d&apos;étude</h2>
               <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">Gratuit</span>
             </div>
-            <p className="mt-1 text-sm text-muted sm:text-base">Étudiez en havruta avec une personne de votre niveau. Réservé aux comptes vérifiés.</p>
+            <p className="mt-1 text-sm text-muted sm:text-base">Étudiez en havruta avec une personne de votre niveau. Il suffit d&apos;un compte e-team.</p>
           </div>
           <span className="inline-flex items-center gap-2 font-bold text-emerald-700">
             Voir les binômes <ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" />

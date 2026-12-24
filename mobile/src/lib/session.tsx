@@ -3,6 +3,7 @@ import type { LessonSummary, LiveSummary } from "@/components/Lists";
 import { AppState } from "react-native";
 import type { TeacherSummary } from "@/components/TeacherCard";
 import { api, ApiError } from "./api";
+import { setGuest } from "./links";
 import { readToken, writeToken } from "./storage";
 
 export type User = { firstName: string; lastName: string; email: string; gender: "homme" | "femme"; role: "eleve" | "parent" | "enseignant" | "admin" };
@@ -105,6 +106,8 @@ export function SessionProvider({ children }: PropsWithChildren) {
     const sub = AppState.addEventListener("change", (s) => s === "active" && refresh());
     return () => sub.remove();
   }, [refresh]);
+
+  useEffect(() => setGuest(!token), [token]);
 
   const value = useMemo(() => ({ ready, token, home, homeError, signIn, signOut, refresh }), [ready, token, home, homeError, signIn, signOut, refresh]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

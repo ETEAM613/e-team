@@ -21,14 +21,16 @@ const STATUS = { pending: "En attente de validation par l'équipe.", rejected: "
 export default function LiveScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const inset = useSafeAreaInsets();
-  const { refresh } = useSession();
+  const { token, refresh } = useSession();
   const path = `direct/${encodeURIComponent(id)}`;
-  const { data: l, error, reload } = useApi<LivePage>(path);
+  const { data: l, error, reload } = useApi<LivePage>(path, { open: true });
   usePoll(reload, 20);
   const { send, busy, error: failed } = useSend();
   if (!l) return <View style={{ flex: 1, backgroundColor: C.surface }}><Header title="Cours en direct" /><Loading error={error} retry={reload} /></View>;
 
   const join = async (on: boolean) => {
+    // Il faut un compte pour avoir sa place et le rappel
+    if (!token) return router.push("/inscription");
     if (!(await send(`${path}/inscription`, { on }))) return;
     await reload();
     refresh();

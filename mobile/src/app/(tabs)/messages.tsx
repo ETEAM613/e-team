@@ -61,7 +61,7 @@ export default function Messages() {
           <View style={{ alignItems: "center", gap: 14, paddingTop: 70 }}>
             <MessageCircle color={C.brand600} size={44} />
             <T v="h2" center>Pas encore de message</T>
-            <T center color={C.muted}>{teacher ? "Les messages de tes élèves arriveront ici." : "Écris à un enseignant depuis sa fiche."}</T>
+            <T center color={C.muted}>{teacher ? "Les messages de tes élèves arriveront ici." : "Écris à un enseignant depuis sa fiche, ou à un binôme."}</T>
             {teacher ? null : <Button label="Trouver un enseignant" onPress={() => router.navigate("/trouver")} />}
           </View>
         )

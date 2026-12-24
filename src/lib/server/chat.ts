@@ -2,7 +2,9 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import type { CurrentUser } from "./auth";
+import { startBinomeChat } from "./binome";
 import { execute, query } from "./db";
+import { no, type Fail } from "./fail";
 import { adminEmails, notify, siteUrl } from "./mail";
 import { canMessageTeacher, getConversationForUser, getTeacherRowBySlug } from "./messages";
 import { push } from "./push";
@@ -10,9 +12,6 @@ import { blockState, hasInsult, INSULT_MESSAGE } from "./safety";
 import { REPORT_REASONS } from "@/lib/site";
 
 // Écrire, bloquer et signaler : mêmes règles pour le site et pour l'application mobile.
-
-export type Fail = { code: string; error: string };
-const no = (code: string, error: string): Fail => ({ code, error });
 
 const MAX = 2000;
 
@@ -27,13 +26,18 @@ export async function openChatWith(user: CurrentUser, slug: string) {
   return { row, conversationId: null };
 }
 
-export async function sendChat(user: CurrentUser, input: { conversationId: string; teacher: string; body: string }): Promise<{ id: string } | Fail> {
+export async function sendChat(user: CurrentUser, input: { conversationId: string; teacher: string; /** Demande de binôme à laquelle on répond. */ binome?: string; body: string }): Promise<{ id: string } | Fail> {
   const body = input.body.trim();
   if (!body) return no("empty", "Écrivez un message.");
   if (body.length > MAX) return no("long", `Message trop long (${MAX} caractères maximum).`);
   if (hasInsult(body)) return no("insult", INSULT_MESSAGE);
 
   let conversationId = input.conversationId;
+  if (!conversationId && input.binome) {
+    const chat = await startBinomeChat(user, input.binome);
+    if ("code" in chat) return chat;
+    conversationId = chat.id;
+  }
   if (!conversationId) {
     // Premier message à un enseignant : on vérifie qu'il a le droit de lui écrire.
     const chat = await openChatWith(user, input.teacher);

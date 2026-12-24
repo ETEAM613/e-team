@@ -4,7 +4,7 @@ import { trackAction } from "./analytics";
 import type { CurrentUser } from "./auth";
 import { execute, query } from "./db";
 import { adminEmails, notify, siteUrl } from "./mail";
-import { cardSetupUrl, donationCheckoutUrl, type Origin } from "./payments";
+import type { NewDonation } from "./payments";
 import { readTaxInfo, saveTaxInfo } from "./receipts";
 import { stripeEnabled } from "./stripe";
 
@@ -18,13 +18,13 @@ export const donationsOf = (userId: string) =>
 
 /**
  * « Je parraine » : niveau ×1 à ×5. `cycle` et `currency` à null gardent le choix actuel.
- * La première fois, `url` ouvre la page Stripe où la carte s'enregistre, sans aucun débit.
+ * La première fois, `card` est ce qu'il faut ouvrir pour enregistrer la carte, sans aucun débit (la page Stripe sur le site).
  */
-export async function becomeSponsor(
+export async function becomeSponsor<T>(
   user: CurrentUser,
   p: { tier: number; cycle: string | null; currency: string | null },
-  origin: Origin = "site",
-): Promise<{ tier: string; changed: boolean; hasCard: boolean; url: string | null } | FieldFail> {
+  openCard: (user: CurrentUser) => Promise<T>,
+): Promise<{ tier: string; changed: boolean; hasCard: boolean; card: T | null } | FieldFail> {
   const tier = tierOf(p.tier);
   if (!tier) return { code: "tier", error: "Choisissez votre niveau de parrainage.", field: "tier" };
   if (p.cycle !== null && !BILLING_CYCLES.some((c) => c.value === p.cycle)) return { code: "cycle", error: "Choisissez quand vous souhaitez être prélevé.", field: "cycle" };
@@ -35,11 +35,11 @@ export async function becomeSponsor(
     "UPDATE users SET engagement = 'sponsor', sponsor_tier = ?, billing_cycle = COALESCE(?, billing_cycle), currency = COALESCE(?, currency), engagement_at = COALESCE(engagement_at, UTC_TIMESTAMP()) WHERE id = ?",
     [tier.level, p.cycle, currency, user.id],
   );
-  const done = { tier: tier.name, changed, hasCard: !!before?.card_label, url: null };
+  const done = { tier: tier.name, changed, hasCard: !!before?.card_label, card: null };
   // Changement de niveau, ou carte déjà connue : rien à ouvrir chez Stripe
   if (changed || done.hasCard || !stripeEnabled()) return done;
   try {
-    return { ...done, url: await cardSetupUrl(user, origin) };
+    return { ...done, card: await openCard(user) };
   } catch (err) {
     console.error("[e-team] carte :", err);
     return { code: "card_page", error: "Votre niveau est enregistré, mais la page de carte bancaire n'a pas pu s'ouvrir. Réessayez avec le bouton « Enregistrer ma carte »." };
@@ -84,8 +84,12 @@ export async function saveCurrency(userId: string, currency: string) {
 /** Monnaie proposée d'abord pour un don, selon le pays (la personne peut toujours changer). */
 export const usualCurrency = (tz?: string | null): Currency => (tz === "Asia/Jerusalem" ? "ils" : tz?.startsWith("America/") ? "usd" : "eur");
 
-/** Don libre : vérifie le formulaire et renvoie l'adresse de la page de paiement Stripe. */
-export async function openDonation(form: FormData, userId: string | null, origin: Origin = "site"): Promise<{ url: string } | FieldFail> {
+/** Don libre : vérifie le formulaire et renvoie ce qu'il faut ouvrir pour payer (la page Stripe sur le site). */
+export async function openDonation<T>(
+  form: FormData,
+  userId: string | null,
+  openPay: (d: NewDonation) => Promise<T>,
+): Promise<{ pay: T } | FieldFail> {
   const text = (k: string) => String(form.get(k) ?? "").trim();
   const amount = Math.round(Number(text("amount").replace(",", ".")) * 100);
   const monthly = text("monthly") === "1";
@@ -108,16 +112,13 @@ export async function openDonation(form: FormData, userId: string | null, origin
   if (!stripeEnabled()) return { code: "gift_soon", error: "Les dons en ligne ouvrent dans quelques jours. Merci de votre patience !" };
 
   const [fund] = fundId ? await query<{ title: string }>("SELECT title FROM funds WHERE id = ? AND active = 1", [fundId]) : [];
-  let url: string;
+  let pay: T;
   try {
-    url = await donationCheckoutUrl(
-      { amountCents: amount, monthly, fundId: fund ? fundId : null, fundTitle: fund?.title ?? null, name, email, anonymous: text("anonymous") === "on", userId, currency, noReceipt: !wantsReceipt },
-      origin,
-    );
+    pay = await openPay({ amountCents: amount, monthly, fundId: fund ? fundId : null, fundTitle: fund?.title ?? null, name, email, anonymous: text("anonymous") === "on", userId, currency, noReceipt: !wantsReceipt });
   } catch (err) {
     console.error("[e-team] don :", err);
     return { code: "gift_page", error: "Le paiement n'a pas pu s'ouvrir. Réessayez dans un instant." };
   }
   await trackAction(monthly ? "Don mensuel commencé (Stripe)" : "Don commencé (Stripe)", userId, `${amount / 100} ${currency}`);
-  return { url };
+  return { pay };
 }

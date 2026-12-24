@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { requireAdmin, requireUser } from "@/lib/server/auth";
 import { execute, query } from "@/lib/server/db";
 import { notify, siteUrl } from "@/lib/server/mail";
+import { cardSetupUrl } from "@/lib/server/payments";
 import { askSponsorship, becomeSponsor } from "@/lib/server/sponsoring";
 import { formatHours } from "@/lib/engagement";
 import type { FormState } from "./auth";
@@ -16,10 +17,10 @@ import type { FormState } from "./auth";
 export async function chooseSponsor(_: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser("/mon-engagement");
   const opt = (k: string) => (formData.has(k) ? String(formData.get(k)) : null);
-  const r = await becomeSponsor(user, { tier: Number(formData.get("tier")), cycle: opt("cycle"), currency: opt("currency") });
+  const r = await becomeSponsor(user, { tier: Number(formData.get("tier")), cycle: opt("cycle"), currency: opt("currency") }, (u) => cardSetupUrl(u));
   if (!("code" in r) || r.code === "card_page") revalidatePath("/", "layout");
   if ("code" in r) return { error: r.error, field: r.field };
-  if (r.url) redirect(r.url);
+  if (r.card) redirect(r.card);
   if (r.changed) return { ok: `C'est noté : vous êtes maintenant parrain niveau ${r.tier}.${r.hasCard ? "" : " Pensez à enregistrer votre carte (bouton « Enregistrer ma carte » plus haut)."}` };
   return { ok: `Merci ! Vous êtes parrain niveau ${r.tier}. Vous pouvez de nouveau réserver vos cours.` };
 }

@@ -10,7 +10,7 @@ import { usePoll } from "@/lib/usePoll";
 
 export default function Lives() {
   const inset = useSafeAreaInsets();
-  const { data, error, reload } = useApi<{ lives: LiveSummary[] }>("directs");
+  const { data, error, reload } = useApi<{ lives: LiveSummary[] }>("directs", { open: true });
   usePoll(reload, 60);
   return (
     <View style={{ flex: 1, backgroundColor: C.surface }}>

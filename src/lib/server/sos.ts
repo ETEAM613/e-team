@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { trackAction } from "./analytics";
 import type { CurrentUser } from "./auth";
-import type { Fail } from "./chat";
+import type { Fail } from "./fail";
 import { execute, query } from "./db";
 import { engagementOf } from "./engagement";
 import { notify, siteUrl } from "./mail";

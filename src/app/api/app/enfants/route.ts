@@ -1,4 +1,4 @@
-import { body, json, options, withUser } from "@/lib/server/app-api";
+import { body, json, options, withUser, withVisitor } from "@/lib/server/app-api";
 import { lessonCard, teacherCard } from "@/lib/server/app-cards";
 import { nowMs } from "@/lib/server/clock";
 import { studentLessons } from "@/lib/server/lessons";
@@ -10,8 +10,8 @@ import { byAvailability, LEVELS } from "@/lib/teacher-filters";
 export const OPTIONS = options;
 
 /** Espace Enfants : les enfants du compte, leurs prochains cours et les enseignants pour enfants. */
-export const GET = withUser(async (user) => {
-  const [children, lessons, teachers] = await Promise.all([childrenOf(user.id), studentLessons(user.id), listKidsTeachers()]);
+export const GET = withVisitor(async (user) => {
+  const [children, lessons, teachers] = await Promise.all([user ? childrenOf(user.id) : [], user ? studentLessons(user.id) : [], listKidsTeachers()]);
   const now = nowMs();
   const next = lessons.filter((l) => l.childId && l.status === "booked" && l.startsAt.getTime() + l.durationMin * 60_000 > now);
   return json({

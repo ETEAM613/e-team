@@ -5,7 +5,7 @@ import KeepForm from "@/components/KeepForm";
 import { SendHorizontal } from "lucide-react";
 import { sendMessage } from "@/app/actions/messages";
 
-export default function Composer({ conversationId, teacher }: { conversationId: string; teacher: string }) {
+export default function Composer({ conversationId, teacher, binome = "" }: { conversationId: string; teacher: string; binome?: string }) {
   const [state, action, pending] = useActionState(sendMessage, undefined);
   const formRef = useRef<HTMLFormElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
@@ -30,6 +30,7 @@ export default function Composer({ conversationId, teacher }: { conversationId: 
     <KeepForm ref={formRef} action={action} className="shrink-0 border-t border-line bg-white px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 lg:p-3">
       <input type="hidden" name="conversationId" value={conversationId} />
       <input type="hidden" name="teacher" value={teacher} />
+      <input type="hidden" name="binome" value={binome} />
       {state?.error && <p className="mb-2 rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{state.error}</p>}
       <div className="flex items-end gap-2">
         <textarea

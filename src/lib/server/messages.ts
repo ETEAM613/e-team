@@ -5,7 +5,7 @@ import { toTeacher, type TeacherRow } from "./teachers";
 import type { CurrentUser } from "./auth";
 import { blockState } from "./safety";
 
-// Messagerie élève/parent ↔ enseignant. Toutes les vérifications d'accès sont faites ici.
+// Messagerie élève/parent ↔ enseignant, et entre binômes (conversations.peer_id à la place de l'enseignant). Toutes les vérifications d'accès sont faites ici.
 
 export type ConversationSummary = {
   id: string;
@@ -17,6 +17,9 @@ export type ConversationSummary = {
   unread: number;
   iAmStudent: boolean;
 };
+
+/** Entre binômes : le prénom et l'initiale du nom. */
+const peerName = (first: string, last: string | null, gone: Date | null) => (gone ? "Compte supprimé" : `${first} ${last ? `${last[0].toUpperCase()}.` : ""}`.trim());
 
 export type ThreadMessage = { id: string; mine: boolean; body: string; createdAt: Date };
 
@@ -47,32 +50,39 @@ export async function listConversations(user: CurrentUser): Promise<Conversation
     student_id: string;
     student_first: string;
     student_last: string;
-    teacher_name: string;
+    student_gone: Date | null;
+    teacher_name: string | null;
+    peer_first: string | null;
+    peer_last: string | null;
+    peer_gone: Date | null;
     teacher_user: string | null;
-    gradient: string;
-    slug: string;
+    gradient: string | null;
+    slug: string | null;
     last_message_at: Date;
     last_body: string | null;
     unread: number;
   }>(
-    `SELECT c.id, c.student_id, u.first_name AS student_first, u.last_name AS student_last,
-            t.display_name AS teacher_name, t.user_id AS teacher_user, t.gradient, t.slug, c.last_message_at,
+    `SELECT c.id, c.student_id, u.first_name AS student_first, u.last_name AS student_last, u.deleted_at AS student_gone,
+            p.first_name AS peer_first, p.last_name AS peer_last, p.deleted_at AS peer_gone, t.display_name AS teacher_name, t.user_id AS teacher_user, t.gradient, t.slug, c.last_message_at,
             (SELECT m.body FROM messages m WHERE m.conversation_id = c.id ORDER BY m.created_at DESC LIMIT 1) AS last_body,
             (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id AND m.sender_id <> ? AND m.read_at IS NULL) AS unread
        FROM conversations c
-       JOIN teacher_profiles t ON t.id = c.teacher_profile_id
+       LEFT JOIN teacher_profiles t ON t.id = c.teacher_profile_id
+       LEFT JOIN users p ON p.id = c.peer_id
        JOIN users u ON u.id = c.student_id
-      WHERE c.student_id = ? OR t.user_id = ?
+      WHERE c.student_id = ? OR t.user_id = ? OR c.peer_id = ?
       ORDER BY c.last_message_at DESC`,
-    [user.id, user.id, user.id],
+    [user.id, user.id, user.id, user.id],
   );
   return rows.map((r) => {
     const iAmStudent = r.student_id === user.id;
     return {
       id: r.id,
-      otherName: iAmStudent ? r.teacher_name : `${r.student_first} ${r.student_last}`,
-      gradient: iAmStudent ? r.gradient : "from-slate-400 to-slate-600",
-      teacherSlug: r.slug,
+      otherName: r.peer_first
+        ? iAmStudent ? peerName(r.peer_first, r.peer_last, r.peer_gone) : peerName(r.student_first, r.student_last, r.student_gone)
+        : iAmStudent ? (r.teacher_name ?? "") : `${r.student_first} ${r.student_last}`,
+      gradient: iAmStudent && r.gradient ? r.gradient : "from-slate-400 to-slate-600",
+      teacherSlug: r.slug ?? "",
       lastBody: r.last_body,
       lastAt: new Date(r.last_message_at),
       unread: Number(r.unread),
@@ -81,12 +91,12 @@ export async function listConversations(user: CurrentUser): Promise<Conversation
   });
 }
 
-/** Une conversation, seulement si l'utilisateur en fait partie. */
+/** Une conversation, seulement si l'utilisateur en fait partie. `teacher_user` : l'enseignant, ou le binôme. */
 export async function getConversationForUser(user: CurrentUser, conversationId: string) {
   await migrate();
-  const rows = await query<{ id: string; student_id: string; teacher_user: string | null; teacher_profile_id: string }>(
-    `SELECT c.id, c.student_id, t.user_id AS teacher_user, c.teacher_profile_id
-       FROM conversations c JOIN teacher_profiles t ON t.id = c.teacher_profile_id
+  const rows = await query<{ id: string; student_id: string; teacher_user: string | null }>(
+    `SELECT c.id, c.student_id, COALESCE(t.user_id, c.peer_id) AS teacher_user
+       FROM conversations c LEFT JOIN teacher_profiles t ON t.id = c.teacher_profile_id
       WHERE c.id = ?`,
     [conversationId],
   );
@@ -107,9 +117,9 @@ export async function unreadCount(userId: string): Promise<number> {
   const [r] = await query<{ n: number }>(
     `SELECT COUNT(*) AS n FROM messages m
        JOIN conversations c ON c.id = m.conversation_id
-       JOIN teacher_profiles t ON t.id = c.teacher_profile_id
-      WHERE (c.student_id = ? OR t.user_id = ?) AND m.sender_id <> ? AND m.read_at IS NULL`,
-    [userId, userId, userId],
+       LEFT JOIN teacher_profiles t ON t.id = c.teacher_profile_id
+      WHERE (c.student_id = ? OR t.user_id = ? OR c.peer_id = ?) AND m.sender_id <> ? AND m.read_at IS NULL`,
+    [userId, userId, userId, userId],
   );
   return Number(r?.n ?? 0);
 }

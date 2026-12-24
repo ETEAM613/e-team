@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronLeft, MessageCircle } from "lucide-react";
 import { requireUser } from "@/lib/server/auth";
+import { openBinomeChat } from "@/lib/server/binome";
 import { markRead } from "@/lib/server/chat";
 import { query } from "@/lib/server/db";
 import {
@@ -27,13 +28,13 @@ const timeFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short
 
 type Selected =
   | { kind: "thread"; id: string; name: string; gradient: string; slug: string; messages: ThreadMessage[]; block: "me" | "them" | null }
-  | { kind: "new"; name: string; gradient: string; slug: string }
+  | { kind: "new"; name: string; gradient: string; slug: string; binome?: string }
   | { kind: "blocked"; reason: string }
   | null;
 
-export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ c?: string; to?: string }> }) {
-  const { c, to } = await searchParams;
-  const user = await requireUser(to ? `/messages?to=${encodeURIComponent(to)}` : "/messages");
+export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ c?: string; to?: string; binome?: string }> }) {
+  const { c, to, binome } = await searchParams;
+  const user = await requireUser(to ? `/messages?to=${encodeURIComponent(to)}` : binome ? "/binome" : "/messages");
 
   let selected: Selected = null;
 
@@ -47,6 +48,11 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
       else if (!(await canMessageTeacher(user, row))) selected = { kind: "blocked", reason: "Vous ne pouvez pas écrire à cet enseignant." };
       else selected = { kind: "new", name: row.display_name, gradient: row.gradient, slug: row.slug };
     }
+  } else if (binome) {
+    const chat = await openBinomeChat(user, binome);
+    if ("code" in chat) selected = { kind: "blocked", reason: chat.error };
+    else if (chat.conversationId) redirect(`/messages?c=${chat.conversationId}`);
+    else selected = { kind: "new", name: chat.name, gradient: "from-emerald-400 to-teal-600", slug: "", binome };
   } else if (c) {
     const conv = await getConversationForUser(user, c);
     if (!conv) selected = { kind: "blocked", reason: "Conversation introuvable." };
@@ -169,7 +175,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                 <div className="space-y-2">
                   {selected.kind === "new" && (
                     <p className="mx-auto max-w-sm rounded-2xl bg-white p-4 text-center text-sm text-muted ring-1 ring-line">
-                      Présentez-vous et posez vos questions : l&apos;enseignant est prévenu par e-mail.
+                      {selected.binome ? `Présentez-vous et proposez un moment : ${selected.name} est prévenu(e) par e-mail.` : "Présentez-vous et posez vos questions : l'enseignant est prévenu par e-mail."}
                     </p>
                   )}
                   {selected.kind === "thread" &&
@@ -193,7 +199,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                   {selected.block === "me" ? "Vous avez bloqué cette personne. Pour lui réécrire, débloquez-la avec le menu en haut à droite." : "Vous ne pouvez plus écrire dans cette conversation."}
                 </p>
               ) : (
-              <Composer key={selected.kind === "thread" ? selected.id : selected.slug} conversationId={selected.kind === "thread" ? selected.id : ""} teacher={selected.kind === "new" ? selected.slug : ""} />
+              <Composer key={selected.kind === "thread" ? selected.id : selected.slug} conversationId={selected.kind === "thread" ? selected.id : ""} teacher={selected.kind === "new" ? selected.slug : ""} binome={selected.kind === "new" ? selected.binome : ""} />
               )}
               {selected.kind === "thread" && <AutoRefresh />}
             </ChatScreen>

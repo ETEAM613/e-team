@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, CreditCard } from "lucide-react";
 import { requireAdmin } from "@/lib/server/auth";
-import { lastStripeError, stripeCheck, stripeEnabled, stripeTestMode } from "@/lib/server/stripe";
+import { lastStripeError, publishableKey, stripeCheck, stripeEnabled, stripeTestMode } from "@/lib/server/stripe";
 import { recentDonations, sponsorLines } from "@/lib/server/payments";
 import { adminChargeNow, adminRetry } from "@/app/actions/payments";
 import { BILLING_CYCLES, eur, formatHours, money, sponsorAmount, tierOf, TO_EUR } from "@/lib/engagement";
@@ -47,6 +47,11 @@ export default async function PaymentsAdminPage() {
       ) : (
         <p className="mt-6 rounded-[1.5rem] bg-emerald-50 p-5 font-semibold text-emerald-800">
           Stripe est en service. Les prélèvements de parrainage partent automatiquement (vérification chaque heure).
+        </p>
+      )}
+      {enabled && !publishableKey() && (
+        <p className="mt-3 rounded-2xl bg-amber-50 p-4 text-sm font-semibold text-amber-800">
+          Application mobile : pour payer sans quitter l&apos;application, ajoutez STRIPE_PUBLISHABLE_KEY (la clé publiable, pk_live_…) dans les variables d&apos;environnement Hostinger. En attendant, elle ouvre la page Stripe.
         </p>
       )}
       {lastError && (

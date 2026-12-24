@@ -6,6 +6,7 @@ import { LiveCard, type LiveSummary } from "@/components/Lists";
 import Loading from "@/components/Loading";
 import TeacherCard, { type TeacherSummary } from "@/components/TeacherCard";
 import { Alert, Card, Chip, T, wrap } from "@/components/ui";
+import { useSession } from "@/lib/session";
 import { C } from "@/lib/theme";
 import { useApi } from "@/lib/useApi";
 
@@ -13,7 +14,8 @@ type Women = { subjects: { id: string; label: string }[]; teachers: TeacherSumma
 
 /** Espace Femmes : le site ne l'envoie qu'aux comptes femme. */
 export default function WomenScreen() {
-  const { data, error, reload } = useApi<Women>("femmes");
+  const guest = !useSession().token;
+  const { data, error, reload } = useApi<Women>("femmes", { open: true });
   return (
     <ScrollView style={{ backgroundColor: C.surface }} contentContainerStyle={{ paddingBottom: 40 }}>
       <StatusBar style="light" />
@@ -26,7 +28,7 @@ export default function WomenScreen() {
             <Card style={{ gap: 12 }}>
               {error ? <Alert>{error}</Alert> : null}
               <T v="h2" accessibilityRole="header">Que veux-tu apprendre ?</T>
-              <View style={wrap}>{data.subjects.map((s) => <Chip key={s.id} role="button" label={s.label} onPress={() => router.navigate({ pathname: "/trouver", params: { matiere: s.id, t: Date.now() } })} />)}</View>
+              <View style={wrap}>{data.subjects.map((s) => <Chip key={s.id} role="button" label={s.label} onPress={() => (guest ? router.push("/inscription") : router.navigate({ pathname: "/trouver", params: { matiere: s.id, t: Date.now() } }))} />)}</View>
             </Card>
             {data.lives.length ? <T v="h2" accessibilityRole="header" style={{ marginTop: 8 }}>En direct entre femmes</T> : null}
             {data.lives.map((l) => <LiveCard key={l.id} l={l} />)}

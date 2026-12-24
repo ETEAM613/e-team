@@ -5,10 +5,12 @@ import Loading from "@/components/Loading";
 import Page from "@/components/Page";
 import TaxFields, { taxForm, type TaxChoices, type TaxInfo } from "@/components/TaxFields";
 import { Alert, Button, Card, Choice, Done, Field, LinkText, Pick, T } from "@/components/ui";
-import { openDocument, openPayment } from "@/lib/links";
+import { openReceipt } from "@/lib/receipt";
 import { useSession } from "@/lib/session";
 import { C } from "@/lib/theme";
+import type { Pay } from "@/lib/pay";
 import { useApi } from "@/lib/useApi";
+import { usePay } from "@/lib/usePay";
 import { useSend } from "@/lib/useSend";
 
 type Currency = "eur" | "usd" | "ils";
@@ -39,6 +41,7 @@ const STATUS = { paid: "Reçu, merci", failed: "Pas passé", pending: "En cours"
 /** « Mon engagement » : parrainer un élève, ou se faire parrainer. */
 export default function EngagementScreen() {
   const { data, error, reload } = useApi<Engagement>("engagement");
+  const [receiptError, setReceiptError] = useState("");
   useFocusEffect(
     useCallback(() => {
       reload();
@@ -71,11 +74,12 @@ export default function EngagementScreen() {
           {data.donations.length ? (
             <Card style={{ gap: 14 }}>
               <T v="h2" accessibilityRole="header">Mes dons</T>
+              {receiptError ? <Alert>{receiptError}</Alert> : null}
               {data.donations.map((d) => (
                 <View key={d.id} style={{ gap: 2, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 12 }}>
                   <Line label={d.label} value={d.amount} />
                   <T v="small" color={d.status === "failed" ? C.sosDark : C.muted}>{new Date(d.at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })} · {STATUS[d.status]}</T>
-                  {d.receipt ? <View style={{ alignItems: "flex-start" }}><LinkText label={`Reçu fiscal ${d.receipt.number}`} onPress={() => openDocument(d.receipt!.path)} /></View> : null}
+                  {d.receipt ? <View style={{ alignItems: "flex-start" }}><LinkText label={`Reçu fiscal ${d.receipt.number}`} onPress={() => openReceipt(d.receipt!.number, d.receipt!.path).catch(() => setReceiptError("Le reçu n'a pas pu s'ouvrir. Réessaie dans un instant."))} /></View> : null}
                 </View>
               ))}
             </Card>
@@ -85,6 +89,11 @@ export default function EngagementScreen() {
       )}
     </Page>
   );
+}
+
+/** Accord donné en enregistrant sa carte (le même que sur la page Stripe du site). */
+function Mandate({ hour }: { hour: string }) {
+  return <T v="small">En enregistrant ta carte, tu autorises l&apos;association à prélever tes dons selon tes heures étudiées ({hour} de l&apos;heure × ton niveau), au rythme choisi. Rien n&apos;est débité aujourd&apos;hui. Tu peux changer de carte ou arrêter à tout moment. Stripe garde la carte : e-team ne voit jamais ton numéro.</T>;
 }
 
 function Line({ label, value }: { label: string; value: string }) {
@@ -97,13 +106,10 @@ function Line({ label, value }: { label: string; value: string }) {
 }
 
 function Sponsor({ e, s, reload }: { e: Engagement; s: NonNullable<Engagement["sponsor"]>; reload: () => Promise<void> }) {
-  const { send, busy, error } = useSend();
+  const { pay, busy: paying, error: payError } = usePay();
+  const { send, error } = useSend();
   const change = async (part: { cycle?: string; currency?: string }) => {
     if (await send("engagement/reglages", part)) await reload();
-  };
-  const open = async (path: string, body?: object) => {
-    const r = await send<{ url: string }>(path, body);
-    if (r) await openPayment(r.url);
   };
   return (
     <>
@@ -120,11 +126,12 @@ function Sponsor({ e, s, reload }: { e: Engagement; s: NonNullable<Engagement["s
         {s.failed ? (
           <>
             <Alert>Le don de {s.failed.amount}{s.failed.period ? ` (${s.failed.period})` : ""} n&apos;est pas passé.{s.failed.error ? ` ${s.failed.error}` : ""}</Alert>
-            <Button label="Régler ce don" busy={busy} onPress={() => open("engagement/confirmer", { id: s.failed!.id })} />
+            <Button label="Régler ce don" busy={paying} onPress={() => pay("engagement/confirmer", { id: s.failed!.id }, { kind: "confirme", button: `Régler ${s.failed!.amount}` })} />
           </>
         ) : null}
-        <Button kind={s.card ? "soft" : "main"} label={s.card ? "Changer de carte" : "Enregistrer ma carte"} busy={busy} onPress={() => open("engagement/carte")} />
-        <T v="small">La carte est enregistrée chez Stripe. e-team ne voit jamais ton numéro.</T>
+        <Button kind={s.card ? "soft" : "main"} label={s.card ? "Changer de carte" : "Enregistrer ma carte"} busy={paying} onPress={() => pay("engagement/carte", {}, { kind: "carte", button: "Enregistrer ma carte" })} />
+        {payError ? <Alert>{payError}</Alert> : null}
+        <Mandate hour={s.hourRate} />
       </Card>
       <Card style={{ gap: 16 }}>
         <Pick label="Quand suis-je prélevé ?" hint={e.choices.cycles.find((c) => c.value === e.cycle)?.desc} value={e.cycle} options={e.choices.cycles} onChange={(cycle) => change({ cycle })} />
@@ -147,6 +154,7 @@ function Choose({ e, reload }: { e: Engagement; reload: () => Promise<void> }) {
   const [phone, setPhone] = useState("");
   const [done, setDone] = useState("");
   const { send, busy, error } = useSend();
+  const { pay, busy: paying, error: payError } = usePay();
   const cur = sponsor ? e.currency : currency;
 
   const after = async (text: string) => {
@@ -175,18 +183,18 @@ function Choose({ e, reload }: { e: Engagement; reload: () => Promise<void> }) {
             })}
           </View>
           {sponsor ? null : <Pick label="Quand être prélevé ?" hint={e.choices.cycles.find((c) => c.value === cycle)?.desc} value={cycle} options={e.choices.cycles} onChange={setCycle} />}
-          <T v="small">Chaque versement est un don à l&apos;association, avec reçu fiscal pour les dons en euros.{e.hasCard ? "" : " Ta carte s'enregistre sur la page sécurisée de Stripe, sans rien débiter."}</T>
-          {error ? <Alert>{error}</Alert> : null}
+          <T v="small">Chaque versement est un don à l&apos;association, avec reçu fiscal pour les dons en euros.</T>
+          {sponsor || e.hasCard ? null : <Mandate hour={e.choices.currencies.find((c) => c.value === cur)?.hour ?? ""} />}
+          {payError ? <Alert>{payError}</Alert> : null}
           {done ? <Done>{done}</Done> : null}
           <Button
             label={sponsor ? "Changer de niveau" : e.hasCard ? "Devenir parrain" : "Devenir parrain et enregistrer ma carte"}
-            busy={busy}
+            busy={paying}
             onPress={async () => {
               setDone("");
-              const r = await send<{ url: string | null; tier: string }>("engagement/parrain", sponsor ? { tier } : { tier, currency, cycle });
+              const r = await pay<Pay & { tier: string }>("engagement/parrain", sponsor ? { tier } : { tier, currency, cycle }, { kind: "carte", button: "Enregistrer ma carte" });
               if (!r) return void reload();
               await after(`C'est noté : tu es parrain, niveau ${r.tier}.`);
-              if (r.url) await openPayment(r.url);
             }}
           />
         </>

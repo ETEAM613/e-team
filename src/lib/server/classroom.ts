@@ -1,7 +1,7 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import type { CurrentUser } from "./auth";
-import type { Fail } from "./chat";
+import type { Fail } from "./fail";
 import { nowMs } from "./clock";
 import { dailyEnabled, ensureRoom, meetingToken } from "./daily";
 import { execute, query } from "./db";

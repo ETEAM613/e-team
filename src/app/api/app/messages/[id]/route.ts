@@ -19,7 +19,7 @@ export const GET = withUser<{ id: string }>(async (user, _request, { id }) => {
   return json({
     id,
     name: c?.otherName ?? "",
-    teacherSlug: iAmStudent ? (c?.teacherSlug ?? null) : null,
+    teacherSlug: (iAmStudent && c?.teacherSlug) || null,
     block,
     messages: thread.slice(-SHOWN).map((m) => ({ id: m.id, mine: m.mine, body: m.body, at: m.createdAt.toISOString() })),
     reasons: REPORT_REASONS,

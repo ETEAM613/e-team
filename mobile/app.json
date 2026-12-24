@@ -2,7 +2,7 @@
   "expo": {
     "name": "e-team",
     "slug": "e-team",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "scheme": "eteam",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -74,7 +74,13 @@
           "microphonePermission": "e-team utilise ton micro pour que l'enseignant et l'élève s'entendent pendant le cours."
         }
       ],
-      "./plugins/video-android"
+      "./plugins/video-android",
+      [
+        "@stripe/stripe-react-native",
+        {
+          "enableGooglePay": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

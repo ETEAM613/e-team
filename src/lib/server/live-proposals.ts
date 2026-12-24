@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { zonedToUtc } from "@/lib/time";
 import type { CurrentUser } from "./auth";
-import type { Fail } from "./chat";
+import type { Fail } from "./fail";
 import { execute, query } from "./db";
 import { getLive, LIVE_DURATIONS } from "./live";
 import { adminEmails, notify, siteUrl } from "./mail";
