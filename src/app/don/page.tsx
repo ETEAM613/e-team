@@ -9,7 +9,7 @@ import DonationForm from "./DonationForm";
 import { getCurrentUser } from "@/lib/server/auth";
 import { stripeEnabled } from "@/lib/server/stripe";
 import { syncDonationSession } from "@/lib/server/payments";
-import { getTaxInfo } from "@/lib/server/receipts";
+import { donorFile } from "@/lib/server/receipts";
 
 export const metadata: Metadata = { title: "Cagnottes et dons", description: "e-team est une association : chaque heure d'étude est financée par des donateurs. Choisissez la cagnotte que vous souhaitez soutenir. Chaque don donne droit à un reçu fiscal." };
 
@@ -19,7 +19,7 @@ export default async function DonatePage({ searchParams }: { searchParams: Promi
   const thanks = merci && merci.startsWith("cs_") && stripeEnabled() ? await syncDonationSession(merci).catch(() => null) : null;
   const [funds, figures] = await Promise.all([listFunds(), impactFigures()]);
   const user = await getCurrentUser();
-  const taxInfo = user ? await getTaxInfo(user.email) : null;
+  const taxInfo = user ? (await donorFile(user)).tax : null;
   // Monnaie proposée d'abord selon le pays de la personne (elle peut toujours changer)
   const defaultCurrency: Currency = user?.timezone === "Asia/Jerusalem" ? "ils" : user?.timezone?.startsWith("America/") ? "usd" : "eur";
 

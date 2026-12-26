@@ -54,20 +54,7 @@ export async function sessionReply(userId: string) {
   return json({ token });
 }
 
-/** Frein contre les essais en rafale : `max` essais par clé en 15 minutes. */
-const tries = new Map<string, { n: number; until: number }>();
-export function tooMany(key: string, max: number) {
-  const now = Date.now();
-  if (tries.size > 10_000) for (const [k, v] of tries) if (v.until < now) tries.delete(k);
-  const t = tries.get(key);
-  if (!t || t.until < now) {
-    tries.set(key, { n: 1, until: now + 15 * 60_000 });
-    return false;
-  }
-  return ++t.n > max;
-}
-export const forget = (key: string) => void tries.delete(key);
-export const SLOW_DOWN = "Trop d'essais. Nouvel essai possible dans 15 minutes, ou avec « Mot de passe oublié ».";
+export { forget, SLOW_DOWN, tooMany } from "./limits";
 
 /** Les mêmes champs qu'un formulaire du site, pour utiliser les mêmes vérifications. */
 export function asForm(b: Record<string, unknown>) {

@@ -45,6 +45,29 @@ export async function getTaxInfo(email: string): Promise<TaxInfo | null> {
   return row ?? null;
 }
 
+/**
+ * Les coordonnées et les reçus sont rangés par adresse e-mail, y compris ceux des dons faits sans compte. Un compte ouvert avec l'adresse
+ * d'un donateur ne les voit donc qu'après avoir prouvé que cette adresse est à lui (lien « nouveau mot de passe » reçu par e-mail).
+ */
+export async function ownsDonorFile(user: { id: string; email: string }) {
+  await migrate();
+  const [r] = await query<{ ok: number }>(
+    `SELECT (SELECT email_verified_at IS NOT NULL FROM users WHERE id = ?)
+         OR NOT EXISTS (SELECT 1 FROM donations WHERE email = ? AND (user_id IS NULL OR user_id <> ?)) AS ok`,
+    [user.id, user.email.toLowerCase(), user.id],
+  );
+  return !!r?.ok;
+}
+
+/** Coordonnées et reçus de la personne connectée. `locked` : des dons existent à cette adresse, mais elle n'est pas encore prouvée. */
+export async function donorFile(user: { id: string; email: string }) {
+  if (!(await ownsDonorFile(user))) return { locked: true, tax: null, receipts: [] };
+  const [tax, receipts] = await Promise.all([getTaxInfo(user.email), receiptsByEmail(user.email)]);
+  return { locked: false, tax, receipts };
+}
+
+export const DONOR_LOCKED = "Des dons ont déjà été faits avec votre adresse e-mail. Pour protéger ces informations, confirmez d'abord que l'adresse est à vous : déconnectez-vous, puis touchez « Mot de passe oublié » et ouvrez le lien reçu par e-mail.";
+
 export async function saveTaxInfo(email: string, t: TaxInfo) {
   await migrate();
   await execute(

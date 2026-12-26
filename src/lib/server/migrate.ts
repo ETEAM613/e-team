@@ -603,6 +603,11 @@ const MIGRATIONS: { id: string; sql: string[]; run?: () => Promise<void> }[] = [
     id: "026_messages_equipe",
     sql: [`ALTER TABLE conversations ADD COLUMN team_for CHAR(36) NULL, ADD UNIQUE KEY uniq_team (team_for)`],
   },
+  {
+    // Adresse e-mail prouvée : la personne a ouvert un lien reçu dans sa boîte
+    id: "027_adresse_prouvee",
+    sql: [`ALTER TABLE users ADD COLUMN email_verified_at DATETIME NULL`],
+  },
 ];
 
 /** Profils de démonstration (marqués is_demo) pour que le site ne soit pas vide au lancement. */

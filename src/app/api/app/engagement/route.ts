@@ -4,7 +4,7 @@ import { nowMs } from "@/lib/server/clock";
 import { query } from "@/lib/server/db";
 import { engagementOf, monthBounds, planFigures, studiedMinutes } from "@/lib/server/engagement";
 import { failedSponsorDonation } from "@/lib/server/payments";
-import { getTaxInfo, receiptsByEmail } from "@/lib/server/receipts";
+import { donorFile } from "@/lib/server/receipts";
 import { donationsOf, SITUATIONS } from "@/lib/server/sponsoring";
 import { DONOR_TYPES, LEGAL_FORMS } from "@/lib/cerfa";
 import { BILLING_CYCLES, CURRENCIES, formatHours, HOUR_RATE, money, sponsorAmount, tierOf, TIERS, type BillingCycle, type Currency } from "@/lib/engagement";
@@ -16,13 +16,12 @@ export const GET = withUser(async (user) => {
   if (user.role !== "eleve") return json({ error: STUDENTS_ONLY }, 403);
   const info = await engagementOf(user);
   const { start, end } = monthBounds(new Date(nowMs()));
-  const [minutes, [pay], failed, donations, tax, receipts] = await Promise.all([
+  const [minutes, [pay], failed, donations, { tax, receipts }] = await Promise.all([
     info.engagement === "sponsor" ? studiedMinutes(user.id, start, end) : 0,
     query<{ card_label: string | null; billing_cycle: BillingCycle; currency: Currency }>("SELECT card_label, billing_cycle, currency FROM users WHERE id = ?", [user.id]),
     info.block === "payment_failed" ? failedSponsorDonation(user.id) : null,
     donationsOf(user.id),
-    getTaxInfo(user.email),
-    receiptsByEmail(user.email),
+    donorFile(user),
   ]);
   const cur = pay?.currency ?? "eur";
   const tier = tierOf(info.tier);

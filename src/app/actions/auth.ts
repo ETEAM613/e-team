@@ -1,10 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { afterLogin, authenticate, createAccount, sendPasswordReset, welcome } from "@/lib/server/accounts";
-import { createSession, destroySession, hashPassword, sha256 } from "@/lib/server/auth";
-import { execute, query } from "@/lib/server/db";
-import { migrate } from "@/lib/server/migrate";
+import { afterLogin, authenticate, changePassword, createAccount, sendPasswordReset, welcome } from "@/lib/server/accounts";
+import { createSession, destroySession } from "@/lib/server/auth";
 
 /** Résultat d'un formulaire : message, et nom de la case à corriger (affichée en rouge). */
 export type FormState = { error?: string; ok?: string; field?: string; fields?: Record<string, string> } | undefined;
@@ -12,7 +10,8 @@ export type FormState = { error?: string; ok?: string; field?: string; fields?: 
 /** N'accepte que des redirections internes au site. */
 function safeNext(value: FormDataEntryValue | null, fallback: string) {
   const v = typeof value === "string" ? value : "";
-  return v.startsWith("/") && !v.startsWith("//") ? v : fallback;
+  // Ni « //site », ni « /\site », ni caractère invisible : le navigateur les lirait comme une adresse extérieure
+  return /^\/(?![/\\])[^\\\u0000-\u0020]*$/.test(v) ? v : fallback;
 }
 
 export async function signup(_: FormState, formData: FormData): Promise<FormState> {
@@ -53,18 +52,9 @@ export async function requestPasswordReset(_: FormState, formData: FormData): Pr
 export async function resetPassword(_: FormState, formData: FormData): Promise<FormState> {
   const token = String(formData.get("jeton") ?? "");
   const password = String(formData.get("password") ?? "");
-  if (password.length < 8) return { error: "Le mot de passe doit faire au moins 8 caractères." };
-
-  await migrate();
-  const rows = await query<{ user_id: string }>(
-    "SELECT user_id FROM password_resets WHERE token_hash = ? AND used_at IS NULL AND expires_at > UTC_TIMESTAMP()",
-    [sha256(token)],
-  );
-  if (!rows[0]) return { error: "Ce lien a expiré ou a déjà été utilisé. Refaites une demande." };
-
-  await execute("UPDATE users SET password_hash = ? WHERE id = ?", [await hashPassword(password), rows[0].user_id]);
-  await execute("UPDATE password_resets SET used_at = UTC_TIMESTAMP() WHERE token_hash = ?", [sha256(token)]);
-  await execute("DELETE FROM sessions WHERE user_id = ?", [rows[0].user_id]);
-  await createSession(rows[0].user_id);
+  const res = await changePassword(token, password);
+  if ("error" in res) return res;
+  await createSession(res.userId);
+  await afterLogin(res.userId);
   redirect("/mon-compte");
 }

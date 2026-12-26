@@ -13,7 +13,7 @@ import { nowMs } from "@/lib/server/clock";
 import { btn } from "@/components/ui";
 import EngagementChoice from "./EngagementChoice";
 import TaxInfoForm from "./TaxInfoForm";
-import { getTaxInfo, receiptsByEmail } from "@/lib/server/receipts";
+import { DONOR_LOCKED, donorFile } from "@/lib/server/receipts";
 
 export const metadata: Metadata = { title: "Mon engagement" };
 
@@ -50,7 +50,7 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
     [user.id],
   );
   const cur: Currency = pay?.currency ?? "eur";
-  const [taxInfo, myReceipts] = await Promise.all([getTaxInfo(user.email), receiptsByEmail(user.email)]);
+  const { locked, tax: taxInfo, receipts: myReceipts } = await donorFile(user);
   const receiptOf = new Map(myReceipts.map((r) => [r.donation_id, r]));
   const history = await query<{ id: string; amount_cents: number; currency: Currency; status: string; period: string | null; kind: string; created_at: Date; error: string | null }>(
     "SELECT id, amount_cents, currency, status, period, kind, created_at, error FROM donations WHERE user_id = ? ORDER BY created_at DESC LIMIT 24",
@@ -213,8 +213,9 @@ export default async function EngagementPage({ searchParams }: { searchParams: P
               ? "Vos reçus (Cerfa n° 11580) vous sont envoyés automatiquement par e-mail après chaque don en euros. Vous pouvez modifier les coordonnées qui y figurent."
               : "Indiquez une fois les coordonnées qui doivent figurer sur vos reçus fiscaux (Cerfa n° 11580). Ensuite, chaque don en euros reçoit son reçu automatiquement par e-mail."}
           </p>
-          {!taxInfo && <p className="mt-3 rounded-2xl bg-amber-50 p-3 text-sm font-semibold text-amber-800">Adresse manquante : vos reçus fiscaux attendent ces informations.</p>}
-          <TaxInfoForm initial={taxInfo} defaultName={{ first: user.firstName, last: user.lastName }} />
+          {locked && <p className="mt-3 rounded-2xl bg-amber-50 p-3 text-sm font-semibold text-amber-800">{DONOR_LOCKED}</p>}
+          {!taxInfo && !locked && <p className="mt-3 rounded-2xl bg-amber-50 p-3 text-sm font-semibold text-amber-800">Adresse manquante : vos reçus fiscaux attendent ces informations.</p>}
+          {!locked && <TaxInfoForm initial={taxInfo} defaultName={{ first: user.firstName, last: user.lastName }} />}
         </section>
       )}
 

@@ -3,7 +3,7 @@ import { failText } from "@/lib/server/app-texts";
 import { impactFigures } from "@/lib/server/figures";
 import { listFunds } from "@/lib/server/funds";
 import { donationCheckoutUrl, donationSheet, payFromApp } from "@/lib/server/payments";
-import { getTaxInfo } from "@/lib/server/receipts";
+import { donorFile } from "@/lib/server/receipts";
 import { openDonation, usualCurrency } from "@/lib/server/sponsoring";
 import { DEDICATIONS } from "@/lib/dedication";
 import { DONOR_TYPES, LEGAL_FORMS } from "@/lib/cerfa";
@@ -13,7 +13,7 @@ export const OPTIONS = options;
 
 /** Cagnottes et choix du formulaire de don (avec ou sans compte). */
 export const GET = withVisitor(async (user) => {
-  const [funds, figures, tax] = await Promise.all([listFunds(), impactFigures(), user ? getTaxInfo(user.email) : null]);
+  const [funds, figures, tax] = await Promise.all([listFunds(), impactFigures(), user ? donorFile(user).then((f) => f.tax) : null]);
   return json({
     // `progress` : gardé vide pour les anciennes versions de l'application
     funds: funds.map((f) => ({ id: f.id, title: f.title, description: f.description, progress: null })),

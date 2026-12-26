@@ -5,9 +5,11 @@ import type { FormState } from "./auth";
 import { requireAdmin, requireUser } from "@/lib/server/auth";
 import { query } from "@/lib/server/db";
 import {
+  DONOR_LOCKED,
   donationByReceiptToken,
   emailReceipt,
   issuePendingReceipts,
+  ownsDonorFile,
   readTaxInfo,
   saveTaxInfo,
   setSignature,
@@ -30,6 +32,7 @@ export async function saveMyTaxInfo(_: FormState, formData: FormData): Promise<F
   const user = await requireUser("/mon-engagement");
   const tax = readTaxInfo(formData);
   if ("error" in tax) return { error: tax.error, field: tax.field };
+  if (!(await ownsDonorFile(user))) return { error: DONOR_LOCKED };
   await saveTaxInfo(user.email, tax.info);
   const n = await issuePendingReceipts(user.email);
   revalidatePath("/mon-engagement");

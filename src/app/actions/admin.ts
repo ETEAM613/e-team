@@ -70,8 +70,8 @@ export async function saveInfos(userId: string, _: FormState, f: FormData): Prom
     const [next] = await query<{ id: string }>("SELECT id FROM lessons WHERE student_id = ? AND child_id IS NULL AND status = 'booked' AND starts_at > UTC_TIMESTAMP() LIMIT 1", [userId]);
     if (next) return { error: "Annulez d'abord ses cours à venir : ils sont avec un enseignant de l'autre genre.", field: "gender" };
   }
-  await execute("UPDATE users SET first_name = ?, last_name = ?, email = ?, phone = ?, city = ?, gender = ?, timezone = ? WHERE id = ?", [
-    p.first, p.last, p.email, p.phone || null, p.city || null, gender, normalizeTz(text(f, "timezone") || u.timezone), userId,
+  await execute("UPDATE users SET first_name = ?, last_name = ?, email_verified_at = IF(email = ?, email_verified_at, NULL), email = ?, phone = ?, city = ?, gender = ?, timezone = ? WHERE id = ?", [
+    p.first, p.last, p.email, p.email, p.phone || null, p.city || null, gender, normalizeTz(text(f, "timezone") || u.timezone), userId,
   ]);
   await logAdmin(admin.id, userId, `Informations modifiées${p.email !== u.email ? ` (e-mail : ${u.email} → ${p.email})` : ""}`);
   refresh();

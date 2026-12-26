@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser, requireAdmin, requireUser } from "@/lib/server/auth";
 import { stripeEnabled } from "@/lib/server/stripe";
 import { cardSetupUrl, chargeSponsor, donationCheckoutUrl, releaseFailedCharges } from "@/lib/server/payments";
+import { TOO_MANY, tooMany, tooManyFromHere } from "@/lib/server/limits";
 import { openDonation, saveCurrency, saveCycle } from "@/lib/server/sponsoring";
 import type { FormState } from "./auth";
 
@@ -30,6 +31,8 @@ export async function setCurrency(formData: FormData) {
 /** Don libre depuis la page Cagnottes : redirige vers le paiement sécurisé Stripe. */
 export async function startDonation(_: FormState, formData: FormData): Promise<FormState> {
   const user = await getCurrentUser();
+  // Évite qu'un robot essaie des cartes volées en rafale
+  if (tooMany(`don:${user?.id ?? String(formData.get("email") ?? "").trim().toLowerCase()}`, 10) || (await tooManyFromHere("don", 15))) return { error: TOO_MANY };
   const r = await openDonation(formData, user?.id ?? null, (d) => donationCheckoutUrl(d));
   if ("code" in r) return { error: r.error, field: r.field, fields: { name: String(formData.get("name") ?? "").trim(), email: String(formData.get("email") ?? "").trim() } };
   redirect(r.pay);

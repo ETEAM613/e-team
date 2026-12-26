@@ -7,6 +7,7 @@ import { verifyPassword, type CurrentUser } from "./auth";
 import type { Fail } from "./fail";
 import { execute, query } from "./db";
 import { deleteAccount } from "./delete-account";
+import { TOO_MANY, tooMany } from "./limits";
 
 // Enfants, profil et suppression du compte : mêmes règles pour le site et pour l'application mobile.
 
@@ -73,6 +74,7 @@ export async function saveProfile(user: CurrentUser, p: { timezone: string; city
 /** Suppression demandée par la personne elle-même, avec son mot de passe. */
 export async function deleteOwnAccount(user: CurrentUser, password: string): Promise<{ ok: true } | Fail> {
   if (user.role === "admin") return { code: "admin", error: "Un compte administrateur ne peut pas être supprimé ici." };
+  if (tooMany(`suppression:${user.id}`, 8)) return { code: "slow", error: TOO_MANY };
   const [u] = await query<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = ?", [user.id]);
   if (!u || !(await verifyPassword(password, u.password_hash))) return { code: "password", error: "Mot de passe incorrect." };
   try {
