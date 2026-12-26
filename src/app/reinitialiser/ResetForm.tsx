@@ -2,9 +2,10 @@
 
 import { useActionState } from "react";
 import KeepForm from "@/components/KeepForm";
+import PasswordInput from "@/components/PasswordInput";
 import { resetPassword } from "@/app/actions/auth";
 import FormError from "@/components/FormError";
-import { btn, input } from "@/components/ui";
+import { btn } from "@/components/ui";
 
 export default function ResetForm({ token }: { token: string }) {
   const [state, action, pending] = useActionState(resetPassword, undefined);
@@ -15,7 +16,7 @@ export default function ResetForm({ token }: { token: string }) {
         <input type="hidden" name="jeton" value={token} />
         <label className="block">
           <span className="mb-1.5 block text-sm font-bold">Nouveau mot de passe</span>
-          <input type="password" name="password" required minLength={8} autoComplete="new-password" className={input} />
+          <PasswordInput name="password" required minLength={8} autoComplete="new-password" />
           <span className="mt-1 block text-xs text-muted">8 caractères minimum</span>
         </label>
         <FormError state={state} />

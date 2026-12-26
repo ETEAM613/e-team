@@ -4,7 +4,7 @@ import { getCalendars } from "expo-localization";
 import { router } from "expo-router";
 import { Check } from "lucide-react-native";
 import AuthPage from "@/components/AuthPage";
-import { Alert, Button, Choice, Field, LinkText, T } from "@/components/ui";
+import { Alert, Button, Choice, Field, LinkText, PasswordField, T } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { openPath } from "@/lib/links";
 import { useSession } from "@/lib/session";
@@ -61,7 +61,7 @@ export default function Signup() {
       <Field label="Prénom" value={firstName} onChangeText={setFirstName} error={errors.firstName} autoComplete="given-name" textContentType="givenName" autoCapitalize="words" />
       <Field label="Nom" value={lastName} onChangeText={setLastName} error={errors.lastName} autoComplete="family-name" textContentType="familyName" autoCapitalize="words" />
       <Field label="E-mail" value={email} onChangeText={setEmail} error={errors.email} inputMode="email" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" />
-      <Field label="Mot de passe" value={password} onChangeText={setPassword} error={errors.password} hint="8 caractères minimum" secureTextEntry autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" />
+      <PasswordField label="Mot de passe" value={password} onChangeText={setPassword} error={errors.password} hint="8 caractères minimum" autoComplete="new-password" textContentType="newPassword" />
       {teacher ? (
         <View style={{ gap: 6 }}>
           <Choice label="Donner aussi des cours immédiats (SOS) ?" value={sos} onChange={setSos} error={errors.sos} options={[{ value: "oui", label: "Oui" }, { value: "non", label: "Non merci" }]} />

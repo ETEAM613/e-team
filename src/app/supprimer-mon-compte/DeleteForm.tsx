@@ -2,8 +2,8 @@
 
 import { useActionState } from "react";
 import KeepForm from "@/components/KeepForm";
+import PasswordInput from "@/components/PasswordInput";
 import { deleteMyAccount } from "@/app/actions/delete-account";
-import { input } from "@/components/ui";
 
 export default function DeleteForm() {
   const [state, action, pending] = useActionState(deleteMyAccount, undefined);
@@ -11,7 +11,7 @@ export default function DeleteForm() {
     <KeepForm action={action} className="mt-6 space-y-4">
       <label className="block">
         <span className="mb-1 block text-sm font-bold">Votre mot de passe</span>
-        <input type="password" name="password" required autoComplete="current-password" className={input} />
+        <PasswordInput name="password" required autoComplete="current-password" />
       </label>
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" name="sure" required className="mt-1 accent-rose-600" />

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import KeepForm from "@/components/KeepForm";
+import PasswordInput from "@/components/PasswordInput";
 import { useActionState, useState, useSyncExternalStore } from "react";
 import { BookOpen, GraduationCap } from "lucide-react";
 import { signup } from "@/app/actions/auth";
@@ -114,7 +115,7 @@ export default function SignupForm({ initialRole, initialGender }: { initialRole
         </label>
         <label className="block">
           <span className="mb-1.5 block text-sm font-bold">Mot de passe</span>
-          <input type="password" name="password" required minLength={8} autoComplete="new-password" className={input} />
+          <PasswordInput name="password" required minLength={8} autoComplete="new-password" />
           <span className="mt-1 block text-xs text-muted">8 caractères minimum</span>
         </label>
 

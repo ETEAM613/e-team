@@ -1,6 +1,6 @@
-import { type PropsWithChildren, type ReactNode, type ComponentRef, type Ref } from "react";
+import { useState, type PropsWithChildren, type ReactNode, type ComponentProps, type ComponentRef, type Ref } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text as RNText, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type ViewStyle } from "react-native";
-import { Check, ChevronRight } from "lucide-react-native";
+import { Check, ChevronRight, Eye, EyeOff } from "lucide-react-native";
 import { C, F } from "@/lib/theme";
 
 type Variant = "title" | "h2" | "name" | "body" | "small" | "label";
@@ -42,14 +42,29 @@ export function LinkText({ label, onPress, color = C.brand700 }: { label: string
   );
 }
 
-export function Field({ label, error, hint, ...p }: TextInputProps & { label: string; error?: string; hint?: string; ref?: Ref<ComponentRef<typeof TextInput>> }) {
+export function Field({ label, error, hint, end, ...p }: TextInputProps & { label: string; error?: string; hint?: string; /** Bouton posé au bout de la case. */ end?: ReactNode; ref?: Ref<ComponentRef<typeof TextInput>> }) {
   return (
     <View style={{ gap: 6 }}>
       <T v="label">{label}</T>
-      <TextInput accessibilityLabel={label} placeholderTextColor="#8d88a8" maxFontSizeMultiplier={1.4} {...p} style={[s.input, p.multiline && s.area, error ? { borderColor: C.sos, borderWidth: 2 } : null]} />
+      <View>
+        <TextInput accessibilityLabel={label} placeholderTextColor="#8d88a8" maxFontSizeMultiplier={1.4} {...p} style={[s.input, p.multiline && s.area, error ? { borderColor: C.sos, borderWidth: 2 } : null, end ? { paddingRight: 56 } : null]} />
+        {end}
+      </View>
       {error ? <T v="small" color={C.sosDark}>{error}</T> : hint ? <T v="small">{hint}</T> : null}
     </View>
   );
+}
+
+/** Case « mot de passe » avec un bouton pour voir ce qu'on a tapé. */
+export function PasswordField(p: ComponentProps<typeof Field>) {
+  const [seen, setSeen] = useState(false);
+  const Icon = seen ? EyeOff : Eye;
+  const eye = (
+    <Pressable accessibilityRole="button" accessibilityLabel={seen ? "Cacher le mot de passe" : "Voir le mot de passe"} onPress={() => setSeen(!seen)} style={s.eye}>
+      <Icon color={C.muted} size={22} />
+    </Pressable>
+  );
+  return <Field {...p} secureTextEntry={!seen} autoCapitalize="none" autoCorrect={false} end={eye} />;
 }
 
 /** Choix entre plusieurs réponses (une seule possible). */
@@ -173,6 +188,7 @@ const s = StyleSheet.create({
   btnSmall: { minHeight: 44, paddingHorizontal: 18 },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "center" },
   input: { minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: "#d8d2ee", backgroundColor: C.white, paddingHorizontal: 16, fontFamily: F.medium, fontSize: 16, color: C.ink },
+  eye: { position: "absolute", top: 0, bottom: 0, right: 4, width: 48, alignItems: "center", justifyContent: "center" },
   area: { minHeight: 130, paddingTop: 14, paddingBottom: 14, textAlignVertical: "top" },
   tick: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: "#b9b1da", backgroundColor: C.white, alignItems: "center", justifyContent: "center" },
   ok: { backgroundColor: "#ecfdf5", borderRadius: 16, padding: 14 },

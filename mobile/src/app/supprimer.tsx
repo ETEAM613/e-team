@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Header from "@/components/Header";
-import { Alert, Button, Card, Field, T } from "@/components/ui";
+import { Alert, Button, Card, PasswordField, T } from "@/components/ui";
 import { useSession } from "@/lib/session";
 import { C } from "@/lib/theme";
 import { useSend } from "@/lib/useSend";
@@ -25,7 +25,7 @@ export default function DeleteScreen() {
           <T>Les dons et reçus fiscaux (la loi nous y oblige), l&apos;historique des cours sans ton nom, et les signalements de sécurité.</T>
         </Card>
         <T>Compte : {home?.user.email}</T>
-        <Field label="Ton mot de passe" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="current-password" />
+        <PasswordField label="Ton mot de passe" value={password} onChangeText={setPassword} autoComplete="current-password" />
         {error ? <Alert>{error}</Alert> : null}
         <Button
           label="Supprimer mon compte pour toujours"

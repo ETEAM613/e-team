@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import KeepForm from "@/components/KeepForm";
+import PasswordInput from "@/components/PasswordInput";
 import { useActionState } from "react";
 import { login } from "@/app/actions/auth";
 import FormError from "@/components/FormError";
@@ -31,7 +32,7 @@ export default function LoginForm({ next }: { next: string }) {
         </label>
         <label className="block">
           <span className="mb-1.5 block text-sm font-bold">Mot de passe</span>
-          <input type="password" name="password" required autoComplete="current-password" className={input} />
+          <PasswordInput name="password" required autoComplete="current-password" />
         </label>
         <div className="text-right">
           <Link href="/mot-de-passe-oublie" className="text-sm font-semibold text-brand-600 hover:underline">
