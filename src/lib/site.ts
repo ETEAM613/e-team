@@ -19,3 +19,6 @@ export const breadcrumb = (...items: [string, string][]) => ({
   "@type": "BreadcrumbList",
   itemListElement: [["Accueil", ""] as [string, string], ...items].map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${SITE}${path}` })),
 });
+
+// Application Android, en ligne depuis le 29 décembre 2026
+export const PLAY_STORE = "https://play.google.com/store/apps/details?id=fr.eteam.app";

@@ -28,12 +28,13 @@ import { impactFigures, someTeachers } from "@/lib/server/figures";
 import { listTeachers } from "@/lib/server/teachers";
 import { upcomingLives } from "@/lib/server/live";
 import { toLiveItem } from "@/lib/live-item";
-import { getCurrentUser } from "@/lib/server/auth";
+import { getCurrentUser, insideApp } from "@/lib/server/auth";
 import { subjectLabels } from "@/lib/subjects";
 import ImpactTiles from "@/components/ImpactTiles";
 import LivingTorah from "@/components/LivingTorah";
 import ModulesGrid from "@/components/ModulesGrid";
 import HeroSearch from "@/components/HeroSearch";
+import PlayStoreButton from "@/components/PlayStoreButton";
 import Avatar from "@/components/Avatar";
 import LocalTime from "@/components/LocalTime";
 import Reveal from "@/components/Reveal";
@@ -41,6 +42,7 @@ import { btn, chip, eyebrow } from "@/components/ui";
 
 export default async function Home() {
   const user = await getCurrentUser();
+  const inApp = await insideApp();
   const [figures, allTeachers, rawLives] = await Promise.all([
     impactFigures(),
     listTeachers(user?.gender ?? null),
@@ -80,6 +82,9 @@ export default async function Home() {
               <li className="flex items-center gap-2"><Video className="h-4 w-4 text-brand-300" /> Vidéo intégrée au site</li>
               <li className="flex items-center gap-2"><Gift className="h-4 w-4 text-amber-300" /> Financé par des donateurs</li>
             </ul>
+
+            {/* Inutile quand la page est ouverte depuis l'application */}
+            {!inApp && <PlayStoreButton className="mt-7" />}
           </div>
 
           {/* Visuel produit : aperçu immersif de la salle de cours vidéo e-team */}

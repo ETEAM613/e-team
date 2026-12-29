@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Heart } from "lucide-react";
 import { ASSOCIATION } from "@/lib/cerfa";
 import Logo from "./Logo";
+import PlayStoreButton from "./PlayStoreButton";
 
 const STUDY_LINKS = [
   { href: "/enseignants", label: "Trouver un enseignant" },
@@ -62,6 +63,7 @@ export default function Footer({ hideWomen = false }: { hideWomen?: boolean }) {
           >
             <Heart className="h-4 w-4 fill-pink-400 text-pink-400" /> Soutenir un élève
           </Link>
+          <PlayStoreButton className="mt-3" />
         </div>
         {columns.map((col) => (
           <div key={col.title}>
